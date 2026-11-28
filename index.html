@@ -16911,6 +16911,13 @@ function spookyCave(M, grp) {
   for (const o of SPOOKY) { if (o.isSprite) { const d = o.userData.drift; o.position.x = d[0] + Math.sin(t * .05 + d[2]) * 1.2; o.position.z = d[1] + Math.cos(t * .04 + d[2]) * .6; continue; }
     const k = Math.max(0, Math.sin(t * .35 + o.userData.ph)); const op = .85 * k * k;   // slowly open, linger, slowly close: about eighteen seconds round
     o.userData.mats.forEach((m, i) => m.opacity = i < 2 ? op : op * .35); } }; }
+
+// ---------------------------------------------------------------- every ride: your Manifs climb in with you (28 Nov)
+// Whenever you're riding something (the minecart, a train, the sled, a fair ride), your walking Manifs are hidden, and
+// they reappear the moment you step off. Some rides already did this; now every ride does, through one rule.
+{ const _rt2 = rideTick; rideTick = function (dt) { _rt2(dt);
+  for (const m of W.minis || []) { if (RIDE.on) { if (m.visible) { m.visible = false; m.userData.rideHid = true; } }
+    else if (m.userData.rideHid) { m.userData.rideHid = false; if (!(TP.on && TP.fp)) m.visible = true; } } }; }
 // =============================================================================
 //  BATTLE — Chorus vs one Manif, on the emotion wheel
 // =============================================================================
