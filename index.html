@@ -5931,8 +5931,7 @@ function entsBase(map) {
     out.push({ id:'maribel', x:26, y:25, dir:'left', look:LOOKS.maribel, talk:talkMaribel });
     out.push({ id:'tobin', moral:'kind', x:12, y:20, dir:'right', look:LOOKS.tobin, talk:talkTobin });
     out.push(f.lookoutMoved ? { id:'lookout', x:5, y:21, dir:'left', look:LOOKS.lookout, talk:talkLookout } : { id:'lookout', x:4, y:21, dir:'down', look:LOOKS.lookout, talk:talkLookout });   // stands in front of the black market's door until you have the look
-    // For now, in every build: a bundle of 100 Insight Quills on the street just south of the black market's wall.
-    if (!S.flags.quills100) out.push({ id:'quills100', item:true, x:3, y:22, talk:async () => { S.flags.quills100 = 1; S.items.quill = (S.items.quill || 0) + 100; const o = W.npcs.quills100; if (o) { world.remove(o); delete W.npcs.quills100; } sfx('ok'); await say('(A bundle tied with string, tucked behind a crate: 100 Insight Quills.)'); } });
+    // (28 Nov: the bundle of 100 Insight Quills that lay south of the black market is gone, at Blaine's request.)
   } else if (M.kind === 'still') {
     for (const [i, [x0, y0]] of [[8,12],[13,15],[8,18],[13,21]].entries()) { const [x, y] = SOLID.has((M.tiles[y0] || [])[x0]) ? spotNear(map, x0, y0, out) : [x0, y0]; out.push({ id:'spirit' + i, x, y, dir: x < 10 ? 'right' : 'left', look:roomLook(WHEEL[i * 3 % 10], i * 2 + 1), numb:true, talk:() => say('Numbed: ' + STILL_LINES[i]) }); }
     out.push({ id:'hushL', x:10, y:6, invisible:true, talk:talkHush }, { id:'hushR', x:11, y:6, invisible:true, talk:talkHush });
