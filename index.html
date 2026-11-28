@@ -7370,7 +7370,7 @@ async function evCalmHorn() { const s = evS('CALM'); if (s.st !== 1) return;
 }
 // ---------------------------------------------------------------- 4. CONFIDENCE — The Proving (Highcrest)
 const HERALD = pLook('#c8a03a', '#3a2a1a', SKINS[2], ['tophat', 'longcoat'], { accent:'#fff0c0' });
-// Highcrest's champion is Evander Kell, drawn from Everardo's character art (28 Nov): a real friend, so he never dies and never goes grey.
+// Highcrest's champion is Evander, drawn from Everardo's character art (28 Nov): a real friend, so he never dies and never goes grey.
 const IDRIS = { kit:'evander', face:'neutral', coat:'#24201f', sleeve:'#24201f', accent:'#4e3a6a', legs:'#1c1918', boot:'#151212', skin:'#c08a5c', hair:'#141012', brow:'#141012', iris:'#4a2e1c', hairStyle:'slick', build:'broad', folk:false };
 // ---------------------------------------------------------------- 5. SURPRISE — Behind the Third Mirror (Tumbledown Fair)
 const DOT = pLook('#c84a8a', '#e8c040', SKINS[0], ['cap'], { accent:'#fff0a0' });
@@ -7482,8 +7482,8 @@ function eventEnts(map, taken) {
   if (map === ROUTES.CALM.id && evS('CALM').st === 1) at({ id:'ev_horn', item:true, talk:evCalmHorn, mark:true, markH:1.2 }, 13, 4);
   // 4 CONFIDENCE
   if (city('CONFIDENCE')) { const s = evS('CONFIDENCE'); at({ id:'ev_herald', look:HERALD, name:'Herald', talk:evConfHerald, mark:ask0('CONFIDENCE') }, cx - 4, cy); at({ id:'ev_stair', model:EV_PROP.stair, talk:evConfHerald }, cx - 6, cy);
-    if (!s.idrisDead && s.st < 9) at({ id:'ev_idris', look:IDRIS, real:true, faces:true, name:'Evander Kell', talk:() => say(s.warned ? 'Evander Kell: (He rolls his shoulders, easy and ready.) Whenever you are. Let\'s give them a final worth remembering.' : 'Evander Kell: (He laughs and claps you on the shoulder.) Good luck in the Proving. Truly. I hope you make me work for it.') }, cx + 3, cy - 2);
-    if (s.idrisDead) mem('ev_idris_mem', cx + 3, cy - 2, '(At the foot of the high stair, a young fighter\'s practice gloves have been laid out flat, and people have left stones on them. Evander Kell has left Highcrest. He wouldn\'t say where.)'); }
+    if (!s.idrisDead && s.st < 9) at({ id:'ev_idris', look:IDRIS, real:true, faces:true, name:'Evander', talk:() => say(s.warned ? 'Evander: (He rolls his shoulders, easy and ready.) Whenever you are. Let\'s give them a final worth remembering.' : 'Evander: (He laughs and claps you on the shoulder.) Good luck in the Proving. Truly. I hope you make me work for it.') }, cx + 3, cy - 2);
+    if (s.idrisDead) mem('ev_idris_mem', cx + 3, cy - 2, '(At the foot of the high stair, a young fighter\'s practice gloves have been laid out flat, and people have left stones on them. Evander has left Highcrest. He wouldn\'t say where.)'); }
   // 5 SURPRISE
   if (city('SURPRISE')) { const s = evS('SURPRISE'); at({ id:'ev_dot', look:DOT, name:'Dot Pim', talk:evSurpDot, mark:ask0('SURPRISE') }, cx - 4, cy); if (s.st >= 9 && !s.dark) at({ id:'ev_tibbs', look:DOT, name:'Tibbs Pim', talk:() => say('Tibbs Pim: (He jumps when you speak, then smiles.) Sorry. It\'s you. That\'s all right, then.') }, cx - 3, cy + 1); }
   if (map === ROUTES.SURPRISE.id) at({ id:'ev_mirror', model:EV_PROP.mirror, talk:evSurpMirror, mark:evS('SURPRISE').st < 9, markH:2.3 }, 6, 20);
@@ -7995,14 +7995,14 @@ defScene('CONFIDENCE', { name:'The Proving Ring', sub:'Highcrest', start:[8, 12]
     { key:'herald', look:HERALD, x:6, y:3, dir:'down', name:'Herald', talk:() => evConfRound() },
     s.sc === 0 && { key:'dace', look:pLook('#8a6a3a', '#3a2a1a', SKINS[1], ['stout', 'beard']), x:1, y:7, dir:'right', name:'Dace Morrow', talk:() => evConfRound() },
     s.sc === 1 && { key:'hilde', look:pLook('#c8a03a', '#d8c060', SKINS[0], ['longcoat']), x:15, y:7, dir:'left', name:'Hilde Brannock', talk:() => evConfRound() },
-    !s.idrisDead && s.st < 9 && { key:'idris', look:IDRIS, real:true, x:10, y:3, dir:'down', name:'Evander Kell', talk:() => evConfRound() },
+    !s.idrisDead && s.st < 9 && { key:'idris', look:IDRIS, real:true, x:10, y:3, dir:'down', name:'Evander', talk:() => evConfRound() },
     s.sc >= 2 && s.st < 9 && { key:'marro', look:{ ...CHOIR(2), coat:'#5a5a62', gear:['longcoat', 'tall'] }, x:12, y:11, dir:'up', name:'Marro', talk:() => evConfRound() },
     ...(s.guards ? [0, 1].map(i => ({ key:'guard' + i, look:pLook('#3a4a6a', i ? '#2a1a10' : '#6a4a2a', SKINS[i ? 3 : 1], ['cap', 'stout']), x:7 + i * 2, y:13, dir:'up', name:'Highcrest guard', talk:() => say('Highcrest guard: Move along, please. Nothing to see.') })) : [])
   ],
   intro:async s => { await say('(The Proving ring is packed. Every balcony in Highcrest has people hanging off it. Someone is selling roasted nuts. Someone else is already crying.)'); await evConfRound(); } });
 async function evConfHerald() { const s = evS('CONFIDENCE');
   if (s.st === 0) {
-    await say('Herald: The Highcrest Proving! Three bouts, and the last against our champion, Evander Kell, who has never once been beaten. Win, and you climb the high stair to be crowned.');
+    await say('Herald: The Highcrest Proving! Three bouts, and the last against our champion, Evander, who has never once been beaten. Win, and you climb the high stair to be crowned.');
     const c = await ask('Enter the Proving?', ['Enter', 'Not now']); if (c !== 0) return;
     s.st = 1; s.sc = 0; return evEnter('CONFIDENCE', 'Herald: Then follow me!');
   }
@@ -8023,11 +8023,11 @@ async function evConfRound() { const s = evS('CONFIDENCE'); if (s.st >= 9) retur
     await say('Marro: You\'ll win the final either way. Just don\'t look round when he\'s on the stair.'); await evHoldUp(EV_HELD.purse(), '(A purse, heavy, presses into your hand.)');
     const d = await ask('Marro\'s purse', ['Warn Evander', 'Keep the purse and say nothing']);
     s.warned = d === 0; if (d === 1) { s.dark = 1; evSin(3); await evDark('CONFIDENCE', 700); }
-    else { await evWalk('CONFIDENCE', [['idris', 9, 6, 'down']], 1000); await say('Evander Kell: (He listens, very still. The smile stays; his eyes don\'t.) Marro. I\'ve seen him at every Proving for six years. Thank you. Fight me properly, then stand beside me. Nobody takes anything from my people.'); }
+    else { await evWalk('CONFIDENCE', [['idris', 9, 6, 'down']], 1000); await say('Evander: (He listens, very still. The smile stays; his eyes don\'t.) Marro. I\'ve seen him at every Proving for six years. Thank you. Fight me properly, then stand beside me. Nobody takes anything from my people.'); }
     s.sc = 3; }
   if (s.sc === 3) {
-    await say('Herald: The final! Evander Kell, champion of Highcrest!'); await Promise.all([evHeroTo(8, 9, 'up'), evWalk('CONFIDENCE', [['idris', 8, 5, 'down']], 1500)]);
-    if (!await evFight('Evander Kell', [[spAt('CONFIDENCE', 2, 0), evLv('CONFIDENCE', -1)], [spAt('CONFIDENCE', 2, 1), evLv('CONFIDENCE')]])) return;
+    await say('Herald: The final! Evander, champion of Highcrest!'); await Promise.all([evHeroTo(8, 9, 'up'), evWalk('CONFIDENCE', [['idris', 8, 5, 'down']], 1500)]);
+    if (!await evFight('Evander', [[spAt('CONFIDENCE', 2, 0), evLv('CONFIDENCE', -1)], [spAt('CONFIDENCE', 2, 1), evLv('CONFIDENCE')]])) return;
     s.sc = 4;
     if (s.warned) {
       await say('(As the crowd roars, Marro steps out with a phial uncorked. Evander turns to face him. So do you.)');
@@ -8045,8 +8045,8 @@ async function evConfRound() { const s = evS('CONFIDENCE'); if (s.st >= 9) retur
       s.st = 9; await evReward(400, [['iron', 3], ['ember', 2], ['quill', 1]]);
     } else {
       await say('(You climb the high stair to be crowned. Evander climbs beside you, laughing, gracious in defeat. At the foot of the stair the young fighters he trains are cheering loudest of all, Kit Rowe at the front.)'); await evWalk('CONFIDENCE', [['idris', 8, 2, 'up']], 1500);
-      await say('(Halfway up, Marro reaches for Evander as he passes. Evander catches his wrist without even looking, and Marro only smiles, and melts back into the crowd. A moment later Kit Rowe is climbing the stair, sixteen and fearless, to stand beside his teacher. He stops. He looks at his own hands like they belong to someone else. Then he looks down at the long fall to the square, and he steps off the stair, quite calmly, as if it were the next step.)');
-      await fadeTo(.85, 1400); s.idrisDead = 1; await fadeTo(0, 1400); await say('(The crowd screams. Evander is down the stair before anyone else moves. You don\'t look round. You were paid not to.)'); await say('(By evening Evander Kell has packed a bag and walked out of Highcrest. He tells no one where. He doesn\'t look at you once.)'); evRedraw();
+      await say('(Halfway up, Marro reaches for Evander as he passes. Evander catches his wrist without even looking, and Marro only smiles, and melts back into the crowd. A moment later Kit Rowe is climbing the stair, twenty and fearless, to stand beside his teacher. He stops. He looks at his own hands like they belong to someone else. Then he looks down at the long fall to the square, and he steps off the stair, quite calmly, as if it were the next step.)');
+      await fadeTo(.85, 1400); s.idrisDead = 1; await fadeTo(0, 1400); await say('(The crowd screams. Evander is down the stair before anyone else moves. You don\'t look round. You were paid not to.)'); await say('(By evening Evander has packed a bag and walked out of Highcrest. He tells no one where. He doesn\'t look at you once.)'); evRedraw();
       s.st = 9; await evReward(200, [['ember', 1]]);
     }
     await evLeave('CONFIDENCE');
@@ -12980,7 +12980,7 @@ Object.assign(ITEMS, {
   ks_drawing:{ name:'Pip\'s Drawing', key:true, fieldUse:() => say('(A crayon drawing of you as a very tall dragon, with a speech bubble that says "RAAAH" and, smaller, "thank you".)'), desc:'From Larkhollow\'s schoolroom' },
   ks_ticket:{ name:'The 4:10 Ticket', key:true, fieldUse:() => say('(Mr. Rusk\'s ticket for the 4:10 to Trothaven, thirty years old, finally clipped.)'), desc:'Punched at last' },
   ks_cap:{ name:'Gaffer Tull\'s Cap', key:true, fieldUse:() => say('(A ferryman\'s cap, faded by the pond. Lissa said he\'d want it to go somewhere.)'), desc:'From the Moonmoss pond' },
-  ks_sash:{ name:'Champion\'s Sash', key:true, fieldUse:() => say('(Evander Kell\'s sash. He lost to you properly and gave it over grinning.)'), desc:'Highcrest' },
+  ks_sash:{ name:'Champion\'s Sash', key:true, fieldUse:() => say('(Evander\'s sash. He lost to you properly and gave it over grinning.)'), desc:'Highcrest' },
   ks_ghost:{ name:'Ghost Train Pass', key:true, fieldUse:() => say('(A pass for the Tumbledown ghost train, signed by Tibbs Pim, Driver. "Free rides FOREVER.")'), desc:'Tumbledown Fair' },
   ks_rope:{ name:'Bell-rope Tassel', key:true, fieldUse:() => say('(A tassel from the Sorrowmere bell rope. It smells of rain and old wood.)'), desc:'Sorrowmere' },
   ks_feather:{ name:'Owl Feather', key:true, fieldUse:() => say('(A barn owl\'s feather. Ossie says owls are just birds, and he\'s right, and that\'s the best thing about them.)'), desc:'Hushwood' },
@@ -13010,11 +13010,11 @@ const EPI_DATA = {
     lightDark:['Lissa Tull: Half the town sleeps half the day. Mum sleeps most of it. I read to her.', 'Lissa Tull: The pond needs dredging, they say. To get the crates out. Nobody can afford it.'],
     resist:['Lissa Tull: (Wide awake, sitting on the jetty with her feet in the cold water.) The cold keeps me up. I keep Mum\'s hands in the water too. She hates it. She\'s still in there.', 'Lissa Tull: Go away. You\'re the reason they all stopped.'],
     join:['Lissa Tull: (Grey sleeve, a crate at her feet.) It\'s like sleeping, only you\'re awake for it. Mum\'s so peaceful. The Choir paid me in advance. It\'s yours.'], joinGift:[['iron', 3], ['quill', 2]] },
-  CONFIDENCE:{ who:'Evander Kell', look:() => IDRIS, ks:'ks_sash', alt:'Herald', altLook:() => HERALD,
-    light:['Evander Kell: (Grinning, hands wrapped.) You beat me in front of the whole city and it was the best day I\'ve had in twenty years. I train the young ones in the square every morning now. Not for a Proving. So they can stand up for each other. But I kept one hour a day for you.', 'Evander Kell: No crowd. No herald. No purse. Just a fight between two people who\'ll both be wrong sometimes. Will you?'],
-    lightDone:['Evander Kell: (Flat on his back, laughing.) Again! I lost again! (He unties the sash and hands it up to you.) Keep it. I\'ve got nothing to prove now. It\'s wonderful.'],
+  CONFIDENCE:{ who:'Evander', look:() => IDRIS, ks:'ks_sash', alt:'Herald', altLook:() => HERALD,
+    light:['Evander: (Grinning, hands wrapped.) You beat me in front of the whole city and it was the best day I\'ve had in twenty years. I train the young ones in the square every morning now. Not for a Proving. So they can stand up for each other. But I kept one hour a day for you.', 'Evander: No crowd. No herald. No purse. Just a fight between two people who\'ll both be wrong sometimes. Will you?'],
+    lightDone:['Evander: (Flat on his back, laughing.) Again! I lost again! (He unties the sash and hands it up to you.) Keep it. I\'ve got nothing to prove now. It\'s wonderful.'],
     lightDark:['Herald: (Quietly, by the high stair.) We stopped holding the Proving. Nobody wanted to stand on that stair after Kit Rowe. Evander never came back. There\'s a fund, for a railing. For a stone.'],
-    resist:['Evander Kell: (Standing alone in the empty Proving ring, fists up, still smiling.) I was too sure of myself to go grey. Turns out that\'s good for something. Come on, then. I\'ve never once been beaten by a coward.'],
+    resist:['Evander: (Standing alone in the empty Proving ring, fists up, still smiling.) I was too sure of myself to go grey. Turns out that\'s good for something. Come on, then. I\'ve never once been beaten by a coward.'],
     join:['Herald: (Grey sash.) The Proving is held every day now. Everyone wins. Nobody minds. Marro left this for you, before the Hush took him.'], joinGift:[['ember', 3], ['quill', 2]] },
   SURPRISE:{ who:'Tibbs Pim', look:() => DOT, ks:'ks_ghost',
     light:['Tibbs Pim: Dot says I\'m allowed to tell you first. They\'re giving me the ghost train! I\'m the driver! I\'m going to make it scary but not mean.', 'Tibbs Pim: Only, Mistress Vell\'s old startle-Manifs are still loose in the tunnel. Can you clear them out before opening night?'],
@@ -13073,7 +13073,7 @@ async function epiLight(t) {
   }
   for (const l of D.light) await say(l);
   const c = await ask('Help?', ['I\'ll do it', 'Not yet']); if (c !== 0) return;
-  const lv = EPI_LV(t), ok = await trainerFight(D.fightAs ? D.fightAs : t === 'CONFIDENCE' ? 'Evander Kell' : t === 'DISGUST' ? 'Gorse' : t === 'ANGER' ? 'Captain Haldane' : t === 'HOPE' ? 'the last Choir clerk' : `the leftover ${TYPES[t].name}`,
+  const lv = EPI_LV(t), ok = await trainerFight(D.fightAs ? D.fightAs : t === 'CONFIDENCE' ? 'Evander' : t === 'DISGUST' ? 'Gorse' : t === 'ANGER' ? 'Captain Haldane' : t === 'HOPE' ? 'the last Choir clerk' : `the leftover ${TYPES[t].name}`,
     [[spAt(t, 2, 0), lv], [spAt(t, 2, 1), lv + 1], [spAt(t, 2, 2), lv + 2]]);
   if (!ok) return;
   for (const l of D.lightDone) await say(l);
@@ -13097,7 +13097,7 @@ async function epiGrey(t) {
   const c = await ask('They are awake, and they know who you are.', ['Crush it', 'Look away', 'Leave']);
   if (c === 2 || c < 0) return;
   if (c === 1) { G[t] = 'spared'; await say('(You turn round and walk back the way you came, as if you never saw anything. Behind you, someone lets out a breath.)'); return epiProgress(); }
-  if (t === 'CONFIDENCE') { G[t] = 'spared'; await say('(You step toward him, and Evander Kell is simply not there any more. One moment he\'s in the ring; the next there\'s only the crowd, and a voice somewhere in it, warm and close: "Not today.")'); return epiProgress(); }   /* a real friend: never crushed grey */
+  if (t === 'CONFIDENCE') { G[t] = 'spared'; await say('(You step toward him, and Evander is simply not there any more. One moment he\'s in the ring; the next there\'s only the crowd, and a voice somewhere in it, warm and close: "Not today.")'); return epiProgress(); }   /* a real friend: never crushed grey */
   const lv = EPI_LV(t), ok = await trainerFight(D.greyWho || D.who, [[spAt(t, 2, 0), lv], [spAt(t, 2, 2), lv + 2]]); if (!ok) return;
   G[t] = 'crushed'; S.sins = (S.sins || 0) + 3; pay(600 + lv * 5);
   await say('(When it\'s over they sit down where they are, and the grey comes up into their face like water into cloth. They wait to be told what to do.)');
@@ -13188,7 +13188,7 @@ function wellPeople() {
   return out;
 }
 const WELL_LINES = { JOY:'Hettie Brack: The children wanted to come. I said it was past their bedtime. They said that\'s why they had to.', HOPE:'Orla Hollis: Dad says the last train always waits for the last passenger. We\'re waiting.',
-  CALM:'Lissa Tull: It\'s so quiet down here. Not the bad kind. Go on. We\'ll be right here.', CONFIDENCE:'Evander Kell: Whatever\'s down there, it doesn\'t know you\'ll get back up. I do.', SURPRISE:'Tibbs Pim: It\'s dark, but it\'s a good dark. I can tell the difference now.',
+  CALM:'Lissa Tull: It\'s so quiet down here. Not the bad kind. Go on. We\'ll be right here.', CONFIDENCE:'Evander: Whatever\'s down there, it doesn\'t know you\'ll get back up. I do.', SURPRISE:'Tibbs Pim: It\'s dark, but it\'s a good dark. I can tell the difference now.',
   SADNESS:'Ewan: Aldous sent me with the bell rope. In case it needs ringing for someone.', FEAR:'Ossie Crane: I\'m not scared. Well. I am. But I came.', SHAME:'Tobias Fenn: I said my thing out loud in front of everyone. You can do yours.',
   DISGUST:'Wynn Ferrow: Gorse wanted to come too. I told him to mind the house. He cried. Good.', ANGER:'Corra Vane: Whatever it is, it was somebody\'s. Remember that.' };
 async function finaleDescend() {
@@ -13248,7 +13248,7 @@ const EPI_FATE = {
   JOY:['The children of Larkhollow grew up laughing at the wrong moments, and were loved for it.', 'Larkhollow built a little theatre. Some of the children learned to laugh there. Some never did.', 'Larkhollow went on, a little too sensible.', 'Hettie Brack kept a dozen children awake through the grey with songs. One of them is the reason Larkhollow ever woke.', 'Hettie Brack taught the quiet children their sums, and they never asked her anything.', 'Larkhollow kept kneeling. Nobody laughed there again.'],
   HOPE:['The 4:10 to Trothaven has never once been late.', 'A plaque at Trothaven station says E. RUSK, and the board still lies sometimes.', 'Trothaven waited, as it always had.', 'Somewhere outside Trothaven, every night, two lamps still flash from a signal box: you are not the only one.', 'Orla Hollis chalked times on the board for trains that never came, and people sat, and waited, and didn\'t mind.', 'Trothaven station stayed full of people waiting for nothing.'],
   CALM:['Moonmoss holds a horn-blowing at dusk every spring, for Gaffer Tull.', 'They dredged the Moonmoss pond at last. Some people still sleep too much.', 'Moonmoss slept on.', 'Lissa Tull kept her mother\'s hands in the cold pond every night until one night her mother said "Lissa," and Lissa cried for an hour.', 'Moonmoss slept the sweetest sleep in the Welkin, and Lissa sold the crates.', 'Moonmoss slept, and the pond kept the crates.'],
-  CONFIDENCE:['Evander Kell lost the Proving every year after, and won the city\'s heart every time.', 'A stone at the foot of Highcrest\'s high stair says what happened. People read it.', 'Highcrest stayed certain of itself.', 'Evander Kell stood in the empty ring, fists up, for anyone who came. A few did, in the end.', 'Highcrest held a Proving every day, and everyone won, and nobody cared.', 'Highcrest knelt, and was certain it was right to.'],
+  CONFIDENCE:['Evander lost the Proving every year after, and won the city\'s heart every time.', 'A stone at the foot of Highcrest\'s high stair says what happened. People read it.', 'Highcrest stayed certain of itself.', 'Evander stood in the empty ring, fists up, for anyone who came. A few did, in the end.', 'Highcrest held a Proving every day, and everyone won, and nobody cared.', 'Highcrest knelt, and was certain it was right to.'],
   SURPRISE:['Tibbs Pim drives the ghost train. It is scary, and never mean.', 'Tibbs went somewhere quiet, as Dot hoped. He jumps a little less.', 'Tumbledown Fair turned on, and off, and on.', 'Behind the third mirror the Pims hid every frightened person they could find, and the Chord never found them.', 'The fair was so calm. Nobody jumped. Dot counted the money.', 'The fair stopped mid-turn, and stayed stopped.'],
   SADNESS:['The bell of Sorrowmere rings for everyone, and the town cries properly, and then has supper.', 'Maren Ashby has a stone now. People leave flowers.', 'Sorrowmere\'s bell rang, and nobody listened.', 'Ewan buried every one of the stopped, and cried for each, and when the grey lifted his eyes were the first open.', 'Sorrowmere\'s funerals were very quick.', 'The rain kept falling on Sorrowmere, and nobody minded.'],
   FEAR:['Ossie Crane knows the name of every owl in the Hushwood.', 'There is a lamp on every lane in the Hushwood now.', 'Hushwood kept its lanes dark.', 'Delphine Crane walked forty children out of the grey to the far places. Saltmere took them in.', 'Ossie Crane never had another nightmare. He never had anything.', 'The Hushwood stayed dark.'],
@@ -18565,7 +18565,7 @@ async function ending(final, kind) {
   const tot = Object.values(E.carried).reduce((a, b) => a + b, 0) || 1;
   const head = t => t ? `<span class="mi" style="background:${TYPES[t].c}"></span>${TYPES[t].name}` : '';
   const pages = [];
-  if (none) pages.push({ k:'Nothing', h:'Nobody minds', p:'Wren begged, and you did nothing. The Hush came up out of the Stillwell like water rising in a cellar, and everything everyone had ever refused to feel came with it. The Manifs you carried turned on the people around you. The people stopped minding. Then you did too.', extra:'<p style="font-size:14px;color:var(--muted)">There is no rebuilding after this. There is nobody left who wants to. What follows is the weather you walked in, and what you carried, for whoever finds this Codex.</p><p style="font-size:14px;color:var(--muted)">Some got out. The Dragon\'s Table packed up the maps and Lio and went west. Clover went too, complaining the whole way and carrying as many books as she could, and she is safe. Evander Kell got Highcrest\'s young fighters out ahead of it, every one of them, and walked out last, untouched. Out past the mainland, the far places never felt it: the gates were chained shut behind the last people through, and Ashlynn\'s coast never went quiet at all.</p>' });
+  if (none) pages.push({ k:'Nothing', h:'Nobody minds', p:'Wren begged, and you did nothing. The Hush came up out of the Stillwell like water rising in a cellar, and everything everyone had ever refused to feel came with it. The Manifs you carried turned on the people around you. The people stopped minding. Then you did too.', extra:'<p style="font-size:14px;color:var(--muted)">There is no rebuilding after this. There is nobody left who wants to. What follows is the weather you walked in, and what you carried, for whoever finds this Codex.</p><p style="font-size:14px;color:var(--muted)">Some got out. The Dragon\'s Table packed up the maps and Lio and went west. Clover went too, complaining the whole way and carrying as many books as she could, and she is safe. Evander got Highcrest\'s young fighters out ahead of it, every one of them, and walked out last, untouched. Out past the mainland, the far places never felt it: the gates were chained shut behind the last people through, and Ashlynn\'s coast never went quiet at all.</p>' });
   if (none) pages.push({ k:'The roads out', h:'Some got away', p:'Not everyone stayed to go grey. Many saw it coming and left the Welkin while the roads were still open: carts, families, a battered wagon loaded with dice and rulebooks and a sleepy kid, all rolling west, unharmed. A red-haired woman from a cabin in the pines went with them, very much against her will, with a cart of good books and a baseball bat, complaining the whole way, and perfectly safe. Out past the coast, beyond the mainland where the grey can\'t cross the water, a woman with an orange kayak paddles between the islands, safe too. Wherever they went, they are still minding. Still feeling everything. Still playing.' });
   else if (doom) pages.push({ k:'The Grand Chord', h:`The Hymn of ${pname()}`, p:'The Chord goes out through all ten Hearts at once. In Larkhollow the dancing stops. In Emberwick the forges go cold with the hammers still raised. Mothers put down their children and forget to pick them up. Across the Welkin, every person stands where the note found them, and waits for your word.', extra:`<p style="font-size:14px;color:var(--muted)">The cities still stand. Nobody will ever burn one again. Nobody will ever build one again, either. The fields go to seed. The Numbed eat when they are told to eat. Some of them are not told in time. The Hollow Choir's grey banners hang in every square, and every face beneath them turns toward you when you pass. ${S.flags.wrenFallen ? 'On the Archive steps, Wren sits with her hands in her lap.' : 'Wren was never seen again.'} ${choir().burned ? 'At the Long Siding, a cat still sits on the rails by a burned-out station.' : ''}</p>` });
   else if (final) pages.push({ k:'The Stillwell', h:'The Welkin wakes', p:'Beneath Vellum, ten colours seep back into the water. Above, the whole Welkin feels everything at once: the grief and the joy, the rage and the trust. It is loud. It hurts. It is alive.', extra:'<p style="font-size:14px;color:var(--muted)">The Numbed of every city remember how to cry, and how to laugh, and how to be angry about the years they lost. Nobody calls it a happy ending. Everybody calls it an ending they can feel.</p>' });
