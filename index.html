@@ -13771,7 +13771,7 @@ ITEMS.doctorate = { name:'Honorary Doctorate', key:true, desc:'Quillsby Universi
 const SNOW_V = REGION_VIBE({ sky:'#dfe8f0', fog:'#e8eef4', fogNear:14, fogFar:44, hemi:'#ffffff', sun:1.7, ground:['#eef2f4', '#e4eaee', '#f4f6f8'], tall:['#c8d4dc', '#d4dee4', '#bcc8d0'], trees:'conifer', treeC:['#3a5a4a', '#46665a', '#2f4a3e'], road:'#a8a49c', parts:'petals', partC:['#ffffff', '#f4f8fc'], groundFog:'#f4f8fc', fogOp:.3 });
 farRoad('r_switchback', { name:'The Switchback', sub:'The Long Siding to Whitecrown', V:SNOW_V, music:'switchback', side:'east', rail:true, origin:{ map:'r_siding', x:24, y:29, dir:'left' }, town:{ map:'whitecrown', x:1, y:16, dir:'right' },
   arrive:'The old branch road climbs out of the Siding and into the snow. The air goes thin and sweet. Somewhere ahead, dogs are barking, happily, all at once.', sign:'WHITECROWN 2 →. Chains required. (Someone has added, in pencil: "and patience".)',
-  deco:B => { B.piece('sled', 19, 10); rect(B.m, 40, 3, 9, 3, '~'); B.piece('icefall', 49, 3, 2, 3); B.piece('snowman', 32, 14); B.piece('hut', 52, 13, 2, 2); rect(B.m, 4, 13, 12, 4, ','); rect(B.m, 26, 13, 24, 4, ','); },
+  deco:B => { B.piece('sled', 19, 10, 1, 1, { y:9.5 });   /* centred between the two rows of dogs (28 Nov) */ rect(B.m, 40, 3, 9, 3, '~'); B.piece('icefall', 49, 3, 2, 3); B.piece('snowman', 32, 14); B.piece('hut', 52, 13, 2, 2); rect(B.m, 4, 13, 12, 4, ','); rect(B.m, 26, 13, 24, 4, ','); },
   npcs:() => [
     npc('muleman', 14, 11, 'down', 'Mule driver', lk('#6a4a3a', '#e8dcc0', SK[3], '#3a2414', ['cap', 'scarf', 'beard']), talks('muleman', 'Mule driver', [
       { light:"Bessie and me carry the post up. She likes you. She doesn't like anybody.", even:'Mind the ice on the bends. Mind Bessie, too. She bites.', hurt:'Put your hand on Bessie\'s neck. Go on. She\'s warm, and she doesn\'t ask questions.', shadow:'(He moves the mule between you and the post bags.)' },
@@ -16852,6 +16852,65 @@ function gateArch(color, rotY, t) {
   g.rotation.y = rotY; return g;
 }
 { const _ba = buildArch; buildArch = function (color, rotY, t) { if (!t) { for (const k in TYPES) if (TYPES[k].c === color) { t = k; break; } } try { return gateArch(color, rotY, t); } catch (e) { return _ba(color, rotY); } }; }
+// ---------------------------------------------------------------- the Hollow Throat, spookier (28 Nov)
+// The Fear road's cave gets things that make you look twice: pairs of pale eyes in the rock that slowly open and
+// close (a long breath, never a blink), cobwebs in the corners, bones and a skull or two, old candle stubs, claw
+// marks and handprints on the walls, roots hanging from the dark, faint violet crystals and a low cold mist.
+// Everything is placed by hash, so the cave always looks the same, and nothing ever flashes.
+const SPOOKY = [];
+function spookyCave(M, grp) {
+  const T = M.tiles, H = T.length, Wd = T[0].length, at = (x, y) => (y >= 0 && y < H && x >= 0 && x < Wd ? T[y][x] : 'R');
+  const hs = (x, y, k) => { const s = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const open = c => c === '.' || c === ',' || c === '=' || c === 'S';
+  const edge = []; for (let y = 1; y < H - 1; y++) for (let x = 1; x < Wd - 1; x++) if (open(at(x, y))) { const n = [[0, -1], [-1, 0], [1, 0]].find(([dx, dy]) => at(x + dx, y + dy) === 'R');   /* only walls the camera can see (north, east, west of the floor) */ if (n) edge.push([x, y, n]); }
+  const G = (x, y) => groundY(x, y) - BASE, inkM = c => toon(c), add = (o, x, y, z) => { o.position.set(x, y, z); grp.add(o); return o; };
+  const boneM = toon('#d8d0bc'), darkM = new THREE.MeshBasicMaterial({ color:'#120e12' });
+  for (const [x, y, n] of edge) { const r = hs(x, y, 1), gx = x + n[0] * .38, gz = y + n[1] * .38, gy = G(x, y);
+    if (r < .12) {                                                       // eyes in the rock, breathing open and shut
+      const e = new THREE.Group(), c = hs(x, y, 2) < .5 ? '#d8f0a0' : '#f0d8ff';
+      for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:0, depthWrite:false })); m.scale.set(1.3, .7, .5); m.position.x = s * .14; e.add(m); }
+      const gl = glow(c, .9, 0); e.add(gl); e.userData.mats = [...e.children.filter(o => o.isMesh).map(o => o.material), gl.material]; e.userData.ph = hs(x, y, 3) * 6.28;
+      e.lookAt(-n[0], 0, -n[1]); add(e, x + n[0] * .55, gy + .7 + hs(x, y, 4) * .6, y + n[1] * .55); SPOOKY.push(e); }
+    else if (r < .2) {                                                  // a cobweb across the corner
+      const w = new THREE.Group(), lm = new THREE.LineBasicMaterial({ color:'#c8c4d0', transparent:true, opacity:.55 }), R0 = .45 + hs(x, y, 5) * .3;
+      const pts = []; for (let k = 0; k < 6; k++) { const a = Math.PI * k / 5 - Math.PI / 2; pts.push(0, 0, 0, Math.cos(a) * R0, Math.sin(a) * R0, 0); }
+      for (let ring = 1; ring <= 3; ring++) for (let k = 0; k < 5; k++) { const a0 = Math.PI * k / 5 - Math.PI / 2, a1 = Math.PI * (k + 1) / 5 - Math.PI / 2, rr = R0 * ring / 3.4; pts.push(Math.cos(a0) * rr, Math.sin(a0) * rr, 0, Math.cos(a1) * rr * .92, Math.sin(a1) * rr * .92, 0); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); w.add(new THREE.LineSegments(geo, lm));
+      w.lookAt(-n[0], 0, -n[1]); add(w, gx + n[0] * .1, gy + 1.1 + hs(x, y, 6) * .5, gz + n[1] * .1); }
+    else if (r < .3) {                                                  // bones, and now and then a skull
+      const b = new THREE.Group(); for (let k = 0; k < 3; k++) { const bn = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, .26 + k * .05, 6), boneM); bn.rotation.set(Math.PI / 2, 0, hs(x, y, 7 + k) * 3); bn.position.set((hs(x, y, 9 + k) - .5) * .4, .03, (hs(x, y, 12 + k) - .5) * .4); b.add(bn);
+        for (const e of [-1, 1]) { const kn = new THREE.Mesh(new THREE.SphereGeometry(.032, 6, 5), boneM); kn.position.copy(bn.position).add(new THREE.Vector3(Math.sin(bn.rotation.z) * e * (.13 + k * .025), 0, Math.cos(bn.rotation.z) * e * (.13 + k * .025))); b.add(kn); } }
+      if (hs(x, y, 15) < .45) { const sk = new THREE.Group(), cr = new THREE.Mesh(new THREE.SphereGeometry(.1, 14, 10), boneM); cr.scale.set(1, .9, 1.1); sk.add(cr); const jaw = new THREE.Mesh(new THREE.BoxGeometry(.11, .05, .08), boneM); jaw.position.set(0, -.07, .05); sk.add(jaw);
+        for (const s of [-1, 1]) { const so = new THREE.Mesh(new THREE.SphereGeometry(.026, 8, 6), darkM); so.position.set(s * .038, .005, .085); sk.add(so); } sk.position.set(.15, .08, .05); sk.rotation.y = hs(x, y, 16) * 2 - 1; b.add(sk); }
+      add(b, gx, gy, gz); }
+    else if (r < .37) {                                                  // old candle stubs with a dim, steady flame
+      const c = new THREE.Group(); for (let k = 0; k < 3; k++) { const h = .06 + hs(x, y, 17 + k) * .12, st = new THREE.Mesh(new THREE.CylinderGeometry(.03, .034, h, 8), toon('#d8ccb0')); st.position.set((k - 1) * .09, h / 2, (hs(x, y, 20 + k) - .5) * .12); c.add(st);
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(.018, 6, 5), new THREE.MeshBasicMaterial({ color:'#ffcf7a' })); fl.scale.y = 1.6; fl.position.set(st.position.x, h + .03, st.position.z); c.add(fl); }
+      const gl = glow('#ffb860', .7, .35); gl.position.y = .2; c.add(gl); add(c, gx, gy, gz); }
+    else if (r < .45) {                                                  // claw marks or a handprint on the wall
+      const d = new THREE.Group(), mk = new THREE.MeshBasicMaterial({ color:hs(x, y, 23) < .5 ? '#1a1416' : '#5a1e22', transparent:true, opacity:.75, depthWrite:false });
+      if (hs(x, y, 24) < .6) for (let k = 0; k < 4; k++) { const s = new THREE.Mesh(new THREE.PlaneGeometry(.035, .5 - k * .04), mk); s.position.set((k - 1.5) * .07, -k * .015, 0); s.rotation.z = .25; d.add(s); }
+      else { const palm = new THREE.Mesh(new THREE.CircleGeometry(.07, 12), mk); palm.scale.y = 1.2; d.add(palm); for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.026, .1 - Math.abs(k - 2) * .012), mk); const a = (k - 2) * .32 + (k === 0 ? -.35 : 0); f.position.set(Math.sin(a) * .11, Math.cos(a) * .12, 0); f.rotation.z = -a; d.add(f); } }
+      d.lookAt(-n[0], 0, -n[1]); add(d, x + n[0] * .47, gy + .8 + hs(x, y, 25) * .5, y + n[1] * .47); }
+    else if (r < .52) {                                                  // roots hanging from the dark above
+      const rt = new THREE.Group(); for (let k = 0; k < 4; k++) { const l = .5 + hs(x, y, 26 + k) * .8, m = new THREE.Mesh(new THREE.CylinderGeometry(.012, .03, l, 5), toon('#3a2e28', { surf:'wood' })); m.position.set((hs(x, y, 30 + k) - .5) * .5, 2.6 - l / 2, (hs(x, y, 34 + k) - .5) * .3); m.rotation.z = (hs(x, y, 38 + k) - .5) * .4; rt.add(m); }
+      add(rt, gx, gy, gz); }
+    else if (r < .6) {                                                   // a cluster of faint violet crystals
+      const cg = new THREE.Group(), cm = toon('#8a6ac8', { emissive:new THREE.Color('#6a4aa8'), emissiveIntensity:.5, transparent:true, opacity:.85 });
+      for (let k = 0; k < 4; k++) { const cr = new THREE.Mesh(new THREE.ConeGeometry(.05 + k * .012, .25 + hs(x, y, 40 + k) * .3, 5), cm); cr.position.set((k - 1.5) * .07, .12, (hs(x, y, 44 + k) - .5) * .1); cr.rotation.z = (k - 1.5) * .25; cg.add(cr); }
+      const gl = glow('#9a7ae8', .8, .3); gl.position.y = .2; cg.add(gl); add(cg, gx, gy, gz); }
+  }
+  // a low cold mist drifting over the floor
+  const mt = glowTex; for (let i = 0; i < 26; i++) { const x = 2 + hs(i, 3, 50) * (Wd - 4), z = 2 + hs(i, 7, 51) * (H - 4);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:mt, color:'#8a88a8', transparent:true, opacity:.16, depthWrite:false })); sp.scale.set(4 + hs(i, 1, 52) * 3, 1.1, 1); sp.position.set(x, groundY(Math.round(x), Math.round(z)) - BASE + .25, z); sp.userData.drift = [x, z, hs(i, 2, 53) * 6.28]; grp.add(sp); SPOOKY.push(sp); }
+}
+{ const _bw = buildWorld; buildWorld = function (id) { const r = _bw.apply(this, arguments);
+  try { SPOOKY.length = 0; const M = MAPS[id]; if (M && id === 'r_throat') { const grp = new THREE.Group(); grp.name = 'spooky'; spookyCave(M, grp); world.add(grp); } } catch (e) { console.warn('spooky', e); }
+  return r; }; }
+{ const _rt = rideTick; rideTick = function (dt) { _rt(dt); if (!SPOOKY.length) return; const t = performance.now() / 1000;
+  for (const o of SPOOKY) { if (o.isSprite) { const d = o.userData.drift; o.position.x = d[0] + Math.sin(t * .05 + d[2]) * 1.2; o.position.z = d[1] + Math.cos(t * .04 + d[2]) * .6; continue; }
+    const k = Math.max(0, Math.sin(t * .35 + o.userData.ph)); const op = .85 * k * k;   // slowly open, linger, slowly close: about eighteen seconds round
+    o.userData.mats.forEach((m, i) => m.opacity = i < 2 ? op : op * .35); } }; }
 // =============================================================================
 //  BATTLE — Chorus vs one Manif, on the emotion wheel
 // =============================================================================
