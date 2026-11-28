@@ -18006,7 +18006,7 @@ function loopBody(now) {
 function updateWorld(dt, t) {
   const M = MAPS[S.map];
   if (scene === 'world') {
-    if (mv.active) { mv.t += dt / ((mv.diag ? .28 : .2) * (RUN ? .5 / 1.2 : 1)); if (mv.t >= 1) { mv.t = 1; mv.active = false; onStep(); } }
+    if (mv.active) { mv.t += dt / ((mv.diag ? .28 : .2) * (RUN ? .5 / 1.2 : 1 / 1.1)); if (mv.t >= 1) { mv.t = 1; mv.active = false; onStep(); } }
     if (!mv.active && !busy && !UI.dlg && !UI.cho && !UI.list && !UI.sheetStatic) { const v = moveVector(); if (v) { const r = worldStep(v); if (r) tryMove8(r[0], r[1], r[2]); } }
     if (TP.live && !busy && !UI.dlg && !UI.cho && !UI.list && !UI.sheetStatic && !RIDE.on) tpTurn(dt);
   }
