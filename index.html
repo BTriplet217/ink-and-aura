@@ -1635,7 +1635,7 @@ const gradTex = (() => { const t = new THREE.DataTexture(new Uint8Array([88, 128
 // ── GRUNGY WATERCOLOUR SURFACE ─────────────────────────────────────────────
 // Every material gets pigment mottling, granulation and wet-edge darkening in world space.
 // Characters and Manifs (kind 1/2) also break up at their silhouettes into charcoal grain.
-const WASH = { time:{ value:0 }, pave:{ value:0 } };   // pave: which paving style this map uses (h47)
+const WASH = { time:{ value:0 }, pave:{ value:0 }, night:{ value:0 } };   // pave: which paving style this map uses (h47)
 const WASH_GLSL = `
 float wh3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float wn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -1652,14 +1652,14 @@ const SURF_ID = { auto:0, ground:1, stone:2, plaster:3, wood:4, roof:5, metal:6,
 function washPatch(m, kind, surf = 'auto') {
   const chars = kind >= 1, SF = SURF_ID[surf] || 0;
   m.onBeforeCompile = sh => {
-    sh.uniforms.wTime = WASH.time; sh.uniforms.wPave = WASH.pave;
+    sh.uniforms.wTime = WASH.time; sh.uniforms.wPave = WASH.pave; sh.uniforms.wNight = WASH.night;
     sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN; varying vec3 vOP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp = vec4(transformed, 1.); vec3 wn = objectNormal;
         #ifdef USE_INSTANCING
         wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;
         #endif
         vOP = wp.xyz; vWP = (modelMatrix * wp).xyz; vWN = normalize(mat3(modelMatrix) * wn); }`);
-    sh.fragmentShader = 'uniform float wTime; uniform float wPave; varying vec3 vWP; varying vec3 vWN; varying vec3 vOP;\n' + WASH_GLSL + `
+    sh.fragmentShader = 'uniform float wTime; uniform float wPave; uniform float wNight; varying vec3 vWP; varying vec3 vWN; varying vec3 vOP;\n' + WASH_GLSL + `
       // running-bond grid on whole texels, so mortar lines are always one texel wide
       float bond(vec2 c, float bw, float bh, out vec2 id){ float row = floor(c.y / bh); float x = c.x + mod(row, 2.) * floor(bw * .5); id = vec2(floor(x / bw), row);
         return (mod(x, bw) < 1. || mod(c.y, bh) < 1.) ? 1. : 0.; }
@@ -1784,9 +1784,10 @@ function washPatch(m, kind, surf = 'auto') {
           tint *= mix(vec3(.86, .92, 1.06), vec3(1.1, 1.07, .88), clamp(N.y * .6 + .4, 0., 1.) * (.5 + .5 * clump));       // cool shade below, warm sun on top
           tint *= mix(vec3(1.), vec3(1.08, 1.1, .8), step(.9, lv) * .5); }                                                 // the odd young, yellower leaf
         else pat = .95 + .08 * smoothstep(.6, .85, t1) - .06 * smoothstep(.35, .1, t1);
-        outgoingLight *= shade * mix(1. - (1. - pat) * .4, pat, near1) * tint;
+        { float pf = mix(1. - (1. - pat) * .4, pat, max(near1, .55 * wNight)); pf = pow(max(pf, 0.), 1. + 1.3 * wNight);   /* after dark the texture is drawn deeper and further out, so it never vanishes away from your lamp (28 Nov) */
+        outgoingLight *= shade * pf * tint; }
         { float Le = dot(outgoingLight, vec3(.3, .59, .11)), be = max(dot(dc * tint, vec3(.3, .59, .11)), .04), ke = Le / be;   // more 3-D: deeper, cooler shade; warm light on lit faces
-          outgoingLight *= mix(vec3(.6, .6, .8), vec3(1.), smoothstep(.3, .85, ke));
+          outgoingLight *= mix(mix(vec3(.6, .6, .8), vec3(.85, .85, .95), wNight), vec3(1.), smoothstep(.3, .85, ke));
           outgoingLight += dc * tint * vec3(.32, .26, .14) * smoothstep(.9, 1.35, ke) * (.4 + .6 * ny);
           float rimE = 1. - abs(dot(N, normalize(cameraPosition - vWP))); outgoingLight += dc * .1 * smoothstep(.75, .95, rimE) * smoothstep(.6, 1., ke); }`}
         // Safety net for phone graphics chips: if the lighting maths ever comes out broken (not a number) or pitch black,
@@ -11442,7 +11443,8 @@ function tickDay(dt) {
   // a blue haze that never lifts (Reedwater): pale sky-blue by day, a deep glowing blue after dark
   if (V.haze && !inside) W.skyNow.lerp(HAZE_DAY, .55 * (1 - d.night)).lerp(HAZE_NIGHT, .7 * d.night);
   const u = worldSky.material.uniforms; u.horizon.value.copy(W.skyNow); u.top.value.copy(W.skyNow).lerp(new THREE.Color(d.night > .5 ? '#2a3260' : '#fffaf0'), d.night > .5 ? .5 : .55 * (1 - d.tintK));
-  worldLights.sun.intensity = V.sun * SUN_GAIN * d.sunK; worldLights.sun.color.copy(d.sunC);
+  worldLights.sun.intensity = V.sun * SUN_GAIN * Math.max(d.sunK, inside ? 0 : .42 * d.night); worldLights.sun.color.copy(d.sunC).lerp(new THREE.Color('#9fb4e8'), inside ? 0 : d.night * .8);   /* moonlight: a cool light keeps shapes and texture readable after dark */
+  WASH.night.value = inside ? 0 : d.night;
   worldLights.hemi.color.set(V.hemi).multiply(d.hemiC); worldLights.hemi.intensity = HEMI_BASE * d.hemiK * (inside ? 1.35 : 1);
   // the sun (or moon) crosses the sky, so shadows swing and stretch through the day
   if (!inside && M) { const h = clockHour(), day = h >= 5 && h < 20.3, t = day ? (h - 5) / 15.3 : ((h + 24 - 20.3) % 24) / 8.7, a = Math.PI * (.12 + .76 * t), cx = (M.w - 1) / 2, cz = (M.h - 1) / 2;
@@ -15835,7 +15837,7 @@ function shapeField(M, isIn, rc = 1.15, ro = .45, sig = 0) {
     return (sd[k] * (1 - u) + sd[k + 1] * u) * (1 - w) + (sd[k + W_] * (1 - u) + sd[k + W_ + 1] * u) * w; };
   return { sd, W:W_, H:H_, at };
 }
-const PAVE = new Set(['=', 'w', 'X']);
+const PAVE = new Set(['=', 'w', 'X', 't', 'T']);   /* the track bed is part of the road, so a path never shows two textures (28 Nov) */
 const AO_AMT = { H:.4, D:.34, '#':.27, R:.22, h:.2 };
 const _buildTerrainBlock = buildTerrain;
 buildTerrain = function (M, V) {
