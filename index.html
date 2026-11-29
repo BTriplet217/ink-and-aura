@@ -18075,8 +18075,10 @@ class MidiPlayer {
     let out = this.bus; if (th.distort) { const s = shaper(4), post = AC.ctx.createGain(); post.gain.value = .6; this.bus.connect(s); s.connect(post); out = post; } out.connect(AC.music); this.out = out;
     this.bus.gain.setValueAtTime(0, AC.ctx.currentTime); this.bus.gain.linearRampToValueAtTime(th.midiVol || th.vol || .75, AC.ctx.currentTime + 1.8); this.t0 = AC.ctx.currentTime + .15; this.timer = setInterval(() => this.tick(), 40); }
   tick() { const c = AC.ctx, S = this.song, n = S.n; if (!n.length) return;
-    while (true) { if (this.i >= n.length) { this.i = 0; this.loop++; }
-      const e = n[this.i], at = this.t0 + this.loop * S.len + e[0]; if (at > c.currentTime + .25) break;
+    // a song may loop back to S.loopFrom instead of the very start (an intro that plays once); off is where the current pass began
+    if (this.off == null) { this.off = 0; this.st0 = 0; }
+    while (true) { if (this.i >= n.length) { this.off += S.len - this.st0; this.st0 = S.loopFrom || 0; this.i = Math.max(0, n.findIndex(e => e[0] >= this.st0 - 1e-6)); this.loop++; }
+      const e = n[this.i], at = this.t0 + this.off + e[0] - this.st0; if (at > c.currentTime + .25) break;
       if (at > c.currentTime - .05) { const name = S.inst[e[4]]; if (name === 'drum') drumHit(this.bus, e[2], at, e[3]); else playInst(this.bus, name, mtof(e[2]), at, e[1], .13 * e[3] + .03); }
       this.i++; } }
   stop(fade = 1.1) { clearInterval(this.timer); const c = AC.ctx, b = this.bus, o = this.out; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + fade); setTimeout(() => { try { b.disconnect(); o.disconnect(); } catch (e) {} }, (fade + 2) * 1000); }
@@ -18150,7 +18152,8 @@ function mkScore(bpm, sub, beats, bars, fn) {
   ev.sort((a, b) => a[0] - b[0]); return { len:bars * steps * sd, inst:insts, n:ev };
 }
 const pc = r => [r, r + 7, r + 12];                       // power chord stack (for pads/brass doubling)
-function angerScore(bpm, tr) {
+function angerScore(bpm, tr) { const s = angerScore0(bpm, tr); s.loopFrom = 2 * 16 * (60 / bpm / 4); return s; }   // the war-drum intro plays once; after that it loops riff → breakdown → blast → riff, with no gap
+function angerScore0(bpm, tr) {
   return mkScore(bpm, 4, 4, 16, a => {
     const B = 35 + tr, P = B + 12;                       // B1 bass, B2 power chords (dropped low and heavy)
     const chug = (bar, pat, roots) => { for (let s = 0; s < 16; s++) { const c = pat[s]; if (c === '.') continue; const r = P + (roots[c] || 0), acc = c !== 'x';
@@ -18174,8 +18177,10 @@ function angerScore(bpm, tr) {
     // bars 12–15: blast — 16th kicks, tremolo-picked chromatic chords, lead an octave up
     const LAD = [0, 1, 0, 6, 5, 1, 0, -1];
     for (let b = 12; b < 16; b++) {
-      if (b === 15) { for (const [st, r] of [[0, 0], [2, 1], [4, 6]]) { a.n('power', b, st, 1.6, P + r, 1); a.n('snarl', b, st, 1.6, B + r, 1); a.d(b, st, 36, 1); a.d(b, st, 49, 1); }
-        a.n('power', b, 12, 4, P, 1); a.n('snarl', b, 12, 4, B, 1); a.n('brass', b, 12, 4, [P, P + 1, P + 6, P + 12], 1); a.d(b, 12, 36, 1); a.d(b, 12, 49, 1); a.d(b, 12, 38, 1); continue; }
+      if (b === 15) {   // 29 Nov: no hard stop any more. Half a bar of blast, then a snare-and-tom fill that throws you straight back into the riff
+        for (let st = 0; st < 8; st++) { const r = LAD[(6 + (st >> 2)) % 8]; a.n('power', b, st, .42, P + r, .85); a.n('snarl', b, st, .42, B + r, .9); a.d(b, st, 36, .85); }
+        a.d(b, 0, 49, 1); a.n('choir', b, 0, 8, [B + 12, B + 13, B + 18], .7); a.n('brass', b, 8, 7.5, [P, P + 1, P + 6], .9);
+        a.lane(b, '........xXxXXXXX', 38); a.lane(b, '........X...x...', 45); a.lane(b, '............X.X.', 41); a.lane(b, '........X.X.X.XX', 36); continue; }
       for (let st = 0; st < 16; st++) { const r = LAD[((b - 12) * 2 + (st >> 3)) % 8]; a.n('power', b, st, .42, P + r, .82); a.n('snarl', b, st, .42, B + r, .9); a.d(b, st, 36, .8); }
       a.lane(b, 'X.x.X.x.X.x.X.x.', 38); a.d(b, 0, 49, 1); a.d(b, 8, 49, .8);
       a.n('scream', b, 0, 7.6, 84 + tr + (b % 2), 1); a.n('scream', b, 8, 7.6, 83 + tr + (b === 14 ? 6 : 0), 1); a.n('choir', b, 0, 16, [B + 12, B + 13, B + 18], .7); }
