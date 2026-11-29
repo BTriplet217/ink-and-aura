@@ -1851,7 +1851,18 @@ const flameTex = (() => { const c = document.createElement('canvas'); c.width = 
 // Fire that reads in daylight: a solid teardrop flame, normally blended (not the faint additive glow).
 function flame(color, size, op = .9) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:flameTex, color, transparent:true, opacity:op, depthWrite:false })); s.scale.set(size * .65, size, 1); return s; }
 function glow(color, size, op = .75) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false })); s.scale.setScalar(size); return s; }
-function disposeTree(obj) { obj.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material !== INK && o.material.dispose) o.material.dispose(); }); }
+// 29 Nov: shared pieces (cached heads, rounded boxes, kit materials and the module-wide geometries) are never thrown away when a
+// map is left: the next map's people and houses reuse them, and some graphics cards drew nothing for them after a dispose
+// (heads you could see through, the bakery's missing walls).
+function sharedSet() { const s = new Set(); const add = v => { if (v) s.add(v); }, addAll = o => { if (o) for (const v of (o instanceof Map ? o.values() : Object.values(o))) add(v); };
+  const tryIt = f => { try { f(); } catch (e) {} };
+  tryIt(() => addAll(HEAD_GEO)); tryIt(() => addAll(HAIR_SHELL)); tryIt(() => addAll(DT_GEO)); tryIt(() => addAll(_rbCache)); tryIt(() => addAll(_matCache)); tryIt(() => addAll(DUST_MAT));
+  tryIt(() => [STONE_GEO, WC_GEO, INK_GEO, INK_POOL, SPLAT_GEO, RAY_GEO, BLOB_GEO, BLOB_MAT, BLK, FACE_BLK, FACE_WHT, FACE_PNK, FACE_TNG, INK].forEach(add));
+  tryIt(() => { add(STONE_GEO); }); return s; }
+function disposeTree(obj) { const keep = sharedSet(); obj.traverse(o => {
+  if (o.geometry && !keep.has(o.geometry) && !(o.geometry.userData && o.geometry.userData.shared)) o.geometry.dispose();
+  const ms = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+  for (const m of ms) if (m.dispose && !keep.has(m) && !(m.userData && m.userData.shared)) m.dispose(); }); }
 const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
 const shadowed = m => { m.castShadow = true; return m; };
 function part(geo, color, pos, opt = {}) {
@@ -2037,7 +2048,7 @@ function animeHead(r, shape) {
     if (shape === 'square' && ny < -.4) y *= .94;
     if (nz < -.2 && ny > -.2) z *= 1.04;                        // a rounder back of the head
     a.setXYZ(i, x, y, z); }
-  g.computeVertexNormals(); return (HEAD_GEO[key] = g);
+  g.computeVertexNormals(); g.userData.shared = 1; return (HEAD_GEO[key] = g);
 }
 function animeTorso(B, chest, hipF) {
   const top = B.sh * .92, pts = [];
@@ -2789,7 +2800,7 @@ const smat = (c, o = {}) => {
   if (o.op != null) { opt.transparent = true; opt.opacity = o.op; opt.depthWrite = o.op > .8; }
   if (o.ds) opt.side = THREE.DoubleSide;
   const m = o.basic ? new THREE.MeshBasicMaterial({ color:col, ...(o.op != null ? { transparent:true, opacity:o.op } : {}) }) : toon(col, { ...opt, wash:1 });
-  _matCache.set(key, m); return m;
+  m.userData.shared = 1; _matCache.set(key, m); return m;
 };
 const FACE_BLK = new THREE.MeshBasicMaterial({ color:0x1b1512 });
 const FACE_WHT = new THREE.MeshBasicMaterial({ color:0xfffaf0 });
@@ -2804,7 +2815,7 @@ const _rbCache = new Map();
 function roundBox(w, h, d, r) { const key = [w, h, d, r].map(v => v.toFixed(3)).join(); if (_rbCache.has(key)) return _rbCache.get(key);
   r = Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001); const g = new THREE.BoxGeometry(w, h, d, 6, 6, 6), p = g.attributes.position, nr = g.attributes.normal, v = new THREE.Vector3(), inn = new THREE.Vector3(), hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); inn.set(Math.max(-hx, Math.min(hx, v.x)), Math.max(-hy, Math.min(hy, v.y)), Math.max(-hz, Math.min(hz, v.z))); const dv = v.clone().sub(inn); if (dv.lengthSq() > 1e-9) { dv.normalize(); p.setXYZ(i, inn.x + dv.x * r, inn.y + dv.y * r, inn.z + dv.z * r); nr.setXYZ(i, dv.x, dv.y, dv.z); } }
-  _rbCache.set(key, g); return g; }
+  g.userData.shared = 1; _rbCache.set(key, g); return g; }
 function sculptKit(body, col, tier, mini) {
   const tags = [];
   const k = {
