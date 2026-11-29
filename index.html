@@ -6514,9 +6514,9 @@ async function auraMenu() {
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px">${S.party.map(m => `<span style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px">${manifIcon(m, 20)}${nm(m)} <span style="font-weight:400;color:var(--muted)">${sgn(valOf(m))} light · ${sgn(Math.round(energyOf(m) * 10) / 10)} fierce</span></span>`).join('')}</div>
     ${worldSheet()}
 <ul style="font-size:13px;color:var(--muted);margin:8px auto 0;padding-left:20px;max-width:460px;line-height:1.5">
-  <li><b>Heavy ← → light</b> is how much what you carry weighs on you. Joy, Hope and Calm lighten you. Sadness, Fear, Anger, Shame and Disgust make you heavy.</li>
+  <li><b><span style="display:inline-flex;gap:28px"><span>Heavy ←</span><span>→ light</span></span></b> is how much what you carry weighs on you. Joy, Hope and Calm lighten you. Sadness, Fear, Anger, Shame and Disgust make you heavy.</li>
   <li><b>Heavy isn't dangerous.</b> Mostly Anger or Disgust looks menacing. Mostly Sadness, Fear or Shame looks like you're hurting.</li>
-  <li><b>Still ← → fierce</b> is how much energy it has. Anger, Surprise, Joy, Confidence and Fear make you fierce. Calm, Sadness and Shame make you still.</li>
+  <li><b><span style="display:inline-flex;gap:28px"><span>Still ←</span><span>→ fierce</span></span></b> is how much energy it has. Anger, Surprise, Joy, Confidence and Fear make you fierce. Calm, Sadness and Shame make you still.</li>
   <li>Stronger forms push you further.</li></ul>`);
   // no dialogue box over it: the sheet says everything. A or B (or Esc) closes it; up/down scrolls.
   sheetEl.insertAdjacentHTML('beforeend', closeHint());
@@ -8592,10 +8592,10 @@ function auraGridSheet() {
     .map(([x, y]) => { const k = x + ',' + y, on = k === z.key; return `<div style="display:flex;align-items:center;justify-content:center;font:800 11px 'Nunito Sans';color:var(--ink);opacity:${on ? 1 : .5};background:${x === 'light' ? 'rgba(244,207,94,' : x === 'shadow' ? (z.read === 'hurt' ? 'rgba(120,155,210,' : 'rgba(160,120,200,') : 'rgba(200,190,170,'}${on ? .55 : .22});border:1px dashed rgba(27,21,18,.3)">${on ? z.name : x === 'shadow' && z.read === 'hurt' ? HURT_ZONES[hurtFam()][y].name : x === 'shadow' && z.read === 'menace' && y === 'still' ? MENACE_STILL.name : ZONES[k].name}</div>`; }).join('');
   const dots = S.party.map(m => { const v = valOf(m), e = energyOf(m); return `<span title="${nm(m)}" style="position:absolute;left:${50 + cl(v, 4.5) * 9}%;top:${50 - cl(e, 4.5) * 9}%;transform:translate(-50%,-50%);width:11px;height:11px;border-radius:50%;background:${TYPES[typeOf(m)].c};border:2px solid var(--ink);opacity:.8"></span>`; }).join('');
   return `<div style="display:grid;grid-template-columns:18px 1fr;grid-template-rows:1fr 16px;gap:2px;max-width:330px;margin:6px auto 8px">
-    <div style="writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;color:var(--muted);text-align:center">still ← → fierce</div>
+    <div style="writing-mode:vertical-rl;transform:rotate(180deg);display:flex;justify-content:center;align-items:center;gap:56px;font-size:10px;color:var(--muted)"><span>still ←</span><span>→ fierce</span></div>
     <div style="position:relative;aspect-ratio:1;border:2px solid var(--ink);border-radius:10px;overflow:hidden;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)">${cells}${dots}
       <span style="position:absolute;left:${px}%;top:${py}%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid #fff3d6;box-shadow:0 0 10px ${TIERC[visTier()]}"></span></div>
-    <span></span><div style="font-size:10px;color:var(--muted);text-align:center">heavy ← → light</div></div>
+    <span></span><div style="display:flex;justify-content:center;align-items:center;gap:56px;font-size:10px;color:var(--muted)"><span>heavy ←</span><span>→ light</span></div></div>
     <p style="text-align:center;margin:4px 0"><b>${z.name}</b> · ${z.d}</p>${fam ? `<p style="text-align:center;font-size:13px;color:var(--muted);margin:2px 0">Mostly ${TYPES[leadFam() || fam].name}${z.read === 'hurt' ? ' (hurting, not dangerous)' : z.read === 'menace' ? ' (menacing)' : ''}: people react to that first. Kind people, fixers, avoiders, judges, opportunists and mirrors all react differently.</p>` : ''}`;
 }
 
@@ -18509,6 +18509,44 @@ async function offerName(m) {
   if (y === 2) { S.flags.noNameAsk = 1; return; }
   if (y === 0) await renameManif(m);
 }
+
+// ---- shop prices explain themselves (T4, 29 Nov). Whenever what you carry, your aura or a Grey Veil changes what the
+// ordinary shops charge, a short note says which way and why. The first reading of a save is taken quietly.
+function priceParts() {
+  const sh = SHOPS.keeper, tier = priceMult0(sh), P = worldProfile(), zn = zoneOf().name;
+  const lever = clamp(1 + .01 * P.exposed - .015 * P.clout, .8, 1.3), zone = auraPriceMod() / lever;
+  return { m: tier == null ? null : Math.round(tier * lever * zone * 100), tier, lever, zone, zn, t: shownTier(), veil: (S.veil || 0) > 0, clout: P.clout, exposed: P.exposed };
+}
+function leverManif(k) { let best = null, bv = 0; for (const m of S.party) { const v = (manifLevers(m)[k] || 0) * manifWeight(m); if (v > bv) { bv = v; best = m; } } return best; }
+function priceReason(a, b) {   // a = before, b = now; the part that moved most gets the words
+  if (b.m == null) return 'ordinary shopkeepers won\'t serve someone this dark';
+  if (a.m == null) return 'the shadow on you has eased';
+  const d = { tier: Math.abs(Math.log(b.tier / a.tier)), lever: Math.abs(Math.log(b.lever / a.lever)), zone: Math.abs(Math.log(b.zone / a.zone)) };
+  const k = Object.keys(d).sort((x, y) => d[y] - d[x])[0], up = b.m > a.m;
+  if (k === 'tier') {
+    if (b.veil && !a.veil) return 'your Grey Veil hides your aura, so you pay the usual';
+    if (a.veil && !b.veil) return 'your Grey Veil has worn off';
+    if (up) return b.t === 'shadowed' ? 'shopkeepers don\'t trust the shadow on you' : 'shopkeepers liked your light more before';
+    return ['radiant', 'warm'].includes(b.t) ? 'shopkeepers like the light on you' : 'the shadow on you has lifted';
+  }
+  if (k === 'lever') {
+    const ex = b.exposed - a.exposed, cl = b.clout - a.clout;
+    if (up) { const m = ex > 0 && leverManif('exposed'); return m ? `${nm(m)} draws opportunists` : ex > 0 ? 'opportunists are circling' : 'fewer people step aside for you'; }
+    const m = cl > 0 && leverManif('clout'); return m ? `people step aside for ${nm(m)}` : cl > 0 ? 'people defer to you' : 'opportunists lose interest';
+  }
+  return b.zone < 1 ? `your aura reads ${b.zn}, and nobody haggles with that` : b.zone > 1 ? `your aura reads ${b.zn}, and sellers smell a soft touch` : `your aura no longer reads ${a.zn}`;
+}
+const PRICE = { t: 0 };
+function priceWatch(dt) {
+  if ((PRICE.t += dt) < .6) return; PRICE.t = 0;
+  if (scene !== 'world' || busy || UI.dlg || UI.cho || !S || !S.party || !S.party.length || S.flags.noPriceNotes) return;
+  let b; try { b = priceParts(); } catch (e) { return; }
+  const a = S.priceSeen; S.priceSeen = b;
+  if (!a || a.m === b.m || (a.m != null && b.m != null && Math.abs(a.m - b.m) < 2)) { if (a && a.m != null && b.m != null && Math.abs(a.m - b.m) < 2) S.priceSeen = a; return; }
+  const what = b.m == null ? 'Shops closed to you' : a.m == null ? `Shops open again (${b.m}% of usual)` : `Shop prices ${b.m > a.m ? 'up' : 'down'} to ${b.m}% of usual`;
+  toast(`${what}: ${priceReason(a, b)}.`);
+}
+{ const _rt = rideTick; rideTick = function (dt) { _rt(dt); priceWatch(dt); }; }
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
@@ -18708,10 +18746,10 @@ async function titleFlow() {
     titleComfort(); await fadeTo(0, 600); await titleGate();
     while (true) { const opts = saved ? ['Continue', 'New Journey', 'Credits'] : ['New Journey', 'Credits']; c = await choose(opts, { layout:'center', cancel:false }); if (opts[c] !== 'Credits') { if (!saved) c = c + 1; break; } $('#title').classList.add('hidden'); await showCredits(); $('#title').classList.remove('hidden'); } }
   if (saved && c === 1) { const y = await ask('Start over? Your saved journey will be written over next time you save.', ['Start over', 'Go back'], { cancel:false }); if (y !== 0) { $('#title').classList.add('hidden'); return titleFlow(); } }
-  $('#title').classList.add('hidden');
-  if (saved && c === 0) {
-    if (!saved.name) { S = saved; saved.name = await askName('Before you go on: what should people call you?'); }
-    await fadeTo(1, 400); S = saved; if (S.flags.restored) applyRestored(); buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
+  if (!(saved && c === 0)) $('#title').classList.add('hidden');
+  if (saved && c === 0) {   // Continue: the title fades straight to black, with no glimpse of the world behind it (29 Nov)
+    if (!saved.name) { $('#title').classList.add('hidden'); S = saved; saved.name = await askName('Before you go on: what should people call you?'); }
+    await fadeTo(1, 400); $('#title').classList.add('hidden'); S = saved; if (S.flags.restored) applyRestored(); buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
     await fadeTo(0, 400); toast(MAPS[S.map].name, 'Welcome back'); return;
   }
   setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0;   // a new journey always opens on the original overhead view; change it any time after
@@ -18897,11 +18935,11 @@ async function testTitle() {
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
   titleComfort(); await fadeTo(0, 600); await titleGate();
   const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 100' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 100' }, { label:'After the evil ending', sub:'The Grand Chord sung · every Manif Lv 100' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 100' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
-  $('#title').classList.add('hidden');
+  if (c > 2) $('#title').classList.add('hidden');
   if (c === 5) { await showCredits(); return testTitle(); }
   if (c === 3) { TEST_STOCK = true; return 'new'; }
   if (c === 4) { TEST_STOCK = false; return 'new'; }
-  setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0; await fadeTo(1, 400); S = makeTestSave(['final', 'good', 'evil'][c]); if (S.flags.restored) applyRestored();
+  setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0; await fadeTo(1, 400); $('#title').classList.add('hidden'); S = makeTestSave(['final', 'good', 'evil'][c]); if (S.flags.restored) applyRestored();
   buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
   await fadeTo(0, 400); toast(MAPS[S.map].name, 'Test checkpoint · nothing is saved');
 }
