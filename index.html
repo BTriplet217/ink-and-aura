@@ -146,7 +146,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #tsub{font:italic 17px 'IM Fell English',serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 14px rgba(0,0,0,.6)}
 #intro{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 40%,#2a1f2e,#120e0c 70%);z-index:12}
 #select{position:fixed;inset:0;z-index:31;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c);padding:16px 10px 150px}
-#namer{position:fixed;inset:0;z-index:32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c);padding:16px 10px 40px}
+#namer{position:fixed;inset:0;z-index:32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c);padding:16px 10px 40px;overflow:auto;box-sizing:border-box}html.coarse #namer{justify-content:flex-start;padding-top:56px;padding-bottom:190px}#namerBack{position:absolute;left:12px;top:12px;cursor:pointer}#namerBack.hidden{display:none}
 #namer.hidden{display:none}#namer h1{font:clamp(26px,6vw,40px) 'IM Fell English',serif;margin:0}#namer .sub{font-size:14px;color:var(--muted);text-align:center;max-width:520px}
 #nameIn{font:28px 'IM Fell English',serif;text-align:center;width:min(380px,86vw);padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:#fbf4e2;color:var(--ink);outline:none}#nameIn:focus{box-shadow:0 0 0 3px var(--gold)}
 #nameGrid{display:grid;grid-template-columns:repeat(10,minmax(28px,44px));gap:5px}#nameGrid div{background:#fbf4e2;border:2px solid var(--ink);border-radius:8px;text-align:center;font:800 16px system-ui,sans-serif;padding:7px 0;cursor:pointer;user-select:none}#nameGrid div.wide{grid-column:span 2}#nameGrid div.sel{background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
@@ -222,6 +222,10 @@ html.coarse #tools .tb[data-k=rotl],html.coarse #tools .tb[data-k=rotr],html.coa
 #tcomf button{background:rgba(20,16,14,.55);color:#f3e7cf;border:1px solid rgba(243,231,207,.35);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
 #tcomf button:hover{background:rgba(20,16,14,.75)}
 #tcomf .v{color:#f3e7cf;min-width:38px;text-align:center;text-shadow:0 1px 2px #000}
+html:not(.coarse) :is(#dlg .txt,#dlg .who,#sheet p,#sheet h2,#sheet h3,#sheet .subt,#sheet li,#sheet td,#sheet small,#credits,#ecard p,#ecard h2,#ecard h3,#ecard li){-webkit-user-select:text;user-select:text;cursor:text}html:not(.coarse) #sheet .opt *{user-select:none;cursor:pointer}
+.closeHint{text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 2px;cursor:pointer}
+#credBar{position:fixed;right:16px;bottom:16px;z-index:61;display:flex;gap:8px}#credBar .tb{height:40px;padding:0 18px;font-size:14px}
+#mapz{position:relative;overflow:hidden;touch-action:none;border-radius:12px;cursor:grab}#mapz svg{display:block;max-height:none!important}#mapz .mzb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mapz .mzb .tb{height:34px;width:34px;min-width:0;padding:0;font-size:20px}#mapz .mzh{position:absolute;left:10px;top:8px;font:700 11px 'Nunito Sans';color:#3a2c20;background:rgba(246,236,210,.85);padding:2px 8px;border-radius:8px}
 </style>
 </head>
 <body>
@@ -231,9 +235,8 @@ html.coarse #tools .tb[data-k=rotl],html.coarse #tools .tb[data-k=rotr],html.coa
 <div id="toast"></div>
 <div id="intro" class="hidden"></div>
 <div id="title" class="hidden"><div id="tcard"><div class="l">Ink<span class="amp">&amp;</span></div><div class="r">Aura</div></div><div id="tsub">what will you carry?</div></div>
-<div id="namer" class="hidden"><h1>What's your name?</h1><div class="sub" id="namerSub">People you meet will call you by it.</div>
-  <input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type a name"><div id="nameGrid"></div>
-  <div class="sub">Type it, or pick letters with the arrows / D-pad and A. B deletes. Start / Enter when done.</div></div>
+<div id="namer" class="hidden"><div class="tb" id="namerBack" role="button" title="Go back">‹ Back</div><h1>What's your name?</h1><div class="sub" id="namerSub">People you meet will call you by it.</div>
+  <input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type a name"><div class="sub" id="namerHelp">Type it, or pick letters with the arrows / D-pad and A. B deletes. Start / Enter when done.</div><div id="nameGrid"></div></div>
 <div id="select" class="hidden"><h1>Who walks the Welkin?</h1><div class="sub">Choose who you'll play as.</div><div id="heroes"></div></div>
 <div id="ending" class="hidden"><div id="ecard" class="card"></div></div>
 <div id="bhud" class="hidden"></div>
@@ -1962,7 +1965,10 @@ function buildHero(kind) {
   return g;
 }
 function animHero(g, k, moving, t) {
-  const u = g.userData, sw = moving ? Math.sin(k * Math.PI * 2) * .55 : 0;
+  const u = g.userData;
+  // limbs (28 Nov, A2): one footfall per tile instead of two, so legs and arms swing half as often while you travel just as fast; a little wider so the feet keep up with the ground
+  if (moving) { let d = k - (u.lk == null ? k : u.lk); if (d < 0) d += 1; u.hph = (u.hph || 0) + d * Math.PI; u.lk = k; } else { u.lk = null; if (u.hph) u.hph = Math.round(u.hph / Math.PI) * Math.PI; }
+  const sw = moving ? Math.sin(u.hph || 0) * .62 : 0;
   if (u.sitP) { u.legs[0].rotation.x = u.legs[1].rotation.x = -1.5; u.inner.position.y = -.42; u.inner.rotation.x = 0; const p = Math.sin(t * 3.2); u.arms[0].rotation.set(-1.25 - p * .3, 0, -.15); u.arms[1].rotation.set(-1.25 + p * .3, 0, .15); for (const a of u.arms) if (a.userData.el) a.userData.el.rotation.x = -.5;
     if (u.oar) strokeOar(u.oar, t); return; }
   if (u.rideP) { u.legs[0].rotation.x = u.legs[1].rotation.x = -1.5; u.inner.position.y = -.42; u.inner.rotation.x = 0; u.arms[0].rotation.set(-.55, 0, -.2); u.arms[1].rotation.set(-.55, 0, .2); for (const a of u.arms) if (a.userData.el) a.userData.el.rotation.x = -.4; return; }   // sitting on a ride
@@ -2285,7 +2291,7 @@ function animPerson(g, moving, t, dt) {
   else if (u.swing != null) { const k = u.swing; u.arms[1].rotation.set(-2.6 + k * 2.9, 0, .2); u.arms[1].userData.el.rotation.x = -.4; u.arms[0].rotation.set(-1.4 + k * 1.2, 0, -.2); return; }
   if (u.inner.rotation.z) u.inner.rotation.z = 0; if (u.inner.rotation.x) u.inner.rotation.x = 0; if (!u.kneel && u.inner.position.y) u.inner.position.y = 0;
   if (u.kneel) { u.legs[0].rotation.x = u.legs[1].rotation.x = -1.3; for (const h of u.legs) h.userData.knee.rotation.x = 1.5; u.inner.position.y = -.2; for (const a of u.arms) a.rotation.x = -1.4; return; }
-  u.wt = (u.wt || 0) + (moving ? dt * 9 : 0); const s = moving ? Math.sin(u.wt) : 0;
+  u.wt = (u.wt || 0) + (moving ? dt * 5.4 : 0);   /* slower stride for everyone else too (A2) */ const s = moving ? Math.sin(u.wt) : 0;
   u.legs[0].rotation.x += (s * .55 - u.legs[0].rotation.x) * .3; u.legs[1].rotation.x += (-s * .55 - u.legs[1].rotation.x) * .3;
   for (const [i, h] of u.legs.entries()) h.userData.knee.rotation.x = Math.max(0, (i ? -s : s)) * .5;
   if (u.grab && u.arms) { for (const a of u.arms) a.rotation.x += (-1.25 - a.rotation.x) * .3; return; }
@@ -5230,7 +5236,7 @@ function signTex(name, feel, col) { const k = name; if (SIGN_TEX[k]) return SIGN
   const c = document.createElement('canvas'); c.width = 384; c.height = 210; const g = c.getContext('2d');
   g.fillStyle = '#b48958'; g.fillRect(0, 0, 384, 210); for (let i = 0; i < 14; i++) { g.strokeStyle = `rgba(80,50,25,${.08 + Math.random() * .1})`; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 15 * i + Math.random() * 6); g.bezierCurveTo(120, 15 * i + 8, 260, 15 * i - 6, 384, 15 * i + Math.random() * 6); g.stroke(); }
   g.fillStyle = col; g.fillRect(0, 0, 384, 34); g.fillRect(0, 176, 384, 34); g.fillStyle = 'rgba(40,20,5,.28)'; g.fillRect(0, 0, 384, 34); g.fillRect(0, 176, 384, 34); g.strokeStyle = '#3a2412'; g.lineWidth = 8; g.strokeRect(4, 4, 376, 202);
-  g.fillStyle = '#2a170a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 60px Georgia, serif'; g.fillText(name, 192, 90, 360); g.font = 'bold italic 36px Georgia, serif'; g.fillStyle = '#3d220e'; g.fillText(feel, 192, 146, 340);
+  g.fillStyle = '#2a170a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 58px Georgia, serif'; g.fillText(feel, 192, 86, 360); g.font = 'bold italic 36px Georgia, serif'; g.fillStyle = '#3d220e'; g.fillText('to ' + name, 192, 144, 340);   /* the feeling leads (T5) */
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (SIGN_TEX[k] = t); }
 // Rocks, hedges, rails, boardwalk planks and set pieces for routes and the rooms you can walk into.
 function buildRouteExtras(M, V) {
@@ -5570,7 +5576,11 @@ function onTap(el, fn) {
   el.addEventListener('pointerup', e => { e.stopPropagation(); if (!st || st.id !== e.pointerId) return; const moved = Math.hypot(e.clientX - st.x, e.clientY - st.y), scrolled = st.sc ? Math.abs(st.sc.scrollTop - st.top) : 0; st = null;
     if (moved <= 10 && scrolled <= 4) fn(e); });
 }
-onTap(dlgEl, () => press('a'));
+// the dialogue box: a click or tap moves on, unless it was a drag (selecting text to copy, C5) or a question is waiting for an answer (U2)
+{ let d0 = null; dlgEl.addEventListener('pointerdown', e => { e.stopPropagation(); d0 = { x:e.clientX, y:e.clientY, id:e.pointerId }; });
+  dlgEl.addEventListener('pointercancel', () => { d0 = null; });
+  dlgEl.addEventListener('pointerup', e => { e.stopPropagation(); if (!d0 || d0.id !== e.pointerId) return; const mvd = Math.hypot(e.clientX - d0.x, e.clientY - d0.y); d0 = null; if (mvd > 8) return;
+    try { if (String(getSelection() || '').length) return; } catch (_) {} if (!UI.cho) press('a'); }); }
 // The player's name and pronouns, for NPCs who know them. Lines can use {name} {they} {them} {their} {theirs} {themself}
 // (capitalise the first letter for sentence starts: {They}) and agreement helpers {is} {was} {has} {s} (verb -s: "{they} walk{s}").
 const PRON_T = { m:{ they:'he', them:'him', their:'his', theirs:'his', themself:'himself', is:'is', was:'was', has:'has', s:'s', are:"he's" },
@@ -5749,7 +5759,7 @@ document.querySelectorAll('[data-k]').forEach(el => {
   const up = () => { el.classList.remove('on'); if (k in held) held[k] = 0; };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 });
-canvas.addEventListener('pointerdown', () => { audioInit(); canvas.focus(); if (UI.dlg) press('a'); });
+canvas.addEventListener('pointerdown', () => { audioInit(); canvas.focus(); outsideClick(); });   // h53: one rule for clicks outside a menu
 // Analog movement: a touch joystick (tx, ty) or a controller's left stick (gx, gy), screen space with +y up.
 // Keys and D-pads still work, and holding two of them (up + right) walks diagonally.
 const JOY = { tx:0, ty:0, gx:0, gy:0 };
@@ -6094,7 +6104,7 @@ async function changeMap(ex) {
     try { Object.assign(S, from); buildWorld(S.map); } catch (e2) { S.map = 'vellum'; S.x = 16; S.y = 16; S.dir = 'down'; buildWorld('vellum'); } }
   try { playMusic(themeFor(S.map)); } catch (e) {}
   await fadeTo(0, 300);
-  const M = MAPS[S.map]; toast(M.name, M.sub);
+  const M = MAPS[S.map]; toast(M.name, M.vibe && M.kind !== 'inside' && TYPES[M.vibe] ? (M.kind === 'city' ? M.sub : TYPES[M.vibe].name + ' · ' + M.sub) : M.sub);   /* signs and arrival notes lead with the place's feeling (T5) */
   if (M.vibe && M.kind !== 'inside' && !S.visited[S.map]) { S.visited[S.map] = 1; await wait(600); await say(M.kind === 'way' ? WAYTOWNS[M.vibe].arrive : M.kind === 'route' ? M.arrive : townArrival(M.vibe)); }
 }
 function townArrival(t) {
@@ -6119,10 +6129,10 @@ async function interact() {
       if (!evp) { if (await moodPreTalk(e) === 'refuse') return; if (await auraPreTalk(e) === 'refuse') return; await voicePreTalk(e); } await e.talk(); if (!e.manifComp) await compMention(e); } finally { TALKING = null; } return; }
   const tl = tileAt(fx, fy);
   if (tl === 's') {
-    if (S.map === 'vellum') { const g = Object.entries(GATES).find(([, g]) => g.sign[0] === fx && g.sign[1] === fy); if (g) { const t = GATE_TYPE[g[0]], T = TOWNS[t], Wt = WAYTOWNS[t]; await say(`This road: ${Wt.name} (Lv ${Wt.lv[0]}+), then ${ROUTES[t].name} (Lv ${ROUTES[t].lv[0]}+), then the city of ${T.name}, ruled by ${TYPES[t].name} (Lv ${T.lv[0]}+).${S.hearts[t] ? ' Its Heart has settled.' : ''}`); } }
-    else if (MAPS[S.map].kind === 'way') { const t = MAPS[S.map].vibe, T = WAYTOWNS[t]; await say(`${T.name.toUpperCase()}. North: ${ROUTES[t].name}, then ${TOWNS[t].name}, the city of ${TYPES[t].name} (Lv ${TOWNS[t].lv[0]}+). South: Vellum. Wild Manifs here: Lv ${T.lv[0]} to ${T.lv[1]}, many feelings.`); }
-    else if (MAPS[S.map].kind === 'route') { const t = MAPS[S.map].vibe; { const [a, b] = wildBand(ROUTES[t].lv[0], ROUTES[t].lv[1]); await say(ROUTES[t].sign + ` (Wild Manifs: Lv ${a} to ${b}.)`); } }
-    else { const t = MAPS[S.map].vibe; await say(`${TOWNS[t].name.toUpperCase()}. Ruled by ${TYPES[t].name}. The road south leads back to ${ROUTES[t].name}, and ${WAYTOWNS[t].name} beyond.`); }
+    if (S.map === 'vellum') { const g = Object.entries(GATES).find(([, g]) => g.sign[0] === fx && g.sign[1] === fy); if (g) { const t = GATE_TYPE[g[0]], T = TOWNS[t], Wt = WAYTOWNS[t]; await say(`${TYPES[t].name}. This road: ${Wt.name} (Lv ${Wt.lv[0]}+), then ${ROUTES[t].name} (Lv ${ROUTES[t].lv[0]}+), then the city of ${T.name} (Lv ${T.lv[0]}+).${S.hearts[t] ? ' Its Heart has settled.' : ''}`); } }
+    else if (MAPS[S.map].kind === 'way') { const t = MAPS[S.map].vibe, T = WAYTOWNS[t]; await say(`${TYPES[t].name}. ${T.name.toUpperCase()}. North: ${ROUTES[t].name}, then ${TOWNS[t].name}, the city of ${TYPES[t].name} (Lv ${TOWNS[t].lv[0]}+). South: Vellum. Wild Manifs here: Lv ${T.lv[0]} to ${T.lv[1]}, many feelings.`); }
+    else if (MAPS[S.map].kind === 'route') { const t = MAPS[S.map].vibe; { const [a, b] = wildBand(ROUTES[t].lv[0], ROUTES[t].lv[1]); await say(TYPES[t].name + '. ' + ROUTES[t].sign + ` (Wild Manifs: Lv ${a} to ${b}.)`); } }
+    else { const t = MAPS[S.map].vibe; await say(`Ruled by ${TYPES[t].name}. ${TOWNS[t].name.toUpperCase()}. The road south leads back to ${ROUTES[t].name}, and ${WAYTOWNS[t].name} beyond.`); }
   } else if (tl === 'D' && MAPS[S.map].doors && MAPS[S.map].doors[fx + ',' + fy]) await enterDoor(MAPS[S.map].doors[fx + ',' + fy]);
   else if ((tl === 'D' || tl === 'H') && MAPS[S.map].kind === 'route') await say(pickA(['The door is nailed shut.', 'Locked. Through the keyhole you can see dust, and nothing else.', 'The door won\'t budge. Someone has pushed furniture against it from inside.']));
   else if (tl === 'o' || tl === 'R' || tl === 'h' || tl === 't') { const pc = (MAPS[S.map].set || []).find(p => p.tiles && fx >= p.tiles[0] && fy >= p.tiles[1] && fx < p.tiles[0] + p.tiles[2] && fy < p.tiles[1] + p.tiles[3]);
@@ -6176,7 +6186,8 @@ async function wrenIntro() {
   // Kept short (26 Nov): the essentials only. Everything else is under "Ask about…", any time.
   await L(['Oh, you\'re up, {name}. Good. I\'m Wren. I keep the Archive, the old building behind me.',
     'This is the Welkin. Here, a strong feeling lifts off a person, and sometimes it comes back down with a shape. We call those Manifs.',
-    'Ten cities ring this square, one for each feeling. Each has a Heart, its oldest and strongest Manif, and lately they\'ve all been restless.',
+    'This square is the middle of Vellum, our village. Ten roads leave it, one for each feeling, and each road ends at a city ruled by that feeling.',
+    'Every city has a Heart, its oldest and strongest Manif, and lately they\'ve all been restless.',
     'Something underneath, the Hush, is pulling at them, and it leaves people Numbed. Settle all ten Hearts and the way down to it opens.',
     'But nobody goes out there alone. Three Manifs have been following you round the square. They\'ve chosen you. Now you choose one of them.']);
   const starters = [['CONTENTMENT', 'a quiet little sun. Joy is gentle to carry, and strong against Sadness.'], ['WISHFULNESS', 'a small light that keeps looking at the horizon. Hope is strong against Fear.'], ['WISTFULNESS', 'a soft grey ache for things that have passed. Sadness is slow, but strong against Joy.']];
@@ -6190,6 +6201,7 @@ async function wrenIntro() {
   }
   st.canon = 1; S.canon[st.sp] = 1; S.party.push(st); S.codex.seen[st.sp] = 1; S.codex.kept[st.sp] = 1; rebuildMinis(); auraPulse = 1; sfx('keep');
   await say(`${nm(st)} joins what you carry! It circles you once, quiet and curious.`);
+  await offerName(st);
   if (typeof TEST_STOCK !== 'undefined' && TEST_STOCK && TEST_BUILD) { testStock(st); await say('(Test build: your Manifs are all at Lv 100, five more walk with you, and every other Manif is waiting in your Satchel. Plenty of supplies, too.)'); }
   await say('Wren: Good. Walk into a wild Manif to meet it. Understand it, and it may come with you.');
   S.items.cake = (S.items.cake || 0) + 2; await say('Wren gave you 2 Honey Cakes. They bring back a Manif\'s Health.');
@@ -6423,9 +6435,10 @@ async function partyMenu() {
     idx = i; const m = S.party[i];
     const opts = ['Listen', 'Summary']; if (S.party.length > 1) opts.push('Move to…'); if (m.noIntensify && nextForm(m.sp)) opts.push('Ask to intensify'); opts.push('Set down');
     const items = Object.keys(ITEMS).filter(k => S.items[k] > 0 && ITEMS[k].heal && m.hp > 0 && m.hp < maxHp(m)); if (items.length) opts.push('Use item…');   /* was "Tend", which used an item straight away (28 Nov) */
-    opts.push('Back');
+    opts.push('Rename', 'Back');
     const c = await choose(opts), lab = opts[c];
     if (lab === 'Listen') await listen(m);
+    if (lab === 'Rename') { await renameManif(m); continue; }
     if (lab === 'Summary') { idx = await summary(m, S.party); continue; }
     if (lab === 'Ask to intensify') { delete m.noIntensify; delete m.declineAt; await say(`${nm(m)} will ask to intensify again when it\'s ready.`); await maybeIntensify(m); continue; }
     if (lab === 'Move to…') { const j = await chooseSpot(m, S.party, i, `Move ${nm(m)} to…`, SLOT_NAMES); if (j >= 0 && j !== i) { [S.party[i], S.party[j]] = [S.party[j], S.party[i]]; idx = j; rebuildMinis(); sfx('ok'); } }
@@ -6449,9 +6462,10 @@ async function satchelMenu() {
     const i = await listChoose(S.satchel, { title:'Satchel', sub:'Manifs you\'ve set down. They don\'t count toward your aura.', render: manifRow, start: idx, empty:'Manifs you set down rest here.' });
     if (i < 0) return closeSheet();
     idx = i; const m = S.satchel[i];
-    const full = S.party.length >= 6, opts = [full ? 'Swap in for…' : 'Carry', 'Summary']; if (S.satchel.length > 1) opts.push('Move to…'); opts.push('Let go', 'Listen', 'Back');
+    const full = S.party.length >= 6, opts = [full ? 'Swap in for…' : 'Carry', 'Summary']; if (S.satchel.length > 1) opts.push('Move to…'); opts.push('Let go', 'Listen', 'Rename', 'Back');
     const lab = opts[await choose(opts)];
     if (lab === 'Listen') { await listen(m); continue; }
+    if (lab === 'Rename') { await renameManif(m); continue; }
     if (lab === 'Carry') {
       const j = await chooseSpot(m, S.party, -1, `Carry ${nm(m)} where?`, SLOT_NAMES); if (j < 0) continue;
       const before = auraName(); S.satchel.splice(i, 1); if (j < S.party.length) { S.party.push(S.party[j]); S.party[j] = m; } else S.party.push(m); idx = Math.max(0, i - 1); rebuildMinis();
@@ -6472,7 +6486,7 @@ async function satchelMenu() {
 function summaryHTML(m) {
   const v = valOf(m), nf = nextForm(m.sp), lvTo = nf ? INTENSIFY_AT[SPECIES[m.sp].tier] : null;
   const pic = manifPortrait(m.sp);
-  return `${pic ? `<img src="${pic}" alt="${nm(m)}" style="display:block;width:150px;height:150px;margin:0 auto 6px;border-radius:14px;border:2px solid #3a2c20">` : ''}<h2>${manifIcon(m)} ${nm(m)}</h2><div class="subt">${pillsOf(m.sp)} &nbsp;Lv ${m.lvl} · ${tierWord(m.sp)} (${SPECIES[m.sp].dyad ? 'a dyad' : TYPES[typeOf(m)].ladder[SPECIES[m.sp].tier]}) &nbsp;·&nbsp; Aura <b>${sgn(v)}</b></div>
+  return `${pic ? `<img src="${pic}" alt="${nm(m)}" style="display:block;width:150px;height:150px;margin:0 auto 6px;border-radius:14px;border:2px solid #3a2c20">` : ''}<h2>${manifIcon(m)} ${nm(m)}${m.nick ? ` <small style="font-weight:400;color:var(--muted)">${SPECIES[m.sp].name}</small>` : ''}</h2><div class="subt">${pillsOf(m.sp)} &nbsp;Lv ${m.lvl} · ${tierWord(m.sp)} (${SPECIES[m.sp].dyad ? 'a dyad' : TYPES[typeOf(m)].ladder[SPECIES[m.sp].tier]}) &nbsp;·&nbsp; Aura <b>${sgn(v)}</b></div>
     <div style="font-size:12px;font-weight:800;color:var(--muted)">HEALTH ${m.hp}/${maxHp(m)}</div><div class="bar" style="margin:4px 0 8px"><i style="width:${m.hp / maxHp(m) * 100}%"></i></div>
     <div style="font-size:12px;font-weight:800;color:var(--muted)">INSIGHT ${m.xp}/${need(m.lvl)}</div><div class="bar xp" style="margin:4px 0 10px"><i style="width:${m.xp / need(m.lvl) * 100}%"></i></div>
     <p style="margin:0 0 8px">Force <b>${stat(m, 'atk')}</b> &nbsp; Poise <b>${stat(m, 'def')}</b> &nbsp; Pace <b>${stat(m, 'spd')}</b> &nbsp;·&nbsp; carried ${fmtTime(m.c || 0)}</p>
@@ -6482,7 +6496,7 @@ function summaryHTML(m) {
 }
 async function codexMenu() {
   const i = await listChoose(CODEX, { title:'Codex of Manifs', sub: `${Object.keys(S.codex.kept).length} kept · ${Object.keys(S.codex.seen).length} met · of ${CODEX.length}`,
-    render: sp => S.codex.seen[sp] ? `${manifIcon(sp)}<span class="rowname">${SPECIES[sp].name}<br><small>${SPECIES[sp].dyad ? 'dyad' : TYPES[SPECIES[sp].type].ladder[SPECIES[sp].tier]}</small></span>${pillsOf(sp)}<span class="sub">${S.codex.kept[sp] ? 'Kept' : 'Met'}</span>` : `<span class="mi" style="background:#b8a688"></span><span class="rowname">???<br><small>${SPECIES[sp].dyad ? TYPES[SPECIES[sp].type].name + ' + ' + TYPES[SPECIES[sp].type2].name : TYPES[SPECIES[sp].type].name + ' family'}</small></span>` });
+    render: sp => S.codex.seen[sp] ? `${manifIcon(sp)}<span class="rowname">${SPECIES[sp].name}<br><small>${SPECIES[sp].dyad ? 'dyad' : TYPES[SPECIES[sp].type].ladder[SPECIES[sp].tier]}${yoursOf(sp)}</small></span>${pillsOf(sp)}<span class="sub">${S.codex.kept[sp] ? 'Kept' : 'Met'}</span>` : `<span class="mi" style="background:#b8a688"></span><span class="rowname">???<br><small>${SPECIES[sp].dyad ? TYPES[SPECIES[sp].type].name + ' + ' + TYPES[SPECIES[sp].type2].name : TYPES[SPECIES[sp].type].name + ' family'}</small></span>` });
   if (i >= 0 && S.codex.seen[CODEX[i]]) { const pic = manifPortrait(CODEX[i]); if (pic) showSheet(`<img src="${pic}" alt="${SPECIES[CODEX[i]].name}" style="display:block;width:170px;height:170px;margin:4px auto 8px;border-radius:14px;border:2px solid #3a2c20"><h2 style="text-align:center">${SPECIES[CODEX[i]].name}</h2><div class="subt" style="text-align:center">${pillsOf(CODEX[i])}</div>`); }
   if (i >= 0) { const sp = CODEX[i]; await say(S.codex.seen[sp] ? `${SPECIES[sp].name}. ${SPECIES[sp].desc} (Every ${SPECIES[sp].name} you meet carries a different person's feeling.)` : 'You haven\'t met this Manif yet.'); }
   closeSheet();
@@ -6501,7 +6515,7 @@ async function auraMenu() {
     ${worldSheet()}
 <p style="text-align:center;font-size:12px;color:var(--muted);margin:6px 0 0">Across: Joy, Hope and Calm lighten you; Sadness, Fear, Anger, Shame and Disgust make you heavy. Heavy isn't the same as dangerous: mostly Anger or Disgust reads as menacing, mostly Sadness, Fear or Shame reads as hurting. Up and down: Anger, Surprise, Joy, Confidence and Fear make you fierce; Calm, Sadness and Shame make you still. Stronger forms push further.</p>`);
   // no dialogue box over it: the sheet says everything. A or B (or Esc) closes it; up/down scrolls.
-  sheetEl.insertAdjacentHTML('beforeend', '<p style="text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 2px">A or B to close</p>');
+  sheetEl.insertAdjacentHTML('beforeend', closeHint());
   await new Promise(res => { selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
   closeSheet();
 }
@@ -7656,7 +7670,7 @@ async function glitterCardSheet() {
     <div class="msg">${kid('Dear ' + (S.name || 'you') + ',', { tilt:8, wob:.1, size:.15 })}<br>${kid('thank you for geting our', { tilt:8, wob:.1, size:.15 })}<br>${kid('laffs back out of the well', { tilt:8, wob:.12, size:.15 })}<br>${kid('you are the BRAVEST', { tilt:10, wob:.14, size:.2, flip:[15] })} <span style="color:#e04a3a">♥</span></div>
     <div class="names"><span style="color:#e04a90">${kid('Pip ♥', { tilt:10 })}</span><span style="color:#3a7ad8">${kid('NED', { tilt:12, flip:[2] })}</span><span style="color:#3aa04a">${kid('Rosie (age 6)', { tilt:12, size:.3 })}</span><span style="color:#a04ad0">${kid('bram', { tilt:14, size:.35 })}</span><span style="color:#e8a020;font-size:1.3em">${kid('OTTILIE', { tilt:16, size:.4, flip:[3] })}</span><span style="color:#7a5a3a;font-family:Georgia,serif;font-style:italic;font-size:.85em">+ Miss Brack</span></div>
   </div>
-  <p style="text-align:center;font-size:12px;color:var(--muted);margin:6px 0 2px">A or B to close</p>`);
+  ${closeHint()}`);
   await new Promise(res => { selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
   closeSheet();
 }
@@ -12147,7 +12161,7 @@ async function ledgerSheet() {
   const rows = TOWN_ORDER.map(t => { const o = ORD()[t], f = FREED()[t];
     return `<div style="display:flex;justify-content:space-between;gap:8px;margin:4px 0;font-weight:700"><span>${TOWNS[t].name}</span><span style="color:var(--muted)">${f ? 'Woken' : o ? ORDERS[o].label.replace(/^./, c => c.toUpperCase()) : bound()[t] ? 'No order yet' : '—'}</span></div>`; }).join('');
   showSheet(`<h2>The Conductor's Ledger</h2><div class="subt">${Object.keys(ORD()).length} orders written · ${Object.keys(FREED()).length} cities woken</div>${rows}
-    <p style="text-align:center;font-size:12px;color:var(--muted);margin:10px 0 2px">A or B to close</p>`);
+    ${closeHint()}`);
   await new Promise(res => { selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
   closeSheet();
 }
@@ -13322,7 +13336,9 @@ async function theEnd(side) {
   const show = async (html, ms) => { el.innerHTML = `<div style="max-width:560px;padding:24px;opacity:0;transition:opacity 1.4s ease" id="credp">${html}</div>`; await wait(60); $('#credp').style.opacity = 1; await waitKey(ms); $('#credp').style.opacity = 0; await wait(1400); };
   for (const pg of pages) await show(`<div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#c9a35a;margin-bottom:10px">${pg.h}</div><div style="font-size:19px;line-height:1.55">${pg.p}</div>`, 5200);
   await show(`<div style="font-size:34px;letter-spacing:.02em">Ink <i>&amp;</i> Aura</div><div style="font-size:14px;color:#c9a35a;margin-top:10px">${grey ? 'The quiet you chose' : 'Every feeling was somebody\'s'}</div>`, 4200);
-  for (const [h, p, ms] of CREDITS) await show(`<div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a35a;margin-bottom:8px">${h}</div><div style="font-size:18px;line-height:1.6">${p}</div>`, ms || 3600);
+  { let skipC = false; const bar = credBar([['Skip credits', () => { skipC = true; const s = selectHandler; if (s) s('a'); }]]);   // U4: a way past the names
+    for (const [h, p, ms] of CREDITS) { if (skipC) break; await show(`<div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a35a;margin-bottom:8px">${h}</div><div style="font-size:18px;line-height:1.6">${p}</div>`, ms || 2800); }
+    bar.remove(); }
   await show(`<div style="font-size:16px;line-height:1.6">${grey ? 'The Welkin is quiet.' : 'The Welkin is loud, and it is its own.'}<br><br><span style="color:#c9a35a">Thank you for carrying them.</span></div>`, 5000);
   el.innerHTML = '';
   const c = await choose([{ label:'Keep walking', sub:'The story is over. The world is still here.' }, { label:'New Journey', sub:'Start again from the beginning' }], { cancel:false });
@@ -17012,7 +17028,7 @@ document.addEventListener('visibilitychange', () => { try { if (!AC.ctx) return;
 // The music button shows a saved mute from the start.
 try { const mb = document.getElementById('muteB'); if (mb && AC.muted) { mb.style.opacity = .45; mb.textContent = '♪̸'; } } catch (e) {}
 // The scroll wheel inside any menu or panel scrolls that menu only; it never zooms the world behind it.
-addEventListener('wheel', e => { const el = e.target; if (el && el.closest && el.closest('#cho, #sheet, #list, #dlg, .panel, .sheet, #codex, #mapwrap, #title, #credits, .overlay, [data-menu]') || UI.list || UI.sheetStatic || UI.cho) e.stopImmediatePropagation(); }, { capture:true, passive:true });
+addEventListener('wheel', e => { const el = e.target; if (el && el.closest && el.closest('#mapz') && typeof mapWheel === 'function') { e.preventDefault(); e.stopImmediatePropagation(); mapWheel(e); return; } if (el && el.closest && el.closest('#cho, #sheet, #list, #dlg, .panel, .sheet, #codex, #mapwrap, #title, #credits, .overlay, [data-menu]') || UI.list || UI.sheetStatic || UI.cho) e.stopImmediatePropagation(); }, { capture:true, passive:false });
 // Title screen: volume and Reduce motion, right there before you start, saved into the game.
 function titleComfort() {
   if (document.getElementById('tcomf')) return; const t = document.getElementById('title'); if (!t) return;
@@ -17519,6 +17535,7 @@ async function checkEnd() {
     f.hp = Math.ceil(maxHp(f) * .4); S.codex.kept[f.sp] = 1;
     if (S.party.length < 6) { S.party.push(f); await say(`${nm(f)} joins what you carry.`); }
     else { S.satchel.push(f); await say(`You're carrying six already. ${nm(f)} rests in your Satchel.`); }
+    await offerName(f);
     await announceShift(before);
     return 'kept';
   }
@@ -18356,6 +18373,140 @@ Object.assign(SCORES, {
   })
 });
 // =============================================================================
+//  h53 (28 Nov, night): menus and controls from Mary and Shannon's notes
+//  C5 text you can select · U1/U2 one rule for clicks outside a menu · U4/U5 credits · U7 close prompts
+//  for the input you're using · U8 labelled top buttons · U10 map zoom · F1 naming your Manifs
+// =============================================================================
+// ---- which input the player last used, so prompts name the right key or button
+const INPUT = { last: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse' };
+addEventListener('keydown', () => { INPUT.last = 'key'; }, true);
+addEventListener('pointerdown', e => { INPUT.last = e.pointerType === 'touch' || e.pointerType === 'pen' ? 'touch' : 'mouse'; }, true);
+const inputKind = () => padState.used ? 'pad' : INPUT.last;
+function keyLabel(k) {
+  const m = inputKind();
+  if (m === 'pad') { try { return padName(padMapFor(PAD_KIND)[k]); } catch (e) { return { a:'A', b:'B', menu:'Start' }[k]; } }
+  if (m === 'key') return { a:'Enter', b:'Esc', menu:'Esc' }[k];
+  return null;
+}
+function closeText() { const m = inputKind(); return m === 'pad' ? `${keyLabel('b')} to close` : m === 'key' ? 'Esc to close' : m === 'touch' ? 'Tap here to close' : 'Click here, or press Esc, to close'; }
+function closeHint() { return `<p class="closeHint" role="button">${closeText()}</p>`; }
+sheetEl.addEventListener('click', e => { if (e.target.closest && e.target.closest('.closeHint')) { e.stopPropagation(); press('b'); } });
+function namerHelp(o = {}) {
+  const m = inputKind(), back = o.back ? ` ${o.back === 'Back' ? 'Back' : o.back} is at the top left.` : '';
+  if (m === 'pad') return `Pick letters with the D-pad and ${keyLabel('a')}. ${keyLabel('b')} deletes. ${keyLabel('menu')} when done.${back}`;
+  if (m === 'touch') return `Type it, or tap the letters. Tap OK when done.${back}`;
+  if (m === 'key') return `Type it, then press Enter.${back}`;
+  return `Type it, or click the letters. Press Enter or click OK when done.${back}`;
+}
+{ const _q = chooseQty; chooseQty = function (...a) { const p = _q(...a), h = document.querySelector('#qty .qh'), m = inputKind();
+    if (h) h.textContent = m === 'pad' ? `← → amount · ↓ buttons · LB/RB ±5 · ${keyLabel('a')} confirm · ${keyLabel('b')} cancel` : m === 'key' ? '← → amount · ↓ buttons · Enter confirm · Esc cancel' : 'Drag the slider or use − and +, then Confirm.';
+    return p; }; }
+
+// ---- clicks outside a menu (U1, U2): a stray click never answers a question or picks an option.
+// Any menu or panel you're only looking at (Journal, Map, Codex, Aura, Bag, the main menu) closes or goes back one step.
+function outsideClick() {
+  if (QTY_ON) return;
+  if (UI.cho) { if (!UI.dlg && UI.cho.o && UI.cho.o.cancel !== false) press('b'); return; }
+  const sheetOpen = !sheetEl.classList.contains('hidden');
+  if (sheetOpen && ((UI.list && UI.list.res) || UI.sheetStatic || selectHandler)) { press('b'); return; }
+  if (UI.dlg) press('a');
+}
+
+// ---- links never take you away from the game (U5): any web link opens in a new tab
+addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && /^https?:/i.test(a.href) && !a.hasAttribute('download')) { e.preventDefault(); try { window.open(a.href, '_blank', 'noopener'); } catch (_) {} } }, true);
+
+// ---- the round buttons at the top right say what they are (U8)
+const TOOL_LAB = { mute:['♪ Music', 'Music on or off'], zoom:['View', 'Change the view (C)'], rotl:['⟲ Turn', 'Turn the view left (Q)'], rotr:['Turn ⟳', 'Turn the view right (E)'], menu:['Menu', 'Open the menu (M or Esc)'] };
+function toolLabels() { document.querySelectorAll('#tools .tb[data-k]').forEach(el => { const L = TOOL_LAB[el.dataset.k]; if (!L) return; el.title = L[1]; el.setAttribute('aria-label', L[1]); el.setAttribute('role', 'button');
+  el.textContent = el.dataset.k === 'mute' && AC.muted ? '♪ Off' : L[0]; }); const mb = $('#muteB'); if (mb) mb.style.opacity = AC.muted ? .55 : 1; }
+toolLabels();
+{ const _tm = toggleMute; toggleMute = function (...a) { const r = _tm.apply(this, a); toolLabels(); return r; }; }
+
+// ---- credits (U4): quicker cards, Skip and Back buttons, and Esc / B leaves from anywhere
+function credBar(btns) {
+  const bar = document.createElement('div'); bar.id = 'credBar';
+  for (const [l, f] of btns) { const d = document.createElement('div'); d.className = 'tb'; d.setAttribute('role', 'button'); d.textContent = l; d.title = l;
+    d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); bar.appendChild(d); }
+  document.body.appendChild(bar); return bar;
+}
+showCredits = async function () {
+  const el = document.createElement('div'); el.id = 'credits';
+  el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#120e0b;color:#f3e7c9;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Lora,serif;opacity:0;transition:opacity .8s ease';
+  el.addEventListener('pointerdown', e => e.stopPropagation());
+  document.body.appendChild(el); await wait(50); el.style.opacity = 1; let left = false, skip = false;
+  const prevSel = selectHandler;
+  selectHandler = b => { if (b === 'b' || b === 'menu') left = true; else if (b === 'a' || b === 'right') skip = true; };
+  const kb = keyLabel('b'), bar = credBar([['Skip ›', () => { skip = true; }], [kb ? `Back · ${kb}` : 'Back', () => { left = true; }]]);
+  const card = async (html, ms) => { if (left) return; skip = false; el.innerHTML = `<div style="max-width:560px;padding:24px;opacity:0;transition:opacity .7s ease" id="credp">${html}</div>`; await wait(40); if ($('#credp')) $('#credp').style.opacity = 1;
+    for (let t = 0; t < ms && !left && !skip; t += 100) await wait(100);
+    if ($('#credp')) $('#credp').style.opacity = 0; await wait(left ? 150 : 650); };
+  await card(`<div style="font-size:34px;letter-spacing:.02em">Ink <i>&amp;</i> Aura</div><div style="font-size:14px;color:#c9a35a;margin-top:10px">Every feeling was somebody's</div>`, 2600);
+  for (const [h, p, ms] of CREDITS) await card(`<div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a35a;margin-bottom:8px">${h}</div><div style="font-size:18px;line-height:1.6">${p}</div>`, ms || 2600);
+  await card(`<div style="font-size:16px;line-height:1.6;color:#c9a35a">Thank you for carrying them.</div>`, 2600);
+  bar.remove(); selectHandler = prevSel === selectHandler ? null : null; el.style.opacity = 0; await wait(800); el.remove();
+};
+
+// ---- the map zooms (U10): mouse wheel, pinch, or the controller's turn buttons (LB/RB), and it can be dragged about
+const MZ = { z:1, cx:0, cy:0, base:null, el:null, svg:null, ptrs:new Map(), pinch:null };
+{ const _wm = worldMapSheet; worldMapSheet = function (...a) { const h = _wm.apply(this, a); if (!/<svg/.test(h)) return h;
+    return h.replace(/<svg[\s\S]*<\/svg>/, m => `<div id="mapz">${m}<div class="mzb"><div class="tb" data-mz="in" role="button" title="Zoom in">+</div><div class="tb" data-mz="out" role="button" title="Zoom out">−</div></div><div class="mzh"></div></div>`); }; }
+function mapHelp() { const m = inputKind(); return m === 'pad' ? `${padName(PAD.map.rotr)} / ${padName(PAD.map.rotl)} zoom · D-pad moves` : m === 'touch' ? 'Pinch to zoom · drag to move' : m === 'key' ? 'E / Q zoom · arrows move' : 'Scroll to zoom · drag to move'; }
+function mapApply() {
+  if (!MZ.svg || !MZ.base) return; const [x0, y0, w, h] = MZ.base, vw = w / MZ.z, vh = h / MZ.z;
+  MZ.cx = Math.max(x0 + vw / 2, Math.min(x0 + w - vw / 2, MZ.cx)); MZ.cy = Math.max(y0 + vh / 2, Math.min(y0 + h - vh / 2, MZ.cy));
+  MZ.svg.setAttribute('viewBox', `${MZ.cx - vw / 2} ${MZ.cy - vh / 2} ${vw} ${vh}`); MZ.el.style.cursor = MZ.z > 1 ? 'grab' : 'default';
+}
+function mapZoomAt(f, fx = .5, fy = .5) {
+  if (!MZ.base) return; const [, , w, h] = MZ.base, z2 = Math.max(1, Math.min(6, MZ.z * f)); if (z2 === MZ.z) return;
+  const vw = w / MZ.z, vh = h / MZ.z, px = MZ.cx - vw / 2 + fx * vw, py = MZ.cy - vh / 2 + fy * vh, vw2 = w / z2, vh2 = h / z2;
+  MZ.z = z2; MZ.cx = px - fx * vw2 + vw2 / 2; MZ.cy = py - fy * vh2 + vh2 / 2; mapApply();
+}
+function mapWheel(e) { if (!MZ.svg) return; const r = MZ.svg.getBoundingClientRect(); mapZoomAt(e.deltaY < 0 ? 1.25 : .8, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); }
+function mapPan(dx, dy) { if (!MZ.base) return; const [, , w, h] = MZ.base; MZ.cx += dx * w / MZ.z; MZ.cy += dy * h / MZ.z; mapApply(); }
+function mapZoomInit() {
+  const el = document.getElementById('mapz'); if (!el) { MZ.el = MZ.svg = null; return; }
+  const svg = el.querySelector('svg'); MZ.el = el; MZ.svg = svg; MZ.z = 1; MZ.ptrs.clear(); MZ.pinch = null;
+  MZ.base = (svg.getAttribute('viewBox') || '0 0 100 100').split(/[\s,]+/).map(Number); MZ.cx = MZ.base[0] + MZ.base[2] / 2; MZ.cy = MZ.base[1] + MZ.base[3] / 2;
+  el.querySelector('.mzh').textContent = mapHelp();
+  el.querySelectorAll('[data-mz]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); mapZoomAt(b.dataset.mz === 'in' ? 1.5 : 1 / 1.5); }));
+  el.addEventListener('pointerdown', e => { if (e.target.closest('[data-mz]')) return; e.stopPropagation(); MZ.ptrs.set(e.pointerId, [e.clientX, e.clientY]); try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    if (MZ.ptrs.size === 2) { const [a, b] = [...MZ.ptrs.values()]; MZ.pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
+  el.addEventListener('pointermove', e => { const p = MZ.ptrs.get(e.pointerId); if (!p) return; const r = svg.getBoundingClientRect();
+    if (MZ.ptrs.size >= 2) { MZ.ptrs.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...MZ.ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (MZ.pinch) mapZoomAt(d / MZ.pinch, ((a[0] + b[0]) / 2 - r.left) / r.width, ((a[1] + b[1]) / 2 - r.top) / r.height); MZ.pinch = d; return; }
+    const dx = e.clientX - p[0], dy = e.clientY - p[1]; MZ.ptrs.set(e.pointerId, [e.clientX, e.clientY]); if (MZ.z > 1) mapPan(-dx / r.width, -dy / r.height); });
+  const end = e => { MZ.ptrs.delete(e.pointerId); if (MZ.ptrs.size < 2) MZ.pinch = null; };
+  el.addEventListener('pointerup', e => { e.stopPropagation(); end(e); }); el.addEventListener('pointercancel', end);
+}
+{ const _ss = showSheet; showSheet = function (html) { const r = _ss(html); mapZoomInit(); return r; }; }
+{ const _cs = closeSheet; closeSheet = function () { MZ.el = MZ.svg = null; return _cs(); }; }
+{ const _p = press; press = function (b) {
+    if (MZ.svg && MZ.el && document.body.contains(MZ.el) && !sheetEl.classList.contains('hidden') && !UI.cho && !QTY_ON) {
+      if (b === 'zoom') { mapZoomAt(MZ.z >= 4 ? 1 / MZ.z : 2); return; }
+      if (b === 'rotr') { mapZoomAt(1.5); return; } if (b === 'rotl') { mapZoomAt(1 / 1.5); return; }
+      if (MZ.z > 1 && DIRS[b]) { mapPan(DIRS[b][0] * .12, DIRS[b][1] * .12); return; }
+    }
+    return _p(b); }; }
+
+// ---- naming your Manifs (F1). Only you see the name; leave it empty to go back to what it is.
+function yoursOf(sp) { const n = S.party.concat(S.satchel).filter(m => m.sp === sp && m.nick).map(m => m.nick); return n.length ? ` · yours: ${n.join(', ')}` : ''; }
+async function renameManif(m) {
+  const sp = SPECIES[m.sp].name, prev = selectHandler;
+  const v = await nameEntry(`Only you see this name. Leave it empty to call it ${sp}.`, { title:`Name your ${sp}`, back:'Cancel', allowEmpty:true, start:m.nick || '', placeholder:sp });
+  selectHandler = prev;
+  if (v == null) return false;
+  if (!v || v === sp) { const had = m.nick; delete m.nick; if (had) await say(`It's ${sp} again.`); }
+  else { m.nick = v; sfx('keep'); await say(`${sp} is ${v} now.`); }
+  try { if (typeof rebuildMinis === 'function') rebuildMinis(); } catch (e) {}
+  return true;
+}
+async function offerName(m) {
+  if (S.flags.noNameAsk || m.nick) return;
+  const y = await ask(`Give ${nm(m)} a name? You can change it any time from its menu.`, ['Name it', 'Not now', { label:'Don\'t ask again', sub:'Rename stays in its menu' }], { cancel:false });
+  if (y === 2) { S.flags.noNameAsk = 1; return; }
+  if (y === 0) await renameManif(m);
+}
+// =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
 let lastT = performance.now(), endingHandler = null;
@@ -18457,10 +18608,10 @@ function updateBattle(dt, t) {
 }
 
 // ---------------------------------------------------------------- select -----
-function characterSelect() {
+function characterSelect(prev) {
   return new Promise(res => {
     const keys = ['m', 'f', 'nb'], names = { m:'He / Him', f:'She / Her', nb:'They / Them' };
-    let idx = 0;
+    let idx = Math.max(0, keys.indexOf(prev));
     const el = $('#heroes');
     el.innerHTML = keys.map(k => `<div class="hero" data-h="${k}"><img src="${PORTRAITS[k]}" alt=""><b>${names[k]}</b><span>${{ m:'Male', f:'Female', nb:'Non-binary' }[k]}</span></div>`).join('');
     const sel = () => [...el.children].forEach((c, i) => c.classList.toggle('sel', i === idx));
@@ -18471,15 +18622,22 @@ function characterSelect() {
   });
 }
 
-function nameEntry(sub) {
-  return new Promise(res => {
-    const el = $('#namer'), inp = $('#nameIn'), grid = $('#nameGrid');
+// o.title: the heading; o.back: label for a Back/Skip button (B on an empty box does the same, resolves null);
+// o.allowEmpty: OK with nothing typed resolves ''; o.start: text already in the box (renaming)
+function nameEntry(sub, o = {}) {
+  return new Promise(res0 => {
+    const el = $('#namer'), inp = $('#nameIn'), grid = $('#nameGrid'), bk = $('#namerBack');
+    $('#namer h1').textContent = o.title || "What's your name?"; $('#namerSub').textContent = sub || 'People you meet will call you by it.';
+    inp.placeholder = o.placeholder || 'Type a name';
+    if (typeof namerHelp === 'function') $('#namerHelp').textContent = namerHelp(o);
+    const res = v => { bk.onclick = null; bk.classList.add('hidden'); res0(v); };
+    if (o.back) { bk.textContent = '‹ ' + o.back; bk.classList.remove('hidden'); bk.onclick = e => { e.stopPropagation(); selectHandler = null; el.classList.add('hidden'); inp.blur(); sfx('back'); res(null); }; } else bk.classList.add('hidden');
     let upper = true, idx = 0;
     const cells = () => [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => upper ? c : c.toLowerCase()).concat(['-', "'", 'Space', 'Aa', '⌫', 'OK']);
     const draw = () => { const C = cells(); grid.innerHTML = C.map((c, i) => `<div data-i="${i}" class="${c.length > 1 ? 'wide' : ''}${i === idx ? ' sel' : ''}">${c}</div>`).join('');
       [...grid.children].forEach(d => onTap(d, e => { audioInit(); idx = +d.dataset.i; act(); })); };
     const clean = v => v.replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').slice(0, 14);
-    const finish = () => { const v = clean(inp.value).trim(); if (!v) { toast('Enter a name first'); sfx('back'); return; } selectHandler = null; el.classList.add('hidden'); inp.blur(); sfx('keep'); res(v); };
+    const finish = () => { const v = clean(inp.value).trim(); if (!v && !o.allowEmpty) { toast('Enter a name first'); sfx('back'); return; } selectHandler = null; el.classList.add('hidden'); inp.blur(); sfx('keep'); res(v); };
     const act = () => { const c = cells()[idx]; sfx('tick');
       if (c === 'OK') return finish(); if (c === 'Aa') { upper = !upper; return draw(); } if (c === '⌫') inp.value = inp.value.slice(0, -1);
       else if (inp.value.length < 14) { inp.value += c === 'Space' ? ' ' : c; if (upper && inp.value.length === 1) { upper = false; } }
@@ -18487,15 +18645,14 @@ function nameEntry(sub) {
     const C = () => cells().length;
     selectHandler = b => { const n = C();
       if (b === 'left') idx = (idx - 1 + n) % n; else if (b === 'right') idx = (idx + 1) % n; else if (b === 'up') idx = Math.max(0, idx - 10); else if (b === 'down') idx = Math.min(n - 1, idx + 10);
-      else if (b === 'a') return act(); else if (b === 'b') { inp.value = inp.value.slice(0, -1); sfx('back'); } else if (b === 'menu') return finish(); else return;
+      else if (b === 'a') return act(); else if (b === 'b') { if (!inp.value && o.back) return bk.onclick({ stopPropagation(){} }); inp.value = inp.value.slice(0, -1); sfx('back'); } else if (b === 'menu') return finish(); else return;
       if (b !== 'b') sfx('tick'); draw(); };
-    inp.value = ''; inp.oninput = () => { const v = clean(inp.value); if (v !== inp.value) inp.value = v; };
-    if (sub) $('#namerSub').textContent = sub;
+    inp.value = o.start || ''; inp.oninput = () => { const v = clean(inp.value); if (v !== inp.value) inp.value = v; };
     el.classList.remove('hidden'); draw(); if (!document.documentElement.classList.contains('coarse')) setTimeout(() => inp.focus(), 60);
   });
 }
-async function askName(sub) {
-  for (;;) { const n = await nameEntry(sub); const y = await ask(`So you're ${n}?`, ['Yes', 'Change it'], { cancel:false }); if (y === 0) return n; }
+async function askName(sub, back) {
+  for (;;) { const n = await nameEntry(sub, back ? { back:'Back' } : {}); if (n == null) return null; const y = await ask(`So you're ${n}?`, ['Yes', 'Change it'], { cancel:false }); if (y === 0) return n; }
 }
 // ---------------------------------------------------------------- flow -------
 // TEST BUILD ONLY: a ready-made late-game journey — three Hearts settled (Joy, Hope, Calm), a strong level-45 team
@@ -18556,9 +18713,8 @@ async function titleFlow() {
   }
   setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0;   // a new journey always opens on the original overhead view; change it any time after
   playMusic(THEMES.vellum);
-  const hero = await characterSelect();
-  S = fresh(); S.hero = hero;
-  const name = await askName();
+  let hero, name;
+  for (;;) { hero = await characterSelect(hero); S = fresh(); S.hero = hero; name = await askName(undefined, true); if (name) break; }   // Back on the name screen returns to who you'll play as (U6)
   await fadeTo(1, 400);
   S = fresh(); S.hero = hero; S.name = name; S.x = 16; S.y = 18; S.dir = 'up'; buildWorld('vellum');
   $('#intro').classList.remove('hidden'); scene = 'intro'; await fadeTo(0, 400);
