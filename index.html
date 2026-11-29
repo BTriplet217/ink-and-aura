@@ -2368,7 +2368,8 @@ function buildSculpt(sp, o) {
   const mat = toon(col, { emissive:col.clone(), emissiveIntensity:eI, wash:L.char ? 3 : 1 });
   const k = sculptKit(body, col, tier, !!o.mini); k.m = mat; k.D = smat(k.dark); k.L = smat(k.light); k.acc = TYPES[d.type].c;
   SCULPT[sp](k);
-  body.add(manifDust(body, new THREE.Color(L.dust || '#1e1712'), tier + (L.char ? 1 : 0), !!o.mini, !!L.light));
+  { let dcol = new THREE.Color(L.dust || '#1e1712'); if (dcol.r * .3 + dcol.g * .59 + dcol.b * .11 < .35) dcol = col.clone().lerp(new THREE.Color('#ffffff'), .25);   // no more black grains in the air (29 Nov): dark dust takes the Manif's own colour
+    body.add(manifDust(body, dcol, tier + (L.char ? 1 : 0), !!o.mini, !!L.light)); }
   let gl = null;
   if (L.glow) { gl = glow(new THREE.Color(L.glow), (o.mini ? .9 : 1.9) * (1 + tier * .2) * (d.heart ? 1.4 : 1), (o.mini ? .5 : 1) * L.go * .5); gl.position.y = -.02; g.add(gl); }
   g.userData = { body, mat:k.m, glow:gl, shape:'sculpt', sculpt:true, anim:k.anim, tags:k.tags, phase:Math.random() * 6, tier, baseE:k.m.emissiveIntensity };
@@ -2538,7 +2539,7 @@ function manifDust(body, col, tier, mini, light) {
         void main(){ float k = fract(wTime * (.12 + aSeed * .18) + aSeed * 7.); vec3 d = aDir * (.85 + k * .55) + vec3(sin(aSeed * 40. + wTime) * .03, k * .22, cos(aSeed * 33. + wTime) * .03);
           vec4 mv = modelViewMatrix * vec4(position + d, 1.); gl_Position = projectionMatrix * mv; vA = (1. - k) * smoothstep(0., .15, k); vS = aSeed;
           gl_PointSize = (3. + aSeed * 8.) * uPx * (5. / -mv.z); }`,
-      fragmentShader:`uniform vec3 uCol; varying float vA; varying float vS; void main(){ vec2 q = gl_PointCoord - .5; float r = length(q); if (r > .5) discard; float g = fract(sin(dot(floor(gl_PointCoord * 4.), vec2(12.9, 78.2)) + vS * 91.) * 43758.5); if (g < .35) discard; gl_FragColor = vec4(uCol, vA * .4 * (1. - r * 1.6));
+      fragmentShader:`uniform vec3 uCol; varying float vA; varying float vS; void main(){ vec2 q = gl_PointCoord - .5; float r = length(q); if (r > .5) discard; gl_FragColor = vec4(uCol, vA * .32 * (1. - smoothstep(.15, .5, r)));   /* a soft round grain, no broken speckle */
         #include <colorspace_fragment>
       }` });
     DUST_MAT.set(key, m); }
@@ -5506,9 +5507,12 @@ function tpLabel() { const el = document.getElementById('kDist'); if (!el) retur
 const tpZoom = f => { TP.want = Math.max(TP_MIN, Math.min(TP_MAX, TP.want * f)); tpLabel(); };
 // Drag across the world to turn the view (one finger or the mouse); pinch with two fingers to zoom. Like Pokémon GO.
 const drag = { pts:new Map(), moved:0, pinch0:0, zoom0:1 };
-canvas.addEventListener('pointerdown', e => { if (scene !== 'world') return; drag.pts.set(e.pointerId, [e.clientX, e.clientY]); drag.moved = 0;
+// any menu, list, question, panel or picker on screen: the controls belong to it, not to the world behind
+function menuOpen() { try { return !!(UI.cho || UI.list || UI.sheetStatic || selectHandler || QTY_ON || !sheetEl.classList.contains('hidden')); } catch (e) { return false; } }
+canvas.addEventListener('pointerdown', e => { if (scene !== 'world' || menuOpen()) return; drag.pts.set(e.pointerId, [e.clientX, e.clientY]); drag.moved = 0;
   if (drag.pts.size === 2) { const [a, b] = [...drag.pts.values()]; drag.pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); drag.zoom0 = TP.live ? TP.want : camZoomV != null ? camZoomV : CAM_ZOOMS[camZoom]; } });
 addEventListener('pointermove', e => { const p = drag.pts.get(e.pointerId); if (!p || scene !== 'world') return;
+  if ((e.pointerType === 'mouse' && e.buttons === 0) || menuOpen()) { drag.pts.delete(e.pointerId); if (drag.pts.size < 2) drag.pinch0 = 0; return; }   // a release that a menu swallowed, or any menu open: the world behind doesn't turn (29 Nov)
   const dx = e.clientX - p[0], dy = e.clientY - p[1]; drag.pts.set(e.pointerId, [e.clientX, e.clientY]); drag.moved += Math.abs(dx) + Math.abs(dy);
   if (drag.pts.size >= 2) { const [a, b] = [...drag.pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (drag.pinch0 > 0 && TP.live) { TP.want = Math.max(TP_MIN, Math.min(TP_MAX, drag.zoom0 * drag.pinch0 / Math.max(20, d))); tpLabel(); } else if (drag.pinch0 > 0) { camZoomV = Math.max(.38, Math.min(1.9, drag.zoom0 * drag.pinch0 / Math.max(20, d))); } return; }
   if (TP.live) { tpLook(-dx * .008, -dy * .006); return; }
@@ -5737,6 +5741,7 @@ function press(b) {
   if (b === 'esc') b = scene === 'world' && !busy && !UI.dlg && !UI.cho && !UI.list && !selectHandler ? 'menu' : 'b';   // Esc: menu while walking, back inside menus
   if (QTY_ON && selectHandler) return selectHandler(b);   // the amount picker takes every button, LB/RB and Y included
   if (b === 'mute') { toggleMute(); return; }
+  if (menuOpen() && ['zoom', 'rotl', 'rotr', 'tpdist', 'lookup', 'lookdn'].includes(b)) return;   // with a menu up, the camera buttons do nothing to the world behind it (29 Nov)
   if (b === 'zoom') { if (scene === 'world') cycleZoom(1); else if (scene === 'tour' && TOUR.on) tourKey('zoom'); return; }
   if ((b === 'rotl' || b === 'rotr') && scene === 'tour' && TOUR.on) { tourTurn(b === 'rotl' ? -Math.PI / 4 : Math.PI / 4); return; }
   if ((b === 'rotl' || b === 'rotr') && scene === 'world' && TP.live) { tpLook(b === 'rotl' ? Math.PI / 4 : -Math.PI / 4, 0); return; }
@@ -5906,7 +5911,7 @@ function pollPad(dt) {
   if (sheetEl && !sheetEl.classList.contains('hidden')) { const [sx, sy] = /right/.test(PAD.move) ? [0, 1] : [2, 3]; let y = gp.axes[sy] || 0;
     if (Math.abs(y) > Math.max(.2, PAD.dead)) { y = (y - Math.sign(y) * PAD.dead) / (1 - PAD.dead); sheetEl.scrollTop += y * dt * 900; } }
   // camera stick: free orbit (x) and zoom (y), world only
-  if (scene === 'world' && PAD.cam !== 'none' && sheetEl.classList.contains('hidden')) {   // not while a page is open: that stick is scrolling it
+  if (scene === 'world' && PAD.cam !== 'none' && !menuOpen()) {   // not while any menu is open (29 Nov)   // not while a page is open: that stick is scrolling it
     const [ax, ay] = PAD.cam === 'left' ? [0, 1] : [2, 3]; let x = gp.axes[ax] || 0, y = gp.axes[ay] || 0;
     const dz = v => Math.abs(v) < PAD.dead ? 0 : (v - Math.sign(v) * PAD.dead) / (1 - PAD.dead);
     x = dz(x) * (PAD.invX ? -1 : 1); y = dz(y) * (TP.live ? (PAD.invLook ? -1 : 1) : (PAD.invY ? -1 : 1));   // over the shoulder the stick looks up and down; from above it zooms
@@ -7573,7 +7578,7 @@ function eventEnts(map, taken) {
     out.push(...calmPondEnts(map, s, cx, cy, at, all)); }
   if (map === ROUTES.CALM.id && evS('CALM').st === 1) at({ id:'ev_horn', item:true, talk:evCalmHorn, mark:true, markH:1.2 }, 13, 4);
   // 4 CONFIDENCE
-  if (city('CONFIDENCE')) { const s = evS('CONFIDENCE'); at({ id:'ev_herald', look:HERALD, name:'Herald', talk:evConfHerald, mark:ask0('CONFIDENCE') }, cx - 4, cy); at({ id:'ev_stair', model:EV_PROP.stair, talk:evConfHerald }, cx - 6, cy);
+  if (city('CONFIDENCE')) { const s = evS('CONFIDENCE'); at({ id:'ev_herald', look:HERALD, name:'Herald', talk:evConfHerald, mark:ask0('CONFIDENCE') }, cx - 4, cy); at({ id:'ev_stair', model:EV_PROP.stair, talk:() => say(evS('CONFIDENCE').st >= 9 ? (evS('CONFIDENCE').idrisDead ? '(The high stair. Someone has tied a pair of practice gloves to the flagpole at the top.)' : '(The high stair, where Highcrest crowns its champion. The flag at the top snaps in the wind.)') : '(The high stair, where Highcrest crowns its champion. Ask the Herald about the Proving.)') }, cx - 6, cy);   // the stair speaks for itself, not as the Herald (29 Nov)
     if (!s.idrisDead && s.st < 9) at({ id:'ev_idris', look:IDRIS, real:true, faces:true, name:'Evander', talk:() => say(s.warned ? 'Evander: (He rolls his shoulders, easy and ready.) Whenever you are. Let\'s give them a final worth remembering.' : 'Evander: (He laughs and claps you on the shoulder.) Good luck in the Proving. Truly. I hope you make me work for it.') }, cx + 3, cy - 2);
     if (s.idrisDead) mem('ev_idris_mem', cx + 3, cy - 2, '(At the foot of the high stair, a young fighter\'s practice gloves have been laid out flat, and people have left stones on them. Evander has left Highcrest. He wouldn\'t say where.)'); }
   // 5 SURPRISE
@@ -12680,7 +12685,7 @@ SET.glassdome = p => { const g = new THREE.Group(), R = 3.35, H1 = 1.55, rib = '
   const gl = glow('#e8ffd8', 2.6, .25); gl.position.y = 1.6; g.add(gl);
   return g; };
 // a raised bed of soil, with whatever's growing in it
-SET.planter = p => { const g = new THREE.Group(); sBox(g, .9, .34, .8, '#7a5a3a', 0, .17, 0, { rot:[0, 0, 0] }); sBox(g, .82, .04, .72, '#4a3424', 0, .33, 0, { ink:0 });
+SET.planter = p => { const g = new THREE.Group(); sBox(g, .9, .34, .8, '#7a5a3a', 0, .17, 0, { rot:[0, 0, 0] }); sBox(g, .82, .04, .72, '#4a3424', 0, .345, 0, { ink:0 });
   const leaf = (x, z, s = .1, c = '#4f8a3e') => sBall(g, s, c, x, .38 + s * .6, z, null, { lump:1 });
   const crop = (typeof p.crop === 'function' ? p.crop() : p.crop) || 'lettuce';
   if (crop === 'tomato') for (const x of [-.24, .24]) { sCyl(g, .015, .015, 1.1, '#9a7a4a', x, .85, 0, null, { ink:0 }); for (let i = 0; i < 4; i++) { leaf(x + (i % 2 ? .07 : -.07), (i % 2 ? .05 : -.05), .1); sBall(g, .055, '#d8352a', x + (i % 2 ? -.08 : .09), .55 + i * .16, .07); } }
@@ -12692,7 +12697,7 @@ SET.planter = p => { const g = new THREE.Group(); sBox(g, .9, .34, .8, '#7a5a3a'
   if (crop === 'potato') for (let i = 0; i < 4; i++) { const x = -.22 + (i % 2) * .44, z = i < 2 ? -.17 : .17; for (let j = 0; j < 4; j++) sBall(g, .09, j % 2 ? '#5f9a3e' : '#4a8a32', x + Math.cos(j * 1.6) * .07, .46 + j * .03, z + Math.sin(j * 1.6) * .07, [1, .7, 1]); sBall(g, .025, '#f0e8f8', x, .58, z); }
   if (crop === 'bare') { for (let i = 0; i < 3; i++) sBox(g, .5, .02, .06, '#3a2a1c', 0, .355, -.22 + i * .22, { ink:0 }); sCyl(g, .012, .012, .32, '#9a7a4a', .3, .5, .25, null, { ink:0 }); sBox(g, .16, .1, .01, '#e8dcc0', .3, .66, .25, { ink:0 }); }
   return g; };
-SET.fruittree = p => { const g = new THREE.Group(); sCyl(g, .28, .22, .4, '#b0603a', 0, .2, 0); sCyl(g, .26, .26, .02, '#4a3424', 0, .39, 0, null, { ink:0 }); sCyl(g, .04, .06, .8, '#6a4a2a', 0, .8, 0);
+SET.fruittree = p => { const g = new THREE.Group(); sCyl(g, .28, .22, .4, '#b0603a', 0, .2, 0); sCyl(g, .25, .25, .02, '#4a3424', 0, .415, 0, null, { ink:0 });   /* soil sits just above the rim, not in the same plane (it shimmered as you moved, 29 Nov) */ sCyl(g, .04, .06, .8, '#6a4a2a', 0, .8, 0);
   for (let i = 0; i < 6; i++) { const a = i * 1.05; sBall(g, .24, i % 2 ? '#4a8a3a' : '#3f7a32', Math.cos(a) * .2, 1.3 + (i % 3) * .1, Math.sin(a) * .2, null, { lump:1 }); }
   for (let i = 0; i < 7; i++) { const a = i * .9 + .3; sBall(g, .06, p.fruit || '#f2d13a', Math.cos(a) * .36, 1.2 + (i % 3) * .14, Math.sin(a) * .36); }
   return g; };
@@ -18564,6 +18569,34 @@ function volBar() {
 volBar();
 { const _sv = setVol; setVol = function (v) { const r = _sv(v); if (volBar.draw) volBar.draw(); return r; }; }
 { const _tm2 = toggleMute; toggleMute = function (...a) { const r = _tm2.apply(this, a); if (volBar.draw) volBar.draw(); return r; }; }
+
+// ---- days in the world (29 Nov): S.mins counts every minute that passes on the clock (walking, sleeping, train rides),
+// so things can happen "once a week". A week is seven in-game days.
+const PASS = { c:null };
+const gameDay = () => Math.floor((S.mins || 0) / 1440);
+{ const _rtD = rideTick; rideTick = function (dt) { _rtD(dt);
+    if (!S || S.clock == null) return; if (PASS.c == null || PASS.s !== S) { PASS.c = S.clock; PASS.s = S; return; }
+    let d = S.clock - PASS.c; if (d < 0) d += 1440; if (d > 0 && d < 1440) S.mins = (S.mins || 0) + d; PASS.c = S.clock; }; }
+
+// ---- the Proving, every week (29 Nov). Once the story's Proving is done (and Evander is still in Highcrest), it comes
+// round again every seven days as a plain sporting contest: three friendly bouts, no Marro, no danger.
+{ const _h = evConfHerald; evConfHerald = async function () { const s = evS('CONFIDENCE');
+    if (s.st < 9 || s.idrisDead) return _h();
+    const P = S.proving || (S.proving = { last:gameDay() }), wait = 7 - (gameDay() - P.last);
+    if (wait > 0) return say(`Herald: ${P.wins ? 'Our champion!' : 'Back for more?'} The next Proving is in ${wait === 1 ? 'one day' : wait + ' days'}. Evander's already training for it.`);
+    await say('Herald: It\'s Proving week! Three bouts, friendly rules, and Evander waiting at the end. The whole town\'s turned out.');
+    if (await ask('Enter this week\'s Proving?', ['Enter', 'Not now']) !== 0) return;
+    const lv = d => Math.max(1, Math.min(MAXLV(), Math.max(evLv('CONFIDENCE') + d, strongest() - 3 + d)));
+    const bouts = [['Dace Morrow', 'Herald: First bout! Dace Morrow, quarry foreman, still undefeated against mules!', [[spAt('CONFIDENCE', 1, 0), lv(-2)]]],
+      ['Hilde Brannock', 'Herald: Second bout! Hilde Brannock, who still hasn\'t apologised for anything!', [[spAt('CONFIDENCE', 1, 1), lv(-1)], [spAt('CONFIDENCE', 1, 2), lv(-1)]]],
+      ['Evander', 'Herald: The final! Evander, champion of Highcrest!', [[spAt('CONFIDENCE', 2, 0), lv(0)], [spAt('CONFIDENCE', 2, 1), lv(1)]]]];
+    P.last = gameDay();
+    for (const [who, line, team] of bouts) { await say(line);
+      if (!await trainerFight(who, team)) return say('Herald: A good showing! The crowd loved it. Come back next week.'); }
+    P.wins = (P.wins || 0) + 1; pay(300); await say('Herald: Champion of the week! (The crowd roars. Someone throws a flower.)');
+    await say('Evander: (Laughing, shaking your hand.) Next week. I\'m going to get you next week.');
+    await say('You earned 300 Marks.'); await giveItem('iron', 1);
+  }; }
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
@@ -18640,7 +18673,7 @@ function updateWorld(dt, t) {
   if (scene === 'world' || scene === 'title' || scene === 'intro' || scene === 'tour') tickDay(dt);
   const bg = (W.skyNow || W.baseSky).clone(); if (tint) bg.lerp(tint, tid === 'abyssal' ? .45 : .25);
   worldScene.background.lerp(bg, Math.min(1, dt * 2)); worldScene.fog.color.copy(worldScene.background);
-  W.motes.material.color.set(dark ? '#2e1840' : tid === 'tender' ? '#c8daf0' : '#ffe08f'); W.motes.material.opacity = dark ? .75 : .95;
+  W.motes.material.color.set(dark ? '#8a6ab0' : tid === 'tender' ? '#c8daf0' : '#ffe08f'); W.motes.material.opacity = dark ? .55 : .95;   /* a dark aura's motes are dusky violet, never black dots (29 Nov) */
   const arr = W.motes.geometry.attributes.position.array;
   W.moteData.forEach((m, i) => {
     if (m.life <= 0) { if (strength > 0 && Math.random() < dt * 8 * strength) { m.life = 1; m.x = px + rnd(-.6, .6); m.y = py + rnd(.1, .7); m.z = pz + rnd(-.6, .6); m.vx = rnd(-.15, .15); m.vy = dark ? rnd(.1, .3) : rnd(.35, .7); } else { arr[i * 3 + 1] = -50; return; } }
