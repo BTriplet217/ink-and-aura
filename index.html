@@ -18085,13 +18085,16 @@ class MidiPlayer {
 }
 // Plays one of Blaine's recorded tracks, looping; falls back to a composed piece if the file can't load.
 const TRACK_CACHE = new Map();
+// Tracks that end on a fade: loop on the beat before the fade begins, so the music never dips to silence and restarts.
+// Quailmoor's piece (29 Nov): 89.5 bpm, a bar is 2.6815 s, and the last bar fades out, so it loops after 20 bars.
+const TRACK_LOOP = { 'music/fear.mp3':[0, 53.633] };
 // Fetch and decode as early as possible, so a piece is ready the moment it's needed.
 function loadTrack(url) { let p = TRACK_CACHE.get(url); if (!p && AC.ctx) { p = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC.ctx.decodeAudioData(b, res, rej))); p.catch(() => TRACK_CACHE.delete(url)); TRACK_CACHE.set(url, p); } return p || Promise.reject(new Error('no ctx')); }
 function preloadMusic(th) { if (th && th.track && AC.ctx) loadTrack(th.track).catch(() => {}); }
 class TrackPlayer {
   constructor(th) { this.th = th; this.dead = false; this.bus = AC.ctx.createGain(); this.bus.gain.value = 0; this.bus.connect(AC.music);
     const p = loadTrack(th.track);
-    p.then(buf => { if (this.dead) return; const s = AC.ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = 0; s.loopEnd = th.gapless ? buf.duration : Math.max(0, buf.duration - .03); s.connect(this.bus); s.start(); this.src = s; const t = AC.ctx.currentTime; this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime((th.trackVol || 1) * (th.gapless ? .8 : .9), t + .35); })
+    p.then(buf => { if (this.dead) return; const s = AC.ctx.createBufferSource(); s.buffer = buf; s.loop = true; const LP = TRACK_LOOP[th.track]; s.loopStart = LP ? LP[0] : 0; s.loopEnd = LP ? Math.min(LP[1], buf.duration) : th.gapless ? buf.duration : Math.max(0, buf.duration - .03); s.connect(this.bus); s.start(); this.src = s; const t = AC.ctx.currentTime; this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime((th.trackVol || 1) * (th.gapless ? .8 : .9), t + .35); })
      .catch(() => { TRACK_CACHE.delete(th.track); if (this.dead) return; const fb = th.fallback || { ...AREA_SPECS.vellum }; this.fb = new MidiPlayer({ ...fb, song:fb.song || (fb.song = composeSong(fb)) }); }); }
   stop(fade = 1.1) { this.dead = true; const c = AC.ctx, b = this.bus, s = this.src; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + fade); if (this.fb) this.fb.stop(fade); setTimeout(() => { try { s && s.stop(); b.disconnect(); } catch (e) {} }, (fade + 2) * 1000); }
 }
@@ -18152,8 +18155,7 @@ function mkScore(bpm, sub, beats, bars, fn) {
   ev.sort((a, b) => a[0] - b[0]); return { len:bars * steps * sd, inst:insts, n:ev };
 }
 const pc = r => [r, r + 7, r + 12];                       // power chord stack (for pads/brass doubling)
-function angerScore(bpm, tr) { const s = angerScore0(bpm, tr); s.loopFrom = 2 * 16 * (60 / bpm / 4); return s; }   // the war-drum intro plays once; after that it loops riff → breakdown → blast → riff, with no gap
-function angerScore0(bpm, tr) {
+function angerScore(bpm, tr) {
   return mkScore(bpm, 4, 4, 16, a => {
     const B = 35 + tr, P = B + 12;                       // B1 bass, B2 power chords (dropped low and heavy)
     const chug = (bar, pat, roots) => { for (let s = 0; s < 16; s++) { const c = pat[s]; if (c === '.') continue; const r = P + (roots[c] || 0), acc = c !== 'x';
@@ -18177,10 +18179,8 @@ function angerScore0(bpm, tr) {
     // bars 12–15: blast — 16th kicks, tremolo-picked chromatic chords, lead an octave up
     const LAD = [0, 1, 0, 6, 5, 1, 0, -1];
     for (let b = 12; b < 16; b++) {
-      if (b === 15) {   // 29 Nov: no hard stop any more. Half a bar of blast, then a snare-and-tom fill that throws you straight back into the riff
-        for (let st = 0; st < 8; st++) { const r = LAD[(6 + (st >> 2)) % 8]; a.n('power', b, st, .42, P + r, .85); a.n('snarl', b, st, .42, B + r, .9); a.d(b, st, 36, .85); }
-        a.d(b, 0, 49, 1); a.n('choir', b, 0, 8, [B + 12, B + 13, B + 18], .7); a.n('brass', b, 8, 7.5, [P, P + 1, P + 6], .9);
-        a.lane(b, '........xXxXXXXX', 38); a.lane(b, '........X...x...', 45); a.lane(b, '............X.X.', 41); a.lane(b, '........X.X.X.XX', 36); continue; }
+      if (b === 15) { for (const [st, r] of [[0, 0], [2, 1], [4, 6]]) { a.n('power', b, st, 1.6, P + r, 1); a.n('snarl', b, st, 1.6, B + r, 1); a.d(b, st, 36, 1); a.d(b, st, 49, 1); }
+        a.n('power', b, 12, 4, P, 1); a.n('snarl', b, 12, 4, B, 1); a.n('brass', b, 12, 4, [P, P + 1, P + 6, P + 12], 1); a.d(b, 12, 36, 1); a.d(b, 12, 49, 1); a.d(b, 12, 38, 1); continue; }
       for (let st = 0; st < 16; st++) { const r = LAD[((b - 12) * 2 + (st >> 3)) % 8]; a.n('power', b, st, .42, P + r, .82); a.n('snarl', b, st, .42, B + r, .9); a.d(b, st, 36, .8); }
       a.lane(b, 'X.x.X.x.X.x.X.x.', 38); a.d(b, 0, 49, 1); a.d(b, 8, 49, .8);
       a.n('scream', b, 0, 7.6, 84 + tr + (b % 2), 1); a.n('scream', b, 8, 7.6, 83 + tr + (b === 14 ? 6 : 0), 1); a.n('choir', b, 0, 16, [B + 12, B + 13, B + 18], .7); }
