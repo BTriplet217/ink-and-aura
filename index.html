@@ -6639,13 +6639,13 @@ function removeManif(m, how, marks) {
 }
 
 // ---------------------------------------------------------------- shops ------
-function priceMult(shop) { const b = priceMult0(shop); return b == null ? b : Math.round(b * auraPriceMod() * 100) / 100; }
+function priceMult(shop) { const b = priceMult0(shop); return b == null ? b : Math.round(clamp(b * auraPriceMod(), .25, 1.75) * 100) / 100; }   // how the world sees you moves prices at most 75% either way (29 Nov)
 function priceMult0(shop) {
   const t = shownTier();
   if (S.flags && S.flags.doom && !shop.dark && !S.flags.atoned) return 1;
   if (S.flags && S.flags.doom && shop === SHOPS.archive) return 1.25;   // Ilse keeps the Archive open for anyone, even you, at a price   // after the Chord the Numbed serve anyone who asks
   if (shop.dark) return ['shadowed', 'abyssal'].includes(t) ? shop.discount || 1 : null;
-  if (shop.bright) return t === 'radiant' ? .8 : t === 'warm' ? .9 : t === 'neutral' ? 1 : t === 'shadowed' ? 1.4 : null;
+  if (shop.bright) return t === 'radiant' ? .6 : t === 'warm' ? .8 : t === 'neutral' ? 1 : t === 'shadowed' ? 1.4 : null;
   return 1;
 }
 async function openShop(key) { SHOP_ON = 1; try { return await openShop0(key); } finally { SHOP_ON = 0; rewardSync(); } }
@@ -8488,7 +8488,7 @@ async function auraPreTalk(e) {
 }
 // Prices: cruel shopkeepers squeeze the vulnerable; nobody haggles with a menace.
 // Hurting auras get squeezed (the frightened pay most: "protection"); menacing ones get waved through cheap.
-function auraPriceMod() { const n = zoneOf().name, P = worldProfile(); return clamp(1 + .01 * P.exposed - .015 * P.clout, .8, 1.3) * (({ Forlorn:1.15, Aching:1.1, Raw:1.1, Haunted:1.15, Wary:1.15, Frozen:1.2, Cornered:1.1, Hiding:1.1, Small:1.15, Muted:1.05, Menacing:.9, Sullen:.95, Serene:.95, Warm:.95 })[n] || 1); }
+function auraPriceMod() { const n = zoneOf().name, P = worldProfile(); return clamp(1 + .012 * P.exposed - .02 * P.clout, .5, 1.5) * (({ Forlorn:1.15, Aching:1.1, Raw:1.1, Haunted:1.15, Wary:1.15, Frozen:1.2, Cornered:1.1, Hiding:1.1, Small:1.15, Muted:1.05, Menacing:.9, Sullen:.95, Serene:.95, Warm:.95 })[n] || 1); }
 
 // ---------------------------------------------------------------- grid encounters
 // One per zone. Which town each turns up in is rolled per playthrough; they only appear while your aura sits in that zone.
@@ -18510,43 +18510,12 @@ async function offerName(m) {
   if (y === 0) await renameManif(m);
 }
 
-// ---- shop prices explain themselves (T4, 29 Nov). Whenever what you carry, your aura or a Grey Veil changes what the
-// ordinary shops charge, a short note says which way and why. The first reading of a save is taken quietly.
-function priceParts() {
-  const sh = SHOPS.keeper, tier = priceMult0(sh), P = worldProfile(), zn = zoneOf().name;
-  const lever = clamp(1 + .01 * P.exposed - .015 * P.clout, .8, 1.3), zone = auraPriceMod() / lever;
-  return { m: tier == null ? null : Math.round(tier * lever * zone * 100), tier, lever, zone, zn, t: shownTier(), veil: (S.veil || 0) > 0, clout: P.clout, exposed: P.exposed };
-}
-function leverManif(k) { let best = null, bv = 0; for (const m of S.party) { const v = (manifLevers(m)[k] || 0) * manifWeight(m); if (v > bv) { bv = v; best = m; } } return best; }
-function priceReason(a, b) {   // a = before, b = now; the part that moved most gets the words
-  if (b.m == null) return 'ordinary shopkeepers won\'t serve someone this dark';
-  if (a.m == null) return 'the shadow on you has eased';
-  const d = { tier: Math.abs(Math.log(b.tier / a.tier)), lever: Math.abs(Math.log(b.lever / a.lever)), zone: Math.abs(Math.log(b.zone / a.zone)) };
-  const k = Object.keys(d).sort((x, y) => d[y] - d[x])[0], up = b.m > a.m;
-  if (k === 'tier') {
-    if (b.veil && !a.veil) return 'your Grey Veil hides your aura, so you pay the usual';
-    if (a.veil && !b.veil) return 'your Grey Veil has worn off';
-    if (up) return b.t === 'shadowed' ? 'shopkeepers don\'t trust the shadow on you' : 'shopkeepers liked your light more before';
-    return ['radiant', 'warm'].includes(b.t) ? 'shopkeepers like the light on you' : 'the shadow on you has lifted';
-  }
-  if (k === 'lever') {
-    const ex = b.exposed - a.exposed, cl = b.clout - a.clout;
-    if (up) { const m = ex > 0 && leverManif('exposed'); return m ? `${nm(m)} draws opportunists` : ex > 0 ? 'opportunists are circling' : 'fewer people step aside for you'; }
-    const m = cl > 0 && leverManif('clout'); return m ? `people step aside for ${nm(m)}` : cl > 0 ? 'people defer to you' : 'opportunists lose interest';
-  }
-  return b.zone < 1 ? `your aura reads ${b.zn}, and nobody haggles with that` : b.zone > 1 ? `your aura reads ${b.zn}, and sellers smell a soft touch` : `your aura no longer reads ${a.zn}`;
-}
-const PRICE = { t: 0 };
-function priceWatch(dt) {
-  if ((PRICE.t += dt) < .6) return; PRICE.t = 0;
-  if (scene !== 'world' || busy || UI.dlg || UI.cho || !S || !S.party || !S.party.length || S.flags.noPriceNotes) return;
-  let b; try { b = priceParts(); } catch (e) { return; }
-  const a = S.priceSeen; S.priceSeen = b;
-  if (!a || a.m === b.m || (a.m != null && b.m != null && Math.abs(a.m - b.m) < 2)) { if (a && a.m != null && b.m != null && Math.abs(a.m - b.m) < 2) S.priceSeen = a; return; }
-  const what = b.m == null ? 'Shops closed to you' : a.m == null ? `Shops open again (${b.m}% of usual)` : `Shop prices ${b.m > a.m ? 'up' : 'down'} to ${b.m}% of usual`;
-  toast(`${what}: ${priceReason(a, b)}.`);
-}
-{ const _rt = rideTick; rideTick = function (dt) { _rt(dt); priceWatch(dt); }; }
+// ---- shop prices (T4, 29 Nov). No numbers, no names, no pop-ups: the first shop you ever open says once that
+// prices follow how the world sees you, and never again. Players work out the rest as they go.
+{ const _os = openShop0; openShop0 = async function (key) {
+    const shop = SHOPS[key];
+    if (shop && !S.flags.priceTold) { S.flags.priceTold = 1; await say('(Prices here depend on how the world sees you. As your aura changes, so will what people charge you.)'); }
+    return _os.call(this, key); }; }
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
