@@ -152,7 +152,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #nameGrid{display:grid;grid-template-columns:repeat(10,minmax(28px,44px));gap:5px}#nameGrid div{background:#fbf4e2;border:2px solid var(--ink);border-radius:8px;text-align:center;font:800 16px system-ui,sans-serif;padding:7px 0;cursor:pointer;user-select:none}#nameGrid div.wide{grid-column:span 2}#nameGrid div.sel{background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
 #select h1{font:clamp(26px,6vw,40px) 'IM Fell English',serif;margin:0}
 #select .sub{font-size:14px;color:var(--muted);margin-top:-8px}
-html.coarse #tools .tb[data-k=rotl],html.coarse #tools .tb[data-k=rotr],html.coarse #tools .tb[data-k=zoom]{display:none}
+#tools .tb[data-k=rotl],#tools .tb[data-k=rotr],#tools .tb[data-k=zoom]{display:none}
 #heroes{display:flex;gap:clamp(6px,2vw,22px);align-items:flex-end;justify-content:center;width:100%;max-width:900px}
 .hero{flex:1 1 0;min-width:0;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;padding:10px 6px 12px;border-radius:14px;border:2px solid transparent;transition:transform .2s,background .2s}
 .hero img{width:100%;height:auto;aspect-ratio:380/500;max-height:min(44vh,340px);object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 14px rgba(27,21,18,.35));transition:transform .25s}
@@ -222,7 +222,7 @@ html.coarse #tools .tb[data-k=rotl],html.coarse #tools .tb[data-k=rotr],html.coa
 #tcomf button{background:rgba(20,16,14,.55);color:#f3e7cf;border:1px solid rgba(243,231,207,.35);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
 #tcomf button:hover{background:rgba(20,16,14,.75)}
 #tcomf .v{color:#f3e7cf;min-width:38px;text-align:center;text-shadow:0 1px 2px #000}
-html:not(.coarse) :is(#dlg .txt,#dlg .who,#sheet p,#sheet h2,#sheet h3,#sheet .subt,#sheet li,#sheet td,#sheet small,#credits,#ecard p,#ecard h2,#ecard h3,#ecard li){-webkit-user-select:text;user-select:text;cursor:text}html:not(.coarse) #sheet .opt *{user-select:none;cursor:pointer}
+:is(#dlg .txt,#dlg .who,#sheet p,#sheet h2,#sheet h3,#sheet .subt,#sheet li,#sheet td,#sheet small,#credits,#ecard p,#ecard h2,#ecard h3,#ecard li){-webkit-user-select:text;user-select:text;cursor:text}#sheet .opt *{-webkit-user-select:none;user-select:none;cursor:pointer}
 .closeHint{text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 2px;cursor:pointer}
 #credBar{position:fixed;right:16px;bottom:16px;z-index:61;display:flex;gap:8px}#credBar .tb{height:40px;padding:0 18px;font-size:14px}
 #mapz{position:relative;overflow:hidden;touch-action:none;border-radius:12px;cursor:grab}#mapz svg{display:block;max-height:none!important}#mapz .mzb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mapz .mzb .tb{height:34px;width:34px;min-width:0;padding:0;font-size:20px}#mapz .mzh{position:absolute;left:10px;top:8px;font:700 11px 'Nunito Sans';color:#3a2c20;background:rgba(246,236,210,.85);padding:2px 8px;border-radius:8px}
@@ -6186,10 +6186,10 @@ async function wrenIntro() {
   // Kept short (26 Nov): the essentials only. Everything else is under "Ask about…", any time.
   await L(['Oh, you\'re up, {name}. Good. I\'m Wren. I keep the Archive, the old building behind me.',
     'This is the Welkin. Here, a strong feeling lifts off a person, and sometimes it comes back down with a shape. We call those Manifs.',
-    'This square is the middle of Vellum, our village. Ten roads leave it, one for each feeling, and each road ends at a city ruled by that feeling.',
+    'This circle is the middle of Vellum, our village. Ten roads leave it, one for each feeling, and each road ends at a city ruled by that feeling.',
     'Every city has a Heart, its oldest and strongest Manif, and lately they\'ve all been restless.',
     'Something underneath, the Hush, is pulling at them, and it leaves people Numbed. Settle all ten Hearts and the way down to it opens.',
-    'But nobody goes out there alone. Three Manifs have been following you round the square. They\'ve chosen you. Now you choose one of them.']);
+    'But nobody goes out there alone. Three Manifs have been following you round the circle. They\'ve chosen you. Now you choose one of them.']);
   const starters = [['CONTENTMENT', 'a quiet little sun. Joy is gentle to carry, and strong against Sadness.'], ['WISHFULNESS', 'a small light that keeps looking at the horizon. Hope is strong against Fear.'], ['WISTFULNESS', 'a soft grey ache for things that have passed. Sadness is slow, but strong against Joy.']];
   let st;
   for (;;) {
@@ -6230,7 +6230,7 @@ const WREN_TOPICS = [
     'Letting go isn\'t failing. Your Codex remembers everything you held and everything you put down.']],
   ['grow', 'Health, Insight and growing', ['Health is how much a Manif can take before it needs to rest. If every one you carry is spent, you\'ll wake up somewhere safe. There\'s no losing here.',
     'Insight is what they learn from each meeting. With enough of it they deepen, and around Lv 14 and again at 28 some can intensify into a stronger form, if you let them. Agitation can become Anger. It doesn\'t have to.']],
-  ['roads', 'The roads out of Vellum', ['Every road from this square goes through a waytown, then a route, then the city at the end. The arch at each road tells you how strong things get past it.',
+  ['roads', 'The roads out of Vellum', ['Every road from this circle goes through a waytown, then a route, then the city at the end. The arch at each road tells you how strong things get past it.',
     'Joy\'s road is the gentlest. Anger\'s is the hardest. Settle each city\'s Heart at its shrine.',
     'Every Heart you settle stirs the rest of the Welkin up a little. Feelings everywhere grow a bit stronger and harder to reach, and the strongest learn to go for whoever they hurt most.']],
   ['people', 'People and trust', ['Out on the routes you\'ll meet Holders, people who keep Manifs close. Some hold them to protect others, some hold them for war. They\'ll spar with you if they trust you, and pay you for it.',
@@ -6513,7 +6513,11 @@ async function auraMenu() {
     ${auraGridSheet()}
     <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px">${S.party.map(m => `<span style="display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px">${manifIcon(m, 20)}${nm(m)} <span style="font-weight:400;color:var(--muted)">${sgn(valOf(m))} light · ${sgn(Math.round(energyOf(m) * 10) / 10)} fierce</span></span>`).join('')}</div>
     ${worldSheet()}
-<p style="text-align:center;font-size:12px;color:var(--muted);margin:6px 0 0">Across: Joy, Hope and Calm lighten you; Sadness, Fear, Anger, Shame and Disgust make you heavy. Heavy isn't the same as dangerous: mostly Anger or Disgust reads as menacing, mostly Sadness, Fear or Shame reads as hurting. Up and down: Anger, Surprise, Joy, Confidence and Fear make you fierce; Calm, Sadness and Shame make you still. Stronger forms push further.</p>`);
+<ul style="font-size:13px;color:var(--muted);margin:8px auto 0;padding-left:20px;max-width:460px;line-height:1.5">
+  <li><b>Heavy ← → light</b> is how much what you carry weighs on you. Joy, Hope and Calm lighten you. Sadness, Fear, Anger, Shame and Disgust make you heavy.</li>
+  <li><b>Heavy isn't dangerous.</b> Mostly Anger or Disgust looks menacing. Mostly Sadness, Fear or Shame looks like you're hurting.</li>
+  <li><b>Still ← → fierce</b> is how much energy it has. Anger, Surprise, Joy, Confidence and Fear make you fierce. Calm, Sadness and Shame make you still.</li>
+  <li>Stronger forms push you further.</li></ul>`);
   // no dialogue box over it: the sheet says everything. A or B (or Esc) closes it; up/down scrolls.
   sheetEl.insertAdjacentHTML('beforeend', closeHint());
   await new Promise(res => { selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
@@ -18402,18 +18406,12 @@ function namerHelp(o = {}) {
     if (h) h.textContent = m === 'pad' ? `← → amount · ↓ buttons · LB/RB ±5 · ${keyLabel('a')} confirm · ${keyLabel('b')} cancel` : m === 'key' ? '← → amount · ↓ buttons · Enter confirm · Esc cancel' : 'Drag the slider or use − and +, then Confirm.';
     return p; }; }
 
-// ---- clicks outside a menu (U1, U2): a stray click never answers a question or picks an option.
-// Any menu or panel you're only looking at (Journal, Map, Codex, Aura, Bag, the main menu) closes or goes back one step.
+// ---- clicks outside a menu (U1, U2): do nothing at all. Menus close only with their own Back / close, Esc or B,
+// and a stray click never answers a question. A click on the world still moves an ordinary line of dialogue on.
 function outsideClick() {
-  if (QTY_ON) return;
-  if (UI.cho) { if (!UI.dlg && UI.cho.o && UI.cho.o.cancel !== false) press('b'); return; }
-  const sheetOpen = !sheetEl.classList.contains('hidden');
-  if (sheetOpen && ((UI.list && UI.list.res) || UI.sheetStatic || selectHandler)) { press('b'); return; }
+  if (QTY_ON || UI.cho || UI.list || UI.sheetStatic || selectHandler || !sheetEl.classList.contains('hidden')) return;
   if (UI.dlg) press('a');
 }
-
-// ---- links never take you away from the game (U5): any web link opens in a new tab
-addEventListener('click', e => { const a = e.target && e.target.closest && e.target.closest('a[href]'); if (a && /^https?:/i.test(a.href) && !a.hasAttribute('download')) { e.preventDefault(); try { window.open(a.href, '_blank', 'noopener'); } catch (_) {} } }, true);
 
 // ---- the round buttons at the top right say what they are (U8)
 const TOOL_LAB = { mute:['♪ Music', 'Music on or off'], zoom:['View', 'Change the view (C)'], rotl:['⟲ Turn', 'Turn the view left (Q)'], rotr:['Turn ⟳', 'Turn the view right (E)'], menu:['Menu', 'Open the menu (M or Esc)'] };
