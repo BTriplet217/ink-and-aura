@@ -6409,20 +6409,20 @@ async function viewMenu() {
 }
 async function openMenu() {
   for (;;) {
-    const c = await choose(['Carried', 'Satchel', 'Codex', 'Aura', 'Journal', 'Save', { label:'Controller', sub:padState.connected ? 'Connected' : 'Settings' }, { label:'Bag', sub:`${S.marks || 0} Marks` }, { label:'Map', sub:'The whole world' }, { label:'View', sub:TP.on ? 'Over the shoulder' : 'From above' }, 'Credits', 'Close'], { start: openMenu.last || 0 });
-    if (c < 0 || c === 11) return;
-    if (c === 10) { openMenu.last = 10; $('#hud').classList.add('hidden'); await showCredits(); $('#hud').classList.remove('hidden'); continue; }
-    if (c === 9) { openMenu.last = 9; await viewMenu(); continue; }
-    if (c === 8) { openMenu.last = 8; showSheet(worldMapSheet()); await say(mapLine()); closeSheet(); continue; }
-    if (c === 6) { openMenu.last = 6; await controllerMenu(); continue; }
-    if (c === 7) { openMenu.last = 7; await bagMenu(); continue; }
+    // 29 Nov: Bag and Map sit under the Satchel; Sound, View and Controls live together under Settings
+    const c = await choose(['Carried', { label:'Satchel', sub:'Manifs you keep but aren\'t carrying' }, { label:'Bag', sub:`${S.marks || 0} Marks` }, { label:'Map', sub:'The whole world' }, 'Codex', 'Aura', 'Journal', 'Save', { label:'Settings', sub:'Sound, view and controls' }, 'Credits', 'Close'], { start: openMenu.last || 0 });
+    if (c < 0 || c === 10) return;
     openMenu.last = c;
+    if (c === 9) { $('#hud').classList.add('hidden'); await showCredits(); $('#hud').classList.remove('hidden'); continue; }
+    if (c === 8) { await settingsMenu(); continue; }
+    if (c === 3) { showSheet(worldMapSheet()); await say(mapLine()); closeSheet(); continue; }
+    if (c === 2) { await bagMenu(); continue; }
     if (c === 0) await partyMenu();
     if (c === 1) await satchelMenu();
-    if (c === 2) await codexMenu();
-    if (c === 3) await auraMenu();
-    if (c === 4) await journal();
-    if (c === 5) { openMenu.last = 5; await saveMenu(); }
+    if (c === 4) await codexMenu();
+    if (c === 5) await auraMenu();
+    if (c === 6) await journal();
+    if (c === 7) await saveMenu();
   }
 }
 // Where each carried Manif stands. The first three healthy ones form the Chorus in battle: left, middle, right.
@@ -17076,11 +17076,10 @@ function titleComfort() {
 // In-game: Menu → View gets Reduce motion and Volume beside Camera.
 { const _vm = viewMenu; viewMenu = async function () {
   for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
-    const c = await choose([{ label:'Camera', sub:now }, { label:'Reduce motion', sub:RM.on ? 'On' : 'Off' }, { label:'Volume', sub:AC.muted ? 'Muted' : Math.round(VOL * 100) + '%' }, 'Back']);
-    if (c < 0 || c === 3) return;
+    const c = await choose([{ label:'Camera', sub:now }, { label:'Reduce motion', sub:RM.on ? 'On' : 'Off' }, 'Back']);   // sound lives in Settings → Sound (29 Nov)
+    if (c < 0 || c === 2) return;
     if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? 'Left and right turn you' : undefined); }
     if (c === 1) { setRM(!RM.on); toast('Reduce motion ' + (RM.on ? 'on' : 'off')); }
-    if (c === 2) { const v = await choose(['Muted', '20%', '40%', '60%', '80%', '100%'], { start:AC.muted ? 0 : Math.max(1, Math.round(VOL * 5)) }); if (v === 0) { if (!AC.muted) toggleMute(); } else if (v > 0) { if (AC.muted) toggleMute(); setVol(v / 5); } }
   } }; }
 // =============================================================================
 //  BATTLE — Chorus vs one Manif, on the emotion wheel
@@ -18547,28 +18546,21 @@ async function offerName(m) {
     if (shop && !S.flags.priceTold) { S.flags.priceTold = 1; await say('(Prices here depend on how the world sees you. As your aura changes, so will what people charge you.)'); }
     return _os.call(this, key); }; }
 
-// ---- volume on the top bar during play (29 Nov): − / level / + beside Music, with a button to hide them (remembered).
-// Every button says what it does on hover.
-function volBar() {
-  const tools = document.getElementById('tools'); if (!tools || document.getElementById('volbar')) return;
-  const menuB = tools.querySelector('.tb[data-k=menu]');
-  const bar = document.createElement('div'); bar.id = 'volbar';
-  bar.innerHTML = `<div class="tb" data-v="down" role="button" title="Quieter" aria-label="Quieter">−</div><div class="tb vlev" data-v="lev" role="button" title="Volume (click to mute or unmute)"></div><div class="tb" data-v="up" role="button" title="Louder" aria-label="Louder">+</div>`;
-  const tog = document.createElement('div'); tog.className = 'tb'; tog.id = 'volTog'; tog.setAttribute('role', 'button');
-  tools.insertBefore(bar, menuB); tools.insertBefore(tog, menuB);
-  let hid = false; try { hid = localStorage.getItem('ia_volbar') === 'hide'; } catch (e) {}
-  const draw = () => { bar.style.display = hid ? 'none' : ''; tog.textContent = hid ? 'Volume' : '✕';
-    tog.title = hid ? 'Show the volume buttons' : 'Hide the volume buttons'; tog.setAttribute('aria-label', tog.title);
-    const lv = bar.querySelector('.vlev'); lv.textContent = AC.muted ? 'Muted' : Math.round(VOL * 100) + '%'; lv.setAttribute('aria-label', 'Volume ' + lv.textContent); };
-  const act = (e, f) => { e.preventDefault(); e.stopPropagation(); audioInit(); f(); draw(); toolLabels(); };
-  bar.addEventListener('pointerdown', e => { const b = e.target.closest('[data-v]'); if (!b) return;
-    act(e, () => { const v = b.dataset.v; if (v === 'up') { if (AC.muted) toggleMute(); setVol(VOL + .1); } else if (v === 'down') setVol(VOL - .1); else toggleMute(); }); });
-  tog.addEventListener('pointerdown', e => act(e, () => { hid = !hid; try { localStorage.setItem('ia_volbar', hid ? 'hide' : 'show'); } catch (_) {} }));
-  volBar.draw = draw; draw();
-}
-volBar();
-{ const _sv = setVol; setVol = function (v) { const r = _sv(v); if (volBar.draw) volBar.draw(); return r; }; }
-{ const _tm2 = toggleMute; toggleMute = function (...a) { const r = _tm2.apply(this, a); if (volBar.draw) volBar.draw(); return r; }; }
+// ---- Settings (29 Nov): Sound, View and Controls in one place, under Menu. Sound is no longer on the top bar in play
+// (the title screen keeps its own Sound buttons); the top bar is just the Menu button.
+async function soundMenu() {
+  for (;;) { const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : 'On' }, { label:'Volume', sub:Math.round(VOL * 100) + '%' }, 'Back']);
+    if (c < 0 || c === 2) return;
+    if (c === 0) { audioInit(); toggleMute(); toast(AC.muted ? 'Sound off' : 'Sound on'); }
+    if (c === 1) { const v = await choose(['20%', '40%', '60%', '80%', '100%'], { start:Math.max(0, Math.round(VOL * 5) - 1) }); if (v >= 0) { if (AC.muted) toggleMute(); setVol((v + 1) / 5); } } } }
+async function settingsMenu() {
+  for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
+    const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : Math.round(VOL * 100) + '%' }, { label:'View', sub:now }, { label:'Controls', sub:padState.connected ? 'Controller connected' : 'Controller and buttons' }, 'Back']);
+    if (c < 0 || c === 3) return;
+    if (c === 0) await soundMenu();
+    if (c === 1) await viewMenu();
+    if (c === 2) await controllerMenu(); } }
+{ const tb = document.querySelector('#tools .tb[data-k=mute]'); if (tb) tb.style.display = 'none'; }
 
 // ---- days in the world (29 Nov): S.mins counts every minute that passes on the clock (walking, sleeping, train rides),
 // so things can happen "once a week". A week is seven in-game days.
