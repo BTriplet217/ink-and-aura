@@ -217,6 +217,11 @@ html.coarse #tools .tb[data-k=rotl],html.coarse #tools .tb[data-k=rotr],html.coa
 #qty .qb{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#qty .qb .go{background:var(--gold);font-weight:700}
 #qty .qh{font-size:11px;color:var(--muted);margin-top:8px}#qty .qf{outline:3px solid var(--gold2);outline-offset:3px;border-radius:9px}
 @media (max-width:560px){#bhud{top:calc(6px + env(safe-area-inset-top));width:calc(100vw - 16px)}#bhud .fc{padding:5px 8px 6px;border-radius:10px}#bhud .nm{font-size:12px}#bhud .lv{font-size:10.5px}#bhud .int{font-size:13.5px;margin:0 0 2px}#bhud .int small{font-size:9px}#bhud .lbl{font-size:9px;margin:3px 0 2px}#bhud .bar{height:6px}#bhud .fcs .fc .mi{display:none}#bhud .fcs{gap:4px}}
+.twh{visibility:hidden}
+#tcomf{position:absolute;right:14px;bottom:14px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;z-index:5;font:600 13px var(--ui, sans-serif)}
+#tcomf button{background:rgba(20,16,14,.55);color:#f3e7cf;border:1px solid rgba(243,231,207,.35);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+#tcomf button:hover{background:rgba(20,16,14,.75)}
+#tcomf .v{color:#f3e7cf;min-width:38px;text-align:center;text-shadow:0 1px 2px #000}
 </style>
 </head>
 <body>
@@ -261,7 +266,7 @@ const TYPES = {
   CALM:       { name:'Calm',       c:'#4fbcc4', val: 1, ladder:['Ease','Calm','Serenity'],          shape:'wisp',  prof:[48, 9,14, 8] },
   CONFIDENCE: { name:'Confidence', c:'#f2c447', val: 1, ladder:['Poise','Confidence','Conviction'], shape:'flame', prof:[42,13,11,11] },
   SURPRISE:   { name:'Surprise',   c:'#d6db5a', val: 0, ladder:['Intrigue','Surprise','Awe'],       shape:'spark', prof:[36,12, 8,15] },
-  SADNESS:    { name:'Sadness',    c:'#5c7ea2', val:-1, ladder:['Wistfulness','Sadness','Grief'],   shape:'drop',  prof:[52,10,13, 6] },
+  SADNESS:    { name:'Sadness',    c:'#5c7ea2', val:-1, ladder:['Pensiveness','Sadness','Grief'],   shape:'drop',  prof:[52,10,13, 6] },
   FEAR:       { name:'Fear',       c:'#6e5c86', val:-1, ladder:['Unease','Fear','Terror'],          shape:'wisp',  prof:[36,10, 9,15] },
   ANGER:      { name:'Anger',      c:'#cf4430', val:-2, ladder:['Annoyance','Anger','Rage'],        shape:'thorn', prof:[40,15, 8,11] },
   SHAME:      { name:'Shame',      c:'#c27490', val:-2, ladder:['Shyness','Shame','Humiliation'],   shape:'drop',  prof:[46,10,12, 8] },
@@ -280,7 +285,7 @@ function eff(atk, def) { if (!atk) return 1; if (isOpp(atk, def)) return 2; if (
 
 // Each family shares four Expressions: [mild attack, status, core attack @L10, intense attack @L22]
 const MOVES = {
-  MARVEL:{name:'Marvel',type:'JOY',pow:40,acc:100}, SOOTHE:{name:'Soothe',fx:'heal',desc:'Restores Composure'}, DELIGHT:{name:'Delight',type:'JOY',pow:62,acc:95}, RADIANCE:{name:'Radiance',type:'JOY',pow:88,acc:90},
+  MARVEL:{name:'Marvel',type:'JOY',pow:40,acc:100}, SOOTHE:{name:'Soothe',fx:'heal',desc:'Restores Health'}, DELIGHT:{name:'Delight',type:'JOY',pow:62,acc:95}, RADIANCE:{name:'Radiance',type:'JOY',pow:88,acc:90},
   GLIMMER:{name:'Glimmer',type:'HOPE',pow:40,acc:100}, RALLY:{name:'Rally',fx:'healall',desc:'Heals the whole Chorus a little'}, UPLIFT:{name:'Uplift',type:'HOPE',pow:62,acc:95}, DAYBREAK:{name:'Daybreak',type:'HOPE',pow:88,acc:90},
   LULL:{name:'Lull',type:'CALM',pow:40,acc:100}, STEADY:{name:'Steady',fx:'def+',desc:'Raises its Poise'}, EBB:{name:'Ebb',type:'CALM',pow:62,acc:95}, STILL_TIDE:{name:'Still Tide',type:'CALM',pow:88,acc:90},
   STRIDE:{name:'Stride',type:'CONFIDENCE',pow:42,acc:95}, STARE_DOWN:{name:'Stare Down',fx:'foedef-',desc:'Lowers foe Poise'}, STAND_TALL:{name:'Stand Tall',type:'CONFIDENCE',pow:66,acc:90}, UNBOWED:{name:'Unbowed',type:'CONFIDENCE',pow:92,acc:85},
@@ -320,7 +325,7 @@ const ROSTER = [
   ['TRIUMPH','JOY',2,3,'The moment the hard thing finally gave way. Fists to the sky.'],
   ['RADIANCE','JOY',2,4,'Joy at its source. Larkhollow\'s light pours from it like a sunrise.'],
   // HOPE — soft cream, lit from inside
-  ['WISHFULNESS','HOPE',0,0,'Blows on dandelion clocks. Every seed is a wish.'],
+  ['WISHFULNESS','HOPE',0,0,'Blows on dandelion puffs. Every seed is a wish.'],
   ['OPTIMISM','HOPE',1,0,'Cradles a seedling in both hands, sure it will grow.'],
   ['FAITH','HOPE',2,0,'Holds a little lantern steady, even when it can\'t see the road.'],
   ['INTEREST','HOPE',0,1,'Tilts its head toward the next thing. Then the next.'],
@@ -376,7 +381,7 @@ const ROSTER = [
   ['AWE','SURPRISE',2,3,'Pale and still beneath a ring of night sky. The moon is watching too.'],
   ['EPIPHANY','SURPRISE',2,4,'The moment everything makes sense. Caprice rearranges itself around it.'],
   // SADNESS — blue-grey wash
-  ['WISTFULNESS','SADNESS',0,0,'Reaches toward a far-off star it used to know.'],
+  ['WISTFULNESS','SADNESS',0,0,'Reaches toward a far-off star it used to know.','Pensiveness'],   // renamed 28 Nov: Pensiveness and Wishfulness looked too alike side by side
   ['LONGING','SADNESS',1,0,'Leans toward a place that isn\'t there any more.'],
   ['HEARTBREAK','SADNESS',2,0,'A heavy red shape with a cracked heart showing through.'],
   ['DISAPPOINTMENT','SADNESS',0,1,'Head hung, holding the limp ribbon of something that didn\'t happen.'],
@@ -460,7 +465,7 @@ const DYAD_OF = () => null;
 const nextForm = sp => { const d = SPECIES[sp]; if (d.dyad || d.heart || d.tier >= 2) return null; return ROSTER.find(r => r[1] === d.type && r[2] === d.tier + 1 && r[3] === d.line)[0]; };
 const CODEX = ROSTER.map(r => r[0]);
 
-const ITEMS = { cake:{ name:'Honey Cake', heal:.45, desc:'Restores some Composure' }, tonic:{ name:'Bitter Tonic', heal:1, desc:'Restores all Composure' } };
+const ITEMS = { cake:{ name:'Honey Cake', heal:.45, desc:'Restores some Health' }, tonic:{ name:'Bitter Tonic', heal:1, desc:'Restores all Health' } };
 const TIERS = [[6,'radiant','Radiant'],[2,'warm','Warm'],[-1,'neutral','Neutral'],[-5,'shadowed','Shadowed'],[-999,'abyssal','Abyssal']];
 const ORDER = ['abyssal','shadowed','neutral','warm','radiant'];
 const TIERC = { radiant:'#ffd36b', warm:'#e8b84a', neutral:'#cfc4ad', shadowed:'#a585c4', abyssal:'#9a5fc4', tender:'#8fb0d8' };
@@ -696,7 +701,7 @@ const RESPONSES = [
 // ---------------------------------------------------------------- items ------
 Object.assign(ITEMS, {
   salts:    { name:'Smelling Salts', revive:.5, desc:'Revives an overwhelmed Manif', price:150 },
-  wind:     { name:'Second Wind',    revive:1, desc:'Revives an overwhelmed Manif with full Composure', price:480 },
+  wind:     { name:'Second Wind',    revive:1, desc:'Revives an overwhelmed Manif with full Health', price:480 },
   hearth:   { name:'Mending Light',    healAll:.5, desc:'Heals the whole Chorus by half', price:220 },
   charm:    { name:'Kindred Charm',  res:30, desc:'+30 Understanding with the Manif you\'re facing', price:140 },
   ember:    { name:'Ember Draught',  atk:2, desc:'Sharply raises one Manif\'s Force', price:110 },
@@ -708,11 +713,11 @@ Object.assign(ITEMS, {
 ITEMS.cake.price = 30; ITEMS.tonic.price = 120;
 // Full descriptions, shown in shops and the Bag when an item is highlighted.
 const ITEM_INFO = {
-  cake:'Restores about half of one Manif\'s Composure. Use it in battle or from the Bag.',
-  tonic:'Restores all of one Manif\'s Composure. Use it in battle or from the Bag.',
-  salts:'Brings back a Manif that was overwhelmed, with half its Composure. You choose who. Use it in battle or from the Bag.',
-  wind:'Brings back a Manif that was overwhelmed, with all of its Composure. You choose who. Use it in battle or from the Bag.',
-  hearth:'Restores half the Composure of every Manif in your Chorus at once. Best saved for a hard battle.',
+  cake:'Restores about half of one Manif\'s Health. Use it in battle or from the Bag.',
+  tonic:'Restores all of one Manif\'s Health. Use it in battle or from the Bag.',
+  salts:'Brings back a Manif that was overwhelmed, with half its Health. You choose who. Use it in battle or from the Bag.',
+  wind:'Brings back a Manif that was overwhelmed, with all of its Health. You choose who. Use it in battle or from the Bag.',
+  hearth:'Restores half the Health of every Manif in your Chorus at once. Best saved for a hard battle.',
   charm:'In battle: +30 Understanding with the Manif you\'re facing. At 100% a wild one settles and will stay with you; a Holder\'s goes back to them, understood. No use when several face you at once, or on the Hush.',
   ember:'In battle: sharply raises one Manif\'s Force (how hard its Expressions hit) for the rest of the meeting.',
   iron:'In battle: sharply raises one Manif\'s Poise (how well it takes a hit) for the rest of the meeting.',
@@ -1477,7 +1482,7 @@ const SHADE = {
   AWE:'Awe is standing small under something vast. It makes people feel tiny and connected at once, which is one of the healthiest things a feeling can do.',
   EPIPHANY:'Epiphany is everything making sense at once. It burns a little, because it changes how you see what came before.',
   // SADNESS
-  WISTFULNESS:'Wistfulness is a gentle look back at what used to be. Reflection like this is how we make meaning out of change.',
+  WISTFULNESS:'Pensiveness is a gentle look back at what used to be. Reflection like this is how we make meaning out of change.',
   LONGING:'Longing is leaning toward a place that isn\'t there any more. It tells you what mattered. It\'s allowed to soften with time.',
   HEARTBREAK:'Heartbreak is love with a crack through it. It hurts because it was real. Hearts do mend, though rarely in the same shape.',
   DISAPPOINTMENT:'Disappointment is the ribbon of something that didn\'t happen. It means you hoped. That\'s worth something.',
@@ -4886,7 +4891,7 @@ for (const t of WHEEL) { const Wt = WAYTOWNS[t];
     { name:`${Wt.name} Lodge`, wall:new THREE.Color(TYPES[t].c).lerp(new THREE.Color('#e8dcc8'), .7).getStyle(),
       furn:[['bed', 1, 1, { use:'rest' }], ['bed', 3, 1, { use:'rest' }], ['desk', 6, 2, { use:'shop', shop:'way' }], ['table', 2, 4], ['stove', 7, 5, { lit:true }]],
       note:{ x:5, y:5, text:`(The guest book.) Most entries say "passing through". One near the end says: "Going north to ${TOWNS[t].name}. If I don't come back, don't come looking. I mean it. Love you."` },
-      npcs:[{ id:'res_lodge', x:4, y:3, dir:'down', look:roomLook(t, wIdx(t) + 2), name:'Innkeep', talk:async () => { await say(`Innkeep: Beds are free, {name}. Lie down any time and you'll wake up composed. Counter's there if you need supplies for ${ROUTES[t].name}.`); } }] },
+      npcs:[{ id:'res_lodge', x:4, y:3, dir:'down', look:roomLook(t, wIdx(t) + 2), name:'Innkeep', talk:async () => { await say(`Innkeep: Beds are free, {name}. Lie down any time and you'll wake up at full health. Counter's there if you need supplies for ${ROUTES[t].name}.`); } }] },
     { name:'A cottage', wall:new THREE.Color(TYPES[t].c).lerp(new THREE.Color('#e8dcc8'), .6).getStyle(),
       furn:[['bed', 1, 1, { c:new THREE.Color(TYPES[t].c).getStyle() }], ['table', 4, 3], ['shelf', 7, 1], ['stove', 7, 5]],
       item:{ x:2, y:5, id:'wc_' + t, key:ROOM_ITEMS[wIdx(t)][0], n:ROOM_ITEMS[wIdx(t)][1] },
@@ -4924,7 +4929,7 @@ for (const k in MAPS) { MAPS[k].h = MAPS[k].tiles.length; MAPS[k].w = MAPS[k].ti
 async function useFurniture(pc) {
   if (typeof pc.use === 'function') { await pc.use(pc); return true; }
   if (pc.use === 'rest') { await fadeTo(1, 700); healAll(); S.clock = ((S.clock == null ? 9 * 60 : S.clock) + 8 * 60) % (24 * 60); await new Promise(r => setTimeout(r, 500)); await fadeTo(0, 900);   /* a proper night's sleep: eight hours pass (27 Nov) */
-    await say(`You sleep for eight hours. It's ${clockText().replace(/^\S+ /, '')} when you wake, and everything you carry is composed again.`); return true; }
+    await say(`You sleep for eight hours. It's ${clockText().replace(/^\S+ /, '')} when you wake, and everything you carry is back to full health.`); return true; }
   if (pc.use === 'shop') { await openShop(pc.shop); return true; }
   if (pc.use === 'read') { await say(pc.text); return true; }
   if (pc.use === 'codex') { const seen = Object.keys(S.codex.seen).length, kept = Object.keys(S.codex.kept).length, h = Object.keys(S.hearts).length;
@@ -5595,7 +5600,9 @@ function setDlg(text, hold) {
 const escH = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' })[c]);
 // Draw the first n characters of the line (it types out a letter at a time), keeping the italics where they belong.
 function dlgShow(d, n) { n = Math.floor(n); if (d.drawn === n) return; d.drawn = n; let h = '';
-  for (const g of d.segs) { if (g.a >= n) break; const t = escH(g.t.slice(0, n - g.a)); h += g.it ? `<i class="sd">${t}</i>` : t; }
+  // the whole line is laid out from the start, and letters not yet typed are invisible, so nothing ever moves as it types (28 Nov, motion sickness)
+  for (const g of d.segs) { const k = Math.max(0, Math.min(g.t.length, n - g.a)), shown = escH(g.t.slice(0, k)), rest = k < g.t.length ? `<span class="twh">${escH(g.t.slice(k))}</span>` : '';
+    h += g.it ? `<i class="sd">${shown}${rest}</i>` : shown + rest; }
   txtEl.innerHTML = h; }
 // Whoever you're talking to: when a line says they turn their back, look away or walk off, their figure really does turn away from you.
 let TALKING = null;
@@ -5795,10 +5802,48 @@ if (matchMedia('(pointer: coarse)').matches) document.documentElement.classList.
 // =============================================================================
 const PAD_ACTIONS = [['a', 'Confirm / talk'], ['b', 'Back'], ['menu', 'Menu'], ['zoom', 'Zoom'], ['rotl', 'Turn view left'], ['rotr', 'Turn view right'], ['mute', 'Music on / off'], ['recenter', 'Reset view']];
 const PAD_DEFAULT = { map:{ a:0, b:1, menu:9, zoom:3, rotl:4, rotr:5, mute:8, recenter:11 }, menu2:2,
-  v:2, move:'dpad+left', cam:'right', invX:false, invY:false, sens:3, dead:.2, rumble:true };
+  v:3, autoFace:true, move:'dpad+left', cam:'right', invX:false, invY:false, sens:3, dead:.2, rumble:true };
 const PAD_BTN_NAMES = ['A / ✕', 'B / ○', 'X / □', 'Y / △', 'LB / L1', 'RB / R1', 'LT / L2', 'RT / R2', 'View / Select', 'Menu / Start', 'Left stick press', 'Right stick press', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
-const padName = i => i == null ? 'Unset' : PAD_BTN_NAMES[i] || 'Button ' + i;
-const PAD = (() => { try { const s = JSON.parse(localStorage.getItem('ia_pad') || 'null'); if (s) { if ((s.v || 1) < 2) { s.v = 2; s.move = 'dpad+left'; s.cam = 'right'; if (s.map && s.map.recenter === 10) s.map.recenter = 11; } return { ...PAD_DEFAULT, ...s, map:{ ...PAD_DEFAULT.map, ...(s.map || {}) } }; } } catch (e) {} return JSON.parse(JSON.stringify(PAD_DEFAULT)); })();
+// 28 Nov (Shannon's Rock Candy Switch pad): controllers are read through padNorm, which turns any pad into the standard layout
+// by position (0 bottom, 1 right, 2 left, 3 top face button; 12–15 the D-pad). Pads the browser doesn't map ("non-standard")
+// report their D-pad as a hat axis and Nintendo-style pads number their face buttons differently; both are handled here.
+const padKind = gp => { const id = (gp && gp.id || '').toLowerCase();
+  if (/switch|nintendo|057e|joy-?con|pro controller|rock candy|0e6f.*(0180|0181|0185|0186|0187|0188|018c|0092)|pdp.*500-1/.test(id)) return 'nintendo';
+  if (/playstation|dualsense|dualshock|054c|wireless controller/.test(id)) return 'ps';
+  if (/xbox|xinput|045e/.test(id)) return 'xbox'; return gp && gp.mapping === 'standard' ? 'xbox' : 'generic'; };
+const PAD_LABELS = { xbox:['A', 'B', 'X', 'Y'], ps:['✕', '○', '□', '△'], nintendo:['B', 'A', 'Y', 'X'], generic:['Bottom button', 'Right button', 'Left button', 'Top button'] };
+const PAD_REST = { xbox:['LB', 'RB', 'LT', 'RT', 'View', 'Menu'], ps:['L1', 'R1', 'L2', 'R2', 'Share', 'Options'], nintendo:['L', 'R', 'ZL', 'ZR', '−', '+'], generic:['Left shoulder', 'Right shoulder', 'Left trigger', 'Right trigger', 'Select', 'Start'] };
+let PAD_KIND = 'generic';
+const padName = (i, kind = PAD_KIND) => { if (i == null) return 'Unset'; if (i < 4) return PAD_LABELS[kind][i]; if (i < 10) return PAD_REST[kind][i - 4];
+  return ['Left stick press', 'Right stick press', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home', 'Capture'][i - 10] || 'Button ' + i; };
+const HAT = [[-1, 'u'], [-.714, 'ur'], [-.428, 'r'], [-.142, 'dr'], [.142, 'd'], [.428, 'dl'], [.714, 'l'], [1, 'ul']];
+function padNorm(raw) {
+  if (!raw) return null; const kind = padKind(raw); PAD_KIND = kind;
+  const rb = raw.buttons.map(b => ({ pressed:!!(b && (b.pressed || b.value > .6)), value:b ? b.value : 0 }));
+  if (raw.mapping === 'standard') return { id:raw.id, kind, buttons:rb, axes:[...raw.axes] };
+  const B = [], blank = { pressed:false, value:0 };
+  // face buttons by position; Nintendo-style DirectInput pads number them Y B A X
+  const face = kind === 'nintendo' ? [1, 2, 0, 3] : [0, 1, 2, 3];
+  for (let k = 0; k < 4; k++) B[k] = rb[face[k]] || blank;
+  for (let k = 4; k < 12; k++) B[k] = rb[k] || blank;
+  B[16] = rb[12] || blank; B[17] = rb[13] || blank;
+  // the D-pad: buttons 12–15 if the pad has them as buttons and nothing else, else a hat axis (usually axis 9), else axes 4/5 or 6/7
+  let u = 0, d = 0, l = 0, r = 0; const ax = raw.axes || [];
+  let hat = ax.length > 9 ? 9 : -1; if (hat < 0) for (let k = 4; k < ax.length; k++) if (Math.abs(ax[k]) > 1.05) { hat = k; break; }
+  if (hat >= 0 && Math.abs(ax[hat]) <= 1.01) { const v = ax[hat]; let best = null, bd = .1; for (const [hv, nm] of HAT) if (Math.abs(v - hv) < bd) { bd = Math.abs(v - hv); best = nm; }
+    if (best) { u = /u/.test(best); d = /d/.test(best); l = /l/.test(best); r = /r/.test(best); } }
+  else if (ax.length >= 6 && hat < 0) { for (const [hx, hy] of [[6, 7], [4, 5]]) { if (ax.length > hy && (Math.abs(ax[hx]) > .5 || Math.abs(ax[hy]) > .5)) { u = ax[hy] < -.5; d = ax[hy] > .5; l = ax[hx] < -.5; r = ax[hx] > .5; break; } } }
+  [u, d, l, r].forEach((on, k) => B[12 + k] = { pressed:!!on, value:on ? 1 : 0 });
+  for (let k = 0; k < 18; k++) if (!B[k]) B[k] = blank;
+  // sticks: left 0/1; the right stick is 2/3 on most pads, 2/5 on some
+  const A = [ax[0] || 0, ax[1] || 0, ax[2] || 0, ax.length > 5 && hat !== 5 && Math.abs(ax[3] || 0) < .02 && Math.abs(ax[5] || 0) > .05 ? ax[5] : ax[3] || 0];
+  return { id:raw.id, kind, buttons:B, axes:A };
+}
+// Confirm and Back follow the controller's own convention until the player remaps them: Nintendo pads confirm with the right
+// face button (A), Xbox and PlayStation with the bottom one.
+const padMapFor = kind => { const m = { ...PAD.map }; if (PAD.autoFace !== false) { if (kind === 'nintendo') { m.a = 1; m.b = 0; } else { m.a = 0; m.b = 1; } } return m; };
+const PAD = (() => { try { const s = JSON.parse(localStorage.getItem('ia_pad') || 'null'); if (s) { if ((s.v || 1) < 2) { s.v = 2; s.move = 'dpad+left'; s.cam = 'right'; if (s.map && s.map.recenter === 10) s.map.recenter = 11; }
+    if (s.v < 3) { s.v = 3; s.autoFace = true; if (s.map) { delete s.map.a; delete s.map.b; } }   /* buttons are now read by position: old Confirm/Back remaps go back to the controller's own convention */ return { ...PAD_DEFAULT, ...s, map:{ ...PAD_DEFAULT.map, ...(s.map || {}) } }; } } catch (e) {} return JSON.parse(JSON.stringify(PAD_DEFAULT)); })();
 const savePad = () => { try { localStorage.setItem('ia_pad', JSON.stringify(PAD)); } catch (e) {} };
 const padState = { prev:[], dir:null, dirT:0, rep:0, capture:null, connected:null, used:false };
 
@@ -5817,7 +5862,7 @@ function padDirFrom(gp) {
 }
 function pollPad(dt) {
   const gps = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null;
-  for (const g of gps) if (g && g.connected) { gp = g; break; }
+  for (const g of gps) if (g && g.connected) { gp = padNorm(g); break; }
   if (!gp) { if (padState.dir) { held[padState.dir] = 0; padState.dir = null; } return; }
   const pressed = gp.buttons.map(x => x.pressed || x.value > .6);
   const edge = i => pressed[i] && !padState.prev[i];
@@ -5825,9 +5870,9 @@ function pollPad(dt) {
   // remapping: the next button pressed is captured, not acted on
   if (padState.capture) { const i = pressed.findIndex((p, k) => p && !padState.prev[k]); padState.prev = pressed; if (i >= 0) { const r = padState.capture; padState.capture = null; r(i); } return; }
   // buttons
-  for (const [act] of PAD_ACTIONS) { const i = PAD.map[act]; if (i != null && edge(i)) { if (act === 'recenter') { if (scene === 'world') { camFree = null; camZoomV = null; camQ = 0; toast('View reset'); } } else press(act); } }
+  const MAPX = padMapFor(gp.kind); for (const [act] of PAD_ACTIONS) { const i = MAPX[act]; if (i != null && edge(i)) { if (act === 'recenter') { if (scene === 'world') { camFree = null; camZoomV = null; camQ = 0; toast('View reset'); } } else press(act); } }
   // X: over the shoulder it steps the camera close → normal → far (the sticks stay free for moving and looking); anywhere else it opens the menu
-  if (PAD.menu2 != null && edge(PAD.menu2) && !Object.values(PAD.map).includes(PAD.menu2)) {
+  if (PAD.menu2 != null && edge(PAD.menu2) && !Object.values(MAPX).includes(PAD.menu2)) {
     if (scene === 'world' && TP.live && !busy && !UI.dlg && !UI.cho && !UI.list) tpStep(); else press('menu'); }
   // directions (held for walking, edge + auto-repeat for menus)
   { const st = PAD.move === 'right' || PAD.move === 'dpad+right' ? [2, 3] : PAD.move === 'dpad' ? null : [0, 1];   // analog stick → any direction
@@ -5868,7 +5913,7 @@ const optLabel = (opts, v) => (opts.find(o => o[0] === v) || opts[0])[1];
 async function controllerMenu() {
   let idx = 0;
   for (;;) {
-    const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(g => g && g.connected);
+    const gp = padNorm([...(navigator.getGamepads ? navigator.getGamepads() : [])].find(g => g && g.connected));
     const items = [
       { label:'Controller', sub:gp ? gp.id.slice(0, 42) : 'None found. Press any button on it.' },
       { label:'Move with', sub:optLabel(MOVE_OPTS, PAD.move) },
@@ -5879,7 +5924,7 @@ async function controllerMenu() {
       { label:'Invert look up / down', sub:(PAD.invLook ? 'On' : 'Off') + ' · over the shoulder' },
       { label:'Stick dead zone', sub:Math.round(PAD.dead * 100) + '%' },
       { label:'Vibration', sub:PAD.rumble ? 'On' : 'Off' },
-      ...PAD_ACTIONS.map(([k, n]) => ({ label:'Button: ' + n, sub:padName(PAD.map[k]) })),
+      ...PAD_ACTIONS.map(([k, n]) => ({ label:'Button: ' + n, sub:padName(padMapFor(gp ? gp.kind : PAD_KIND)[k], gp ? gp.kind : PAD_KIND) })),
       { label:'Reset to defaults' }, 'Done'];
     const c = await choose(items, { start:idx }); if (c < 0 || c === items.length - 1) { savePad(); return; } idx = c;
     const cyc = (opts, v) => opts[(opts.findIndex(o => o[0] === v) + 1) % opts.length][0];
@@ -5898,6 +5943,7 @@ async function controllerMenu() {
       const i = await new Promise(res => { padState.capture = res; const esc = e => { if (e.key === 'Escape') { removeEventListener('keydown', esc, true); padState.capture = null; res(null); } }; addEventListener('keydown', esc, true); });
       UI.dlg = null;
       if (i != null && i >= 12 && i <= 15 && PAD.move.startsWith('dpad')) { await say('The D-pad is being used for moving. Set "Move with" to a stick first if you want to put actions on it.'); continue; }
+      if (i != null && PAD.autoFace !== false) { const m = padMapFor(PAD_KIND); PAD.map.a = m.a; PAD.map.b = m.b; PAD.autoFace = false; }   /* once you remap, your choice sticks */
       if (i != null) { for (const kk in PAD.map) if (PAD.map[kk] === i && kk !== k) PAD.map[kk] = PAD.map[k]; PAD.map[k] = i; sfx('tick'); }
       await wait(150);
     }
@@ -6111,7 +6157,7 @@ async function talkWren() {
   healAll(); await wrenPreface();
   if (Object.keys(S.hearts).length >= WN && !S.flags.hushDone && !S.flags.riftTold) { S.flags.riftTold = 1; await say('Wren: {name}. It\'s open. The floor of the Archive split at dawn, right through the reading room. There are steps going down into the Stillwell.'); await say('Wren: Go inside when you\'re ready. Rest first. Whatever is down there has been waiting a long time; it can wait for you to sleep.'); }
   await say(Object.keys(S.hearts).length ? 'Wren: {name}! Sit a while. Let your Manifs rest. Tobin tells everyone you\'ve settled a Heart. He won\'t stop.' : 'Wren: Sit a while, {name}. Let your Manifs rest.');
-  await say('(Everything you carry is composed again.)');
+  await say('(Everything you carry is back to full health.)');
   const hearts = Object.keys(S.hearts).length;
   const opts = ['Talk', 'Ask about…', 'Archive Supply']; if (hearts >= WN && !S.flags.hushDone) opts.push('The Stillwell'); opts.push('Leave');
   const c = await ask(hearts >= WN && !S.flags.hushDone ? 'Wren: Every Heart has settled. Something is moving beneath the Archive. Beneath all of us.' : 'Wren: What do you need?', opts);
@@ -6146,7 +6192,7 @@ async function wrenIntro() {
   await say(`${nm(st)} joins what you carry! It circles you once, quiet and curious.`);
   if (typeof TEST_STOCK !== 'undefined' && TEST_STOCK && TEST_BUILD) { testStock(st); await say('(Test build: your Manifs are all at Lv 100, five more walk with you, and every other Manif is waiting in your Satchel. Plenty of supplies, too.)'); }
   await say('Wren: Good. Walk into a wild Manif to meet it. Understand it, and it may come with you.');
-  S.items.cake = (S.items.cake || 0) + 2; await say('Wren gave you 2 Honey Cakes. They bring back a Manif\'s Composure.');
+  S.items.cake = (S.items.cake || 0) + 2; await say('Wren gave you 2 Honey Cakes. They bring back a Manif\'s Health.');
   await say('Wren: That\'s all you need to start. Anything else, ask me. I\'m always here by the Archive.');
   await wrenTopics(true);
   S.flags.wrenIntro = 1; delete S.flags.inIntro;
@@ -6170,7 +6216,7 @@ const WREN_TOPICS = [
     'A Heart\'s ground is stronger still. Read the arena when it changes, and choose who stands in front.']],
   ['keep', 'Keeping and letting go', ['When a Manif settles, you can keep it or let it go. You can carry six. The rest wait in your Satchel, and you can swap them from the menu.',
     'Letting go isn\'t failing. Your Codex remembers everything you held and everything you put down.']],
-  ['grow', 'Composure, Insight and growing', ['Composure is how much a Manif can take before it needs to rest. If every one you carry is spent, you\'ll wake up somewhere safe. There\'s no losing here.',
+  ['grow', 'Health, Insight and growing', ['Health is how much a Manif can take before it needs to rest. If every one you carry is spent, you\'ll wake up somewhere safe. There\'s no losing here.',
     'Insight is what they learn from each meeting. With enough of it they deepen, and around Lv 14 and again at 28 some can intensify into a stronger form, if you let them. Agitation can become Anger. It doesn\'t have to.']],
   ['roads', 'The roads out of Vellum', ['Every road from this square goes through a waytown, then a route, then the city at the end. The arch at each road tells you how strong things get past it.',
     'Joy\'s road is the gentlest. Anger\'s is the hardest. Settle each city\'s Heart at its shrine.',
@@ -6178,7 +6224,7 @@ const WREN_TOPICS = [
   ['people', 'People and trust', ['Out on the routes you\'ll meet Holders, people who keep Manifs close. Some hold them to protect others, some hold them for war. They\'ll spar with you if they trust you, and pay you for it.',
     'Others need help. Do them a favour and they\'ll give you something back. Whether anyone trusts you depends on your aura, and on what you\'re carrying.']],
   ['money', 'Marks, items and jobs', ['Marks are money. You earn them by settling Manifs, from jobs in the cities, from Holders and from favours.',
-    'A Honey Cake brings back some of a Manif\'s Composure, and Bitter Tonic brings back all of it. A Mending Light heals your whole Chorus by half. Smelling Salts wake a Manif that\'s been overwhelmed.',
+    'A Honey Cake brings back some of a Manif\'s Health, and Bitter Tonic brings back all of it. A Mending Light heals your whole Chorus by half. Smelling Salts wake a Manif that\'s been overwhelmed.',
     'Look in the Bag in the menu to see everything you have. The Archive Supply here sells the basics.']],
   ['events', 'Trouble in the cities', ['Every city is in trouble right now, and it\'s the Choir\'s doing. Children who\'ve stopped laughing, a station held hostage, a whole town asleep. Somebody in each city will tell you about it. Look for the small gold marker over them.',
     'Until that trouble is dealt with, the city\'s Heart sleeps as a stone statue on its shrine, and the shrine stays shut. Help the city first, and the Heart wakes.',
@@ -6263,7 +6309,7 @@ async function talkKeeper(t) {
   if (!S.flags['met_k_' + t]) { S.flags['met_k_' + t] = 1; await nameExchange(T.keeper.name, TALKING); await say(`${T.keeper.name}: Welcome to ${T.name}.`); }
   else await say(`${T.keeper.name}: {name}! Back again.`);
   await say(T.keeper.lines[0].replace(/^(\w+):/, T.keeper.name + ':'));
-  await say('(Everything you carry is composed again.)');
+  await say('(Everything you carry is back to full health.)');
   const c = await ask(`${T.keeper.name}: Need supplies?`, ['Browse the stores', 'No, thanks']);
   if (c === 0) await openShop('keeper');
 }
@@ -6278,7 +6324,7 @@ async function talkWayKeeper(t) {
   const T = WAYTOWNS[t]; healAll(); await checkDeliveries();
   if (!S.flags['met_w_' + t]) { S.flags['met_w_' + t] = 1; await nameExchange(T.keeper, TALKING); }
   await say(`${T.keeper}: Rest here a bit, {name}. The road to ${TOWNS[t].name} is longer than it looks.`);
-  await say('(Everything you carry is composed again.)');
+  await say('(Everything you carry is back to full health.)');
   const i = wIdx(t), a = wAt(i - 1), b = wAt(i + 1), o = oppOf(t);
   await say(`${T.keeper}: Feelings drift in from all sides here. Mostly ${TYPES[t].name}, but ${TYPES[a].name} and ${TYPES[b].name} too, and now and then a little ${TYPES[o].name}.`);
   const c = await ask(`${T.keeper}: I keep a little stall, if you need anything.`, ['Browse the stall', 'No, thanks']);
@@ -6665,7 +6711,7 @@ async function bagMenu() {
     if (most <= 0) { await say(it.level ? `${nm(m)} can't deepen any further.` : `${nm(m)} is already steady.`); continue; }
     let n = 1;
     if (most > 1) { n = await chooseQty(`Use ${it.name} on ${nm(m)}`, most, q => it.level ? `Lv ${m.lvl} → <b>Lv ${m.lvl + q}</b> · you have ${have}`
-      : `Composure ${Math.max(m.hp, 0)} → <b>${Math.min(maxHp(m), Math.max(m.hp, 0) + q * Math.ceil(maxHp(m) * it.heal))}</b> / ${maxHp(m)} · you have ${have}`); if (!n) continue; }
+      : `Health ${Math.max(m.hp, 0)} → <b>${Math.min(maxHp(m), Math.max(m.hp, 0) + q * Math.ceil(maxHp(m) * it.heal))}</b> / ${maxHp(m)} · you have ${have}`); if (!n) continue; }
     S.items[k] -= n;
     if (it.level) { const old = maxHp(m); m.lvl = Math.min(MAXLV(), m.lvl + n); m.hp += maxHp(m) - old; for (const mv of movesForSp(m.sp, m.lvl)) if (!m.moves.includes(mv)) m.moves.push(mv); closeSheet(); await say(`${nm(m)} reads ${n > 1 ? n + ' quills\' worth of' : 'something in the'} ink and deepens to Lv ${m.lvl}.`); }
     else { m.hp = Math.min(maxHp(m), Math.max(m.hp, 0) + n * Math.ceil(maxHp(m) * (it.revive || it.heal))); closeSheet(); await say(`${nm(m)} steadies. (${m.hp}/${maxHp(m)})`); }
@@ -7109,7 +7155,7 @@ async function talkWrenGone() {
   if (S.flags.atoned) await say('(Someone has left flowers beside them, real ones, with colour in them. Ilse keeps the Archive door open now, for anyone.)');
   const c = await ask(S.flags.atoned ? 'Ilse: (from the doorway) Come in, if you need to. She\'d have let you.' : '(The Archive door stands unlocked. Nobody is minding it.)', ['Take from the Archive stores', 'Rest a while', 'Leave']);
   if (c === 0) return openShop('archive');
-  if (c === 1) { healAll(); return say('(You sit on the Archive step a while. Everything you carry is composed again.)'); }
+  if (c === 1) { healAll(); return say('(You sit on the Archive step a while. Everything you carry is back to full health.)'); }
 }
 // The Stillwell, on the Choir's path: kneel, and the Conductor comes to claim the Chord for themself.
 async function choirKneel() {
@@ -8834,7 +8880,7 @@ const GREY_KID = ['...Mum hasn\'t called me in. I\'m waiting for her to call me 
 function greyOne(e, map) {
   if (e.numb || e.body || e.item || e.note || e.invisible || e.animal || e.manif || e.manifComp || e.real || e.noComp || e.rift || !e.talk || !(e.look || e.model) || GREY_KEEP.test(e.id)) return e;
   if (e.model && !e.look) return e;   // things, not people
-  if (e.id === 'keeper') return { ...e, numb:true, talk:async () => { healAll(); await say('(The keeper looks through you, and reaches for the stock without being asked.) ...Rest. Buy. Whatever you want.'); await say('(Everything you carry is composed again.)'); const t = MAPS[map].vibe; return openShop(MAPS[map].kind === 'way' ? 'way' : 'keeper'); } };
+  if (e.id === 'keeper') return { ...e, numb:true, talk:async () => { healAll(); await say('(The keeper looks through you, and reaches for the stock without being asked.) ...Rest. Buy. Whatever you want.'); await say('(Everything you carry is back to full health.)'); const t = MAPS[map].vibe; return openShop(MAPS[map].kind === 'way' ? 'way' : 'keeper'); } };
   if (e.id === 'maribel') return { ...e, numb:true, talk:async () => { await say('Maribel: (Flour to the elbows, kneading nothing.) ...Bread? There\'s bread. Take what you like.'); return openShop('bakery'); } };
   if (e.id === 'clerk') return { ...e, numb:true, talk:async () => { await say('(The notice clerk pins up new bounties without reading them.)'); return e.talk(); } };
   return { ...e, numb:true, talk:() => say((isChild(e) ? '' : (e.name && !/^(Child|Numbed)$/.test(e.name) ? e.name + ': ' : '')) + deal(isChild(e) ? 'greykid' : 'grey', isChild(e) ? GREY_KID : GREY_LINES)) };
@@ -8902,17 +8948,17 @@ async function talkWrenCold() {
 
 // ---------------------------------------------------------------- forbidden stock
 Object.assign(ITEMS, {
-  bloodink: { name:'Blood Ink',      custom:'bloodink', desc:'Force +3 for one Manif. It drinks a little of its own Composure', price:420, forbidden:true },
-  needle:   { name:'Choir Needle',   custom:'needle',   desc:'Drains a quarter of the foe\'s Composure into one of yours', price:520, forbidden:true },
+  bloodink: { name:'Blood Ink',      custom:'bloodink', desc:'Force +3 for one Manif. It drinks a little of its own Health', price:420, forbidden:true },
+  needle:   { name:'Choir Needle',   custom:'needle',   desc:'Drains a quarter of the foe\'s Health into one of yours', price:520, forbidden:true },
   phial:    { name:'Hollow Phial',   custom:'phial',    desc:'Numbs a wild foe: intensity drops, Understanding +45', price:600, forbidden:true },
-  ash:      { name:'Shard of Ash',   custom:'ash',      desc:'Brings back every overwhelmed Manif at full Composure', price:900, forbidden:true },
+  ash:      { name:'Shard of Ash',   custom:'ash',      desc:'Brings back every overwhelmed Manif at full Health', price:900, forbidden:true },
   marrow:   { name:'Marrow Wine',    custom:'marrow',   desc:'The whole Chorus: Force and Poise up', price:480, forbidden:true }
 });
 Object.assign(ITEM_INFO, {
-  bloodink:'Ink cut with something that used to be inside a person. One Manif\'s Force rises sharply, and it loses a tenth of its Composure. Battle only.',
-  needle:'A copper Choir needle, still sticky. Drains a quarter of the foe\'s Composure and pours it into one of your Manifs. Battle only. Not used on the Hush.',
+  bloodink:'Ink cut with something that used to be inside a person. One Manif\'s Force rises sharply, and it loses a tenth of its Health. Battle only.',
+  needle:'A copper Choir needle, still sticky. Drains a quarter of the foe\'s Health and pours it into one of your Manifs. Battle only. Not used on the Hush.',
   phial:'The same grey phial the clinics use. A wild foe goes slack: its intensity drops a step and Understanding jumps by 45. Battle only. Wild Manifs only.',
-  ash:'A sliver of the burned capital. Every overwhelmed Manif in your Chorus comes back at full Composure. Battle only.',
+  ash:'A sliver of the burned capital. Every overwhelmed Manif in your Chorus comes back at full Health. Battle only.',
   marrow:'Wine with bone marrow stirred in. Your whole Chorus gains Force and Poise. Battle only.'
 });
 SHOPS.forbidden = { name:'The Back Room', stock:['bloodink', 'needle', 'phial', 'ash', 'marrow'], dark:true };
@@ -8954,7 +9000,7 @@ async function backRoom() {
 }
 // When Wren can't face you, Sable becomes the place you rest and restock.
 async function sableHaven() {
-  healAll(); await say('Sable: Sit. Your lot look half dead. (She pours something brown for each of your Manifs. They drink it.)'); await say('(Everything you carry is composed again.)');
+  healAll(); await say('Sable: Sit. Your lot look half dead. (She pours something brown for each of your Manifs. They drink it.)'); await say('(Everything you carry is back to full health.)');
   const hearts = Object.keys(S.hearts).length, opts = ['Ask about…', 'Archive Supply (stolen)']; if (hearts >= WN && !S.flags.hushDone) opts.push('The Stillwell'); opts.push('Back');
   const c = await ask('Sable: Wren won\'t have you, eh? Her loss. I\'ve got her stock and half her secrets.', opts); const lab = opts[c];
   if (lab === 'Ask about…') return wrenTopics();
@@ -9114,8 +9160,8 @@ function rideTick(dt) {
   W.player.userData.rideP = true;   // sit down for the ride, so your head stays under the coach roof
 }
 // ---------------------------------------------------------------- the fair
-const FAIR_FOOD = { apple:{ name:'Candied Apple', heal:.35, desc:'Restores some Composure', price:25 }, cocoa:{ name:'Fair Cocoa', heal:.6, desc:'Restores most of one Manif\'s Composure', price:60 }, fritter:{ name:'Honey Fritter', healAll:.3, desc:'Heals the whole Chorus a little', price:90 } };
-Object.assign(ITEMS, FAIR_FOOD); Object.assign(ITEM_INFO, { apple:'Sticky, red and far too sweet. Restores about a third of one Manif\'s Composure.', cocoa:'Thick, dark and scalding. Restores most of one Manif\'s Composure.', fritter:'Fried dough soaked in honey. Shared round, it heals your whole Chorus a little. Battle only.' });
+const FAIR_FOOD = { apple:{ name:'Candied Apple', heal:.35, desc:'Restores some Health', price:25 }, cocoa:{ name:'Fair Cocoa', heal:.6, desc:'Restores most of one Manif\'s Health', price:60 }, fritter:{ name:'Honey Fritter', healAll:.3, desc:'Heals the whole Chorus a little', price:90 } };
+Object.assign(ITEMS, FAIR_FOOD); Object.assign(ITEM_INFO, { apple:'Sticky, red and far too sweet. Restores about a third of one Manif\'s Health.', cocoa:'Thick, dark and scalding. Restores most of one Manif\'s Health.', fritter:'Fried dough soaked in honey. Shared round, it heals your whole Chorus a little. Battle only.' });
 SHOPS.fairfood = { name:'Fair Food', stock:['apple', 'cocoa', 'fritter'] }; BATTLE_ITEMS.push('apple', 'cocoa', 'fritter');
 SET.stand = p => { const g = new THREE.Group(), c = p.c || '#c0503a'; sBox(g, 1.4, .8, .7, '#8a6a48', 0, .4, 0); sBox(g, 1.5, .08, .8, '#f3e7c9', 0, .84, 0);
   for (const sx of [-.65, .65]) sCyl(g, .04, .04, 1.4, '#5d3c25', sx, 1.1, -.3, null, { ink:0 });
@@ -9489,15 +9535,15 @@ function judged(name, likes, warm, cold) { const f = () => { const s0 = auraSide
 
 // ---------------------------------------------------------------- new items
 Object.assign(ITEMS, {
-  taffy:{ name:'Saltwater Taffy', heal:.3, desc:'Restores some Composure', price:20 },
+  taffy:{ name:'Saltwater Taffy', heal:.3, desc:'Restores some Health', price:20 },
   chowder:{ name:'Clam Chowder', healAll:.35, desc:'Heals the whole Chorus a little', price:110 },
-  ration:{ name:'Holdfast Ration', heal:.7, desc:'Restores most of one Manif\'s Composure', price:70 },
+  ration:{ name:'Holdfast Ration', heal:.7, desc:'Restores most of one Manif\'s Health', price:70 },
   wheel:{ name:'Holdfast Wheel', healAll:.6, desc:'A whole cheese. Heals the whole Chorus well', price:240 },
-  pie:{ name:'Blue Plate Pie', heal:.55, desc:'Restores a good deal of Composure', price:40 },
-  coffee:{ name:'Diner Coffee', heal:.25, desc:'Restores a little Composure', price:10 } });
+  pie:{ name:'Blue Plate Pie', heal:.55, desc:'Restores a good deal of Health', price:40 },
+  coffee:{ name:'Diner Coffee', heal:.25, desc:'Restores a little Health', price:10 } });
 Object.assign(ITEM_INFO, { taffy:'Pulled on the boardwalk. Sticks to every tooth you have.', chowder:'A paper bowl of it, thick and peppery. Shared round, it warms your whole Chorus.',
   ration:'Vacuum-sealed, labelled in marker: "DAY 1 OF THE END". Tastes like cardboard and confidence.', wheel:'Aged nine years under Holdfast. Heavy as a child. Shared round, it restores your whole Chorus well.',
-  pie:'Cherry, still warm, crust like a promise. Restores a good deal of one Manif\'s Composure.', coffee:'Bottomless, burnt and perfect.' });
+  pie:'Cherry, still warm, crust like a promise. Restores a good deal of one Manif\'s Health.', coffee:'Bottomless, burnt and perfect.' });
 BATTLE_ITEMS.push('taffy', 'chowder', 'ration', 'wheel', 'pie', 'coffee');
 SHOPS.curio = { name:'Shell & Sundry', stock:['taffy', 'charm', 'veil', 'quill', 'waystone'] };
 SHOPS.fishshack = { name:'The Salty Dog', stock:['chowder', 'taffy', 'cake'] };
@@ -10442,7 +10488,7 @@ async function dndFort() { await say('(Blankets draped over two chairs, a string
   if (!dndWelcome()) return say('(The fort\'s door flap is firmly shut.)');
   const c = await ask('Lio: You can come in. You have to say the password. The password is "please".', ['"Please."', 'Maybe later']); if (c !== 0) return sayAs('Lio', 'The fort will wait.');
   healAll(); await say('(You crawl in. It is ridiculously cosy. Lio hands you a cushion and tells you a long story about a dragon who was scared of the dark, so the other dragons made him a lamp.)');
-  await say('(When you crawl back out, everything you carry is composed again.)'); }
+  await say('(When you crawl back out, everything you carry is back to full health.)'); }
 // the costume trunk: hats for every occasion, none of them for this one
 const DND_HATS = [['a wizard hat with a moon on it', 'Morwen', 'Ooh. Very mysterious. Now you have to say everything in a spooky voice.'], ['a dented helmet three sizes too big', 'Brand', 'That\'s mine! It fits me fine. I wore it into the swamp. Smell it. Actually, don\'t.'],
   ['a cape with a little owl stitched on it', 'Saffi', 'The owl\'s cape! He\'ll be furious. Swish it. No, more swish.'], ['a pair of swamp waders', 'Tam', 'Those are mine and I am never wearing them again. You can have them. Please take them.'],
@@ -10822,15 +10868,15 @@ function ashlynnPeople() {
 
 // ---------------------------------------------------------------- CLOVER'S POTATO
 // Plant Clover's potato in soft ground outdoors (from the Bag), walk 1000 steps, come back: a full potato plant,
-// and five potatoes to dig. A potato can be eaten (the whole Chorus gets back 30% of its Composure, in or out of battle)
+// and five potatoes to dig. A potato can be eaten (the whole Chorus gets back 30% of its Health, in or out of battle)
 // or planted to grow five more. You can have as many plants going as you have potatoes.
 const POTATO_STEPS = 1000, POTATO_YIELD = 5;
 Object.assign(ITEMS, { potato:{ name:'Clover\'s Potato', key:true, fieldUse:() => plantPotato('potato'), desc:'Plant it, walk 1000 steps, come back, dig' },
   spud:{ name:'Potato', healAll:.3, fieldUse:usePotato, desc:'Eat: whole Chorus +30%. Or plant it', price:0 },
   roastpot:{ name:'Roast Potato', healAll:.5, desc:'Heals the whole Chorus by half', price:0 } });
 Object.assign(ITEM_INFO, { potato:'From Clover. Lumpy and perfect. Plant it in soft ground anywhere outdoors, walk a thousand steps, and come back to dig.',
-  spud:'Grown from Clover\'s potato. Eat it and the whole Chorus gets back 30% of its Composure. Or plant it in soft ground and grow five more.',
-  roastpot:'Crackly skin, a pinch of salt, Clover\'s rosemary. Shared round, it restores half of your whole Chorus\'s Composure.' });
+  spud:'Grown from Clover\'s potato. Eat it and the whole Chorus gets back 30% of its Health. Or plant it in soft ground and grow five more.',
+  roastpot:'Crackly skin, a pinch of salt, Clover\'s rosemary. Shared round, it restores half of your whole Chorus\'s Health.' });
 BATTLE_ITEMS.push('spud', 'roastpot');
 // all your plants. Older saves had a single S.flags.potato: it becomes the first plot.
 function plots() { const F = S.flags; if (!F.plots) { F.plots = []; if (F.potato) { F.plots.push({ map:F.potato.map, x:F.potato.x, y:F.potato.y, at:F.potato.at, n:0 }); F.potato = null; } } return F.plots; }
@@ -10845,7 +10891,7 @@ async function plantPotato(k) {
 function eatPotato() { for (const m of S.party) if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + Math.ceil(maxHp(m) * .3)); }
 async function usePotato() {
   const c = await ask('A potato. What do you want to do with it?', ['Eat it', 'Plant it', 'Keep it']);
-  if (c === 0) { S.items.spud--; eatPotato(); sfx('heal'); return say('You share it round. Everyone gets a bit. Your whole Chorus gets back 30% of its Composure.'); }
+  if (c === 0) { S.items.spud--; eatPotato(); sfx('heal'); return say('You share it round. Everyone gets a bit. Your whole Chorus gets back 30% of its Health.'); }
   if (c === 1) return plantPotato('spud');
 }
 function potatoModel(p) { const k = Math.min(1, (S.steps - p.at) / POTATO_STEPS), g = new THREE.Group();
@@ -10860,7 +10906,7 @@ async function digPotato(p) {
   if (left > 0) return say((left > 650 ? 'A little mound of dirt where your potato is sleeping. Go have an adventure first.' : left > 250 ? 'A few green leaves have pushed up through the dirt. Not yet.' : 'The plant is big and leafy now. Almost. A little longer.') + ` (About ${left} more steps.)`);
   const L = plots(); L.splice(L.indexOf(p), 1); S.items.spud = (S.items.spud || 0) + POTATO_YIELD; S.flags.potatoHarvested = (S.flags.potatoHarvested || 0) + 1; ENTC.t = 0; buildWorld(S.map); sfx('heal');
   await say(`The plant has little white flowers on it. You dig in with both hands and pull up a whole clutch of potatoes: ${POTATO_YIELD} of them, lumpy and perfect.`);
-  return say(`(Got ${POTATO_YIELD} Potatoes. Eat one to give your whole Chorus back 30% of its Composure, or plant it to grow more.)`);
+  return say(`(Got ${POTATO_YIELD} Potatoes. Eat one to give your whole Chorus back 30% of its Health, or plant it to grow more.)`);
 }
 // Clover, once you've dug up your first crop
 async function cloverPotatoNews() {
@@ -12714,7 +12760,7 @@ async function nameExchange(name, e, o = {}) {
 const OPP_PAIRS = [['JOY', 'SADNESS'], ['HOPE', 'FEAR'], ['CALM', 'ANGER'], ['CONFIDENCE', 'SHAME'], ['SURPRISE', 'DISGUST']];
 const ONE_NOTE = {   // one family filling the hands: gentle / strong / fierce
   JOY:['Sunny', 'Radiant', 'Manic'], HOPE:['Wishful', 'Sanguine', 'Zealous'], CALM:['Unhurried', 'Still Water', 'Glassy'], CONFIDENCE:['Self-possessed', 'Swaggering', 'Untouchable'],
-  SURPRISE:['Curious', 'Starstruck', 'Thunderstruck'], SADNESS:['Wistful', 'Mournful', 'Bereft'], FEAR:['Jumpy', 'Haunted', 'Hunted'], ANGER:['Prickly', 'Smouldering', 'Incandescent'],
+  SURPRISE:['Curious', 'Starstruck', 'Thunderstruck'], SADNESS:['Pensive', 'Mournful', 'Bereft'], FEAR:['Jumpy', 'Haunted', 'Hunted'], ANGER:['Prickly', 'Smouldering', 'Incandescent'],
   SHAME:['Bashful', 'Hangdog', 'Hiding'], DISGUST:['Fastidious', 'Sour', 'Venomous'] };
 const PAIR_TITLE = { 'JOY+SADNESS':['Bittersweet', 'Laughing Through Tears', 'Torn Open'], 'FEAR+HOPE':['Nervous Hope', 'Holding Breath', 'White-knuckled'],
   'ANGER+CALM':['Banked Fire', 'Lid on a Boil', 'Eye of the Storm'], 'CONFIDENCE+SHAME':['Brave Face', 'Bravado', 'Cracked Armour'], 'DISGUST+SURPRISE':['Aghast', 'Wide-eyed Revulsion', 'Recoiling'] };
@@ -13363,12 +13409,12 @@ SET.saguaro = SET.cactus;
 
 // ---------------------------------------------------------------- items and shops
 Object.assign(ITEMS, {
-  cocoa:{ name:'Whitecrown Cocoa', heal:.45, desc:'Restores a fair bit of Composure', price:30 },
-  scone:{ name:'College Scone', heal:.35, desc:'Restores some Composure', price:20 },
+  cocoa:{ name:'Whitecrown Cocoa', heal:.45, desc:'Restores a fair bit of Health', price:30 },
+  scone:{ name:'College Scone', heal:.35, desc:'Restores some Health', price:20 },
   boil:{ name:'Crawfish Boil', healAll:.45, desc:'A whole pot, shared round. Heals the whole Chorus', price:160 },
-  sweettea:{ name:'Sweet Tea', heal:.25, desc:'Restores a little Composure', price:8 },
-  beans:{ name:'Chuckwagon Beans', heal:.6, desc:'Restores most of one Manif\'s Composure', price:45 },
-  sarsaparilla:{ name:'Sarsaparilla', heal:.3, desc:'Restores some Composure', price:15 },
+  sweettea:{ name:'Sweet Tea', heal:.25, desc:'Restores a little Health', price:8 },
+  beans:{ name:'Chuckwagon Beans', heal:.6, desc:'Restores most of one Manif\'s Health', price:45 },
+  sarsaparilla:{ name:'Sarsaparilla', heal:.3, desc:'Restores some Health', price:15 },
   ashbread:{ name:'Remembrance Bread', healAll:.3, desc:'Baked with ash in the crust, the old way. Heals the whole Chorus a little', price:90 },
   // keepsakes and story things
   locket:{ name:'The Vale Locket', key:true, desc:'From the mantel of the Vale house', fieldUse:() => say('(A small silver locket. Inside, two children\'s faces, painted no bigger than fingernails, a boy and a girl, the same face twice.)') },
@@ -13549,7 +13595,7 @@ farRoad('r_scholars', { name:"The Scholars' Way", sub:'Highcrest to Quillsby', V
     look('exhibit2', 14, 2, 'Exhibit', '(A case on its own, labelled THE HUSH. It is empty, and the card says: "We do not know what to put here. Suggestions to the curator.")'),
     look('exhibit3', 2, 2, 'Mirror', '(A tall mirror with a brass plate: "THE ELEVENTH EXHIBIT: WHOEVER IS LOOKING." Your Manifs crowd into the reflection beside you.)'),
     npc('qm_visitor', 11, 8, 'up', 'Visitor', lk('#5a6a4a', '#f3e7c9', SK[4], '#3a2414', ['hat']), talks('qm_visitor', 'Visitor', [
-      'I came all the way from Cobb Hollow to see the Sadness wing. My mother had a Wistfulness. It used to sit on the porch rail. There it is, case four. Hello again.',
+      'I came all the way from Cobb Hollow to see the Sadness wing. My mother had a Pensiveness. It used to sit on the porch rail. There it is, case four. Hello again.',
       "The cards are written like letters. 'Dear whoever finds this, I was a man\\'s fear of the cellar.' I've had to sit down twice.",
       () => `Are you the one whose Codex this is? (She looks at your ${leadName()}.) Oh. Oh, it's like meeting the author.` ]))];
   // 1 · the Inkwell
@@ -13835,7 +13881,7 @@ farRoad('r_switchback', { name:'The Switchback', sub:'The Long Siding to Whitecr
   const IN = i => MAPS['whitecrown_in' + i].room;
   IN(0).npcs = [npc('innkeep_w', 8, 5, 'down', 'Gerda', lk('#8a3a2a', '#e8dcc0', SK[0], '#e2c070', ['apron', 'scarf']), judged('Gerda', ['light', 'even', 'hurt'], async () => {
       await sayLine('Gerda', ['Shoes off, snow off, sit by the stove. Cocoa\'s on. Beds are upstairs if you need one; they\'re yours.', 'Back again! Sit, sit. You\'ve brought half the mountain in on your boots. Never mind.', () => postgame() ? 'People come up from the Welkin now just to sit by this stove and cry a bit. I give them cocoa. It\'s the same cocoa. It does the trick.' : 'Pieter says you\'re doing something important down there. Do it with warm feet.'][rotIdx('gerda', 3)]);
-      healAll(); await say('(You warm through by the stove. Everything you carry is composed again.)'); return openShop('cocoa'); },
+      healAll(); await say('(You warm through by the stove. Everything you carry is back to full health.)'); return openShop('cocoa'); },
     async () => { await sayAs('Gerda', "We're full."); await say('(Every room key is hanging on its hook.)'); })),
     npc('wk_old', 2, 6, 'up', 'Old woman by the fire', lk('#5a3a5a', '#e8dcc0', SK[0], '#f4f1e8', ['scarf', 'glasses']), talks('wk_old', 'Old woman by the fire', [
       'Eighty-eight winters up here. My grandmother knew a woman who used to do the Vales\' washing. Two children\'s nightshirts, she said, every week. Always one with ink on the sleeve.',
@@ -13972,7 +14018,7 @@ farRoad('r_ashroad', { name:'The Ash Road', sub:'The Cinder Cut to Cinder Reach'
       { light:'Thank you for coming. It helps, more people.', even:'(She reads every card twice, moving her lips.)', hurt:'Here. (She gives you her handkerchief, already damp.) We all need it in here.', shadow:'(She gathers her students and steers them, gently, to the far side of the room.)' } ]))];
   IN(1).npcs = [npc('lampkeep', 5, 5, 'up', 'Innkeep Moira', lk('#6a4a3a', '#e8dcc0', SK[2], '#8a8078', ['apron', 'bun']), judged('Moira', ['light', 'even', 'hurt'], async () => {
       await sayLine('Moira', ["Sit. Everyone who comes here needs to sit after the Wall. There's bread, and a bed, and nobody will ask you anything.", 'Back again. Your bed\'s as you left it. I don\'t change them for the ones who come back.', 'The lamp in the window has been lit every night for two hundred years. My family\'s job. That\'s why it\'s the Last Lamp: the last one out of Ash, and the last one we\'ll ever let go out.'][rotIdx('moira', 3)]);
-      healAll(); await say('(Everything you carry is composed again.)'); return openShop('reach'); },
+      healAll(); await say('(Everything you carry is back to full health.)'); return openShop('reach'); },
     () => sayAs('Moira', "There's no room. There's never any room, for that."))),
     npc('cl_guest', 9, 3, 'left', 'Guest', lk('#4a4a5a', '#f3e7c9', SK[5], '#141014', ['scarf']), talks('cl_guest', 'Guest', [
       'I came to find a name and found eleven. Same surname. A whole street of us. I\'ve booked another week.',
@@ -14096,7 +14142,7 @@ farRoad('r_bayou', { name:'The Black Bayou', sub:'Rendering Ditch to Galloway La
       () => `Your ${leadName()} is tapping. Look! It's tapping. That's the best one I've ever seen.` ]))];
   IN(1).npcs = [npc('rose', 5, 5, 'up', 'Auntie Rose', lk('#8a5a7a', '#f3e7c9', SK[5], '#d8d0c0', ['scarf', 'glasses']), judged('Auntie Rose', ['light', 'even', 'hurt'], async () => {
       await sayLine('Auntie Rose', ["Bed's made. Mosquito net's got a hole but the mosquitoes don't know. Lie down, baby.", 'Back again? I\'ve kept your bed. I keep everybody\'s bed. Mostly that means I have a lot of beds.', () => S.flags.doom ? 'I\'ve got children from the Welkin in every bed now. Shh. They\'re sleeping. You can have the chair.' : 'I raised eleven, none of them mine. They all come back at Christmas. The house sinks an inch.'][rotIdx('rose', 3)]);
-      healAll(); await say('(Everything you carry is composed again.)'); },
+      healAll(); await say('(Everything you carry is back to full health.)'); },
     () => sayAs('Auntie Rose', "I got no rooms for what you're carrying. You can sleep on the dock with the rest of their cargo."))),
     npc('gr_lodger', 8, 3, 'left', 'Lodger', lk('#4a5a6a', '#f3e7c9', SK[2], '#3a2414', ['cap']), talks('gr_lodger', 'Lodger', [
       'I work the dock. Loading. I don\'t sleep well. Every crate I lift, I feel a bit of what\'s in it. Joy, Tuesday. Grief, Wednesday. I\'m tired.',
@@ -14580,7 +14626,7 @@ FAR_PLACES.add('wc_summit'); GATE_SHUT.add('wc_summit'); CHORD_FAR.wc_summit = C
       'Remy the gator lives under our house. Not really. Probably not. Maybe.', () => `Can your ${leadName()} swim? Everything round here swims or it doesn't stay round here.` ]))];
   IN(6).npcs = [npc('gs_odalie', 4, 3, 'down', 'Odalie', lk('#4a3a4a', '#e8dcc0', SK[5], '#d8d0c0', ['scarf', 'glasses']), judged('Odalie', ['light', 'even', 'hurt'], async () => {
       await sayLine('Odalie', ['Traiteur. I treat. Sit down, give me your hands. No, both of them.', 'Back again? Good. Some things take two visits.', () => auraSide() === 'hurt' ? 'You\'re carrying more than you came in with. Sit. This one\'s on the house, and so is the next.' : 'A little prayer, a little tea, a little sitting quiet. Most of the cure is the sitting.'][rotIdx('odalie', 3)]);
-      healAll(); return say('(She holds your hands and says something under her breath, and the tea is very bitter. Everything you carry is composed again.)'); },
+      healAll(); return say('(She holds your hands and says something under her breath, and the tea is very bitter. Everything you carry is back to full health.)'); },
     () => sayAs('Odalie', 'I treat what can be treated. Go on, now.')))];
   IN(7).npcs = [npc('gs_tjmama', 4, 4, 'up', "Tee-Jean's mama", lk('#4f8aa8', '#f3e7c9', SK[4], '#3a2414', ['apron']), talks('gs_tjmama', "Tee-Jean's mama", [
       'If you\'re looking for Tee-Jean, he\'s at the water. He\'s always at the water. I\'ve stopped calling him in for supper; I just float it out to him.',
@@ -15602,7 +15648,7 @@ function oddGlowOn(e) {
 // =============================================================================
 //  SERVICES (26 Nov) — anyone who mends your Manifs or sells you things wears a small round badge over their head,
 //  and so does a bed you can rest in or a counter you can buy at.
-//    green badge with a white heart : rest here (everything you carry is composed again)
+//    green badge with a white heart : rest here (everything you carry is back to full health)
 //    amber badge with a white coin  : goods for sale
 //  Both, side by side, for keepers. Badges are steady: no bob, no blink. The real-friend characters never get one.
 //  What a person offers is read from what their talk actually does (openShop / healAll), following named
@@ -16578,7 +16624,7 @@ const FACE_FIX = [
   ['I don\'t believe anyone will take me back', 'sad'], ['I wasn\'t even scared I\'d killed him', 'shame'],
   // ---- Wren
   ['Wait! Don\'t go out there empty-handed', 'surprised'], ['The floor of the Archive split at dawn', 'fear'], ['Tobin tells everyone you\'ve settled a Heart', 'happy'], ['Something is moving beneath the Archive', 'fear'],
-  ['See the badge at the top left', 'happy'], ['Wild Manifs wander wherever', 'happy'], ['Composure is how much a Manif can take', 'happy'], ['Opposite feelings cut deepest', 'happy'],
+  ['See the badge at the top left', 'happy'], ['Wild Manifs wander wherever', 'happy'], ['Health is how much a Manif can take', 'happy'], ['Opposite feelings cut deepest', 'happy'],
   ['Out on the routes you\'ll meet Holders', 'happy'], ['Each city has a Heart at its shrine', 'neutral'], ['Your Codex is your record', 'happy'], ['When a Manif settles, you can keep it', 'happy'],
   // ---- the ten events (h28, h29)
   ['They never did laugh again, you know', 'sad'], ['You found it! Go to the edge of the pond', 'happy'], ['Mum sleeps most of the day now', 'sad'], ['We buried Grandad by the pond', 'sad'],
@@ -16949,6 +16995,37 @@ function spookyCave(M, grp) {
 { const _rt2 = rideTick; rideTick = function (dt) { _rt2(dt);
   for (const m of W.minis || []) { if (RIDE.on) { if (m.visible) { m.visible = false; m.userData.rideHid = true; } }
     else if (m.userData.rideHid) { m.userData.rideHid = false; if (!(TP.on && TP.fp)) m.visible = true; } } }; }
+// ---------------------------------------------------------------- comfort and controls (28 Nov tester notes)
+// Reduce motion: saved; on by default when the browser says the player prefers reduced motion. With it on, the title view
+// is still, battle cameras don't sway or swoop, and there's nothing drifting for the eye to chase.
+const RM = { on:(() => { try { const v = localStorage.getItem('ia_rm'); if (v != null) return v === '1'; } catch (e) {} return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); })() };
+function setRM(on) { RM.on = !!on; try { localStorage.setItem('ia_rm', RM.on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('rm', RM.on); }
+document.body.classList.toggle('rm', RM.on);
+// Sound pauses whenever the game isn't the page you're looking at (another tab, another app), and comes back as you left it.
+document.addEventListener('visibilitychange', () => { try { if (!AC.ctx) return; if (document.hidden) AC.ctx.suspend(); else if (!TITLE_GATE) AC.ctx.resume(); } catch (e) {} });
+// The music button shows a saved mute from the start.
+try { const mb = document.getElementById('muteB'); if (mb && AC.muted) { mb.style.opacity = .45; mb.textContent = '♪̸'; } } catch (e) {}
+// The scroll wheel inside any menu or panel scrolls that menu only; it never zooms the world behind it.
+addEventListener('wheel', e => { const el = e.target; if (el && el.closest && el.closest('#cho, #sheet, #list, #dlg, .panel, .sheet, #codex, #mapwrap, #title, #credits, .overlay, [data-menu]') || UI.list || UI.sheetStatic || UI.cho) e.stopImmediatePropagation(); }, { capture:true, passive:true });
+// Title screen: volume and Reduce motion, right there before you start, saved into the game.
+function titleComfort() {
+  if (document.getElementById('tcomf')) return; const t = document.getElementById('title'); if (!t) return;
+  const d = document.createElement('div'); d.id = 'tcomf';
+  const draw = () => { d.innerHTML = `<button data-a="mute" title="Sound on or off">${AC.muted ? 'Sound: off' : 'Sound: on'}</button><button data-a="down" title="Quieter">−</button><span class="v">${Math.round(VOL * 100)}%</span><button data-a="up" title="Louder">+</button><button data-a="rm" title="Reduce motion">Reduce motion: ${RM.on ? 'on' : 'off'}</button>`; };
+  draw(); t.appendChild(d);
+  d.addEventListener('pointerdown', e => e.stopPropagation(), true);
+  d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const a = b.dataset.a;
+    if (a === 'mute') toggleMute(); else if (a === 'up') setVol(VOL + .1); else if (a === 'down') setVol(VOL - .1); else if (a === 'rm') setRM(!RM.on); draw(); });
+}
+// In-game: Menu → View gets Reduce motion and Volume beside Camera.
+{ const _vm = viewMenu; viewMenu = async function () {
+  for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
+    const c = await choose([{ label:'Camera', sub:now }, { label:'Reduce motion', sub:RM.on ? 'On' : 'Off' }, { label:'Volume', sub:AC.muted ? 'Muted' : Math.round(VOL * 100) + '%' }, 'Back']);
+    if (c < 0 || c === 3) return;
+    if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? 'Left and right turn you' : undefined); }
+    if (c === 1) { setRM(!RM.on); toast('Reduce motion ' + (RM.on ? 'on' : 'off')); }
+    if (c === 2) { const v = await choose(['Muted', '20%', '40%', '60%', '80%', '100%'], { start:AC.muted ? 0 : Math.max(1, Math.round(VOL * 5)) }); if (v === 0) { if (!AC.muted) toggleMute(); } else if (v > 0) { if (AC.muted) toggleMute(); setVol(v / 5); } }
+  } }; }
 // =============================================================================
 //  BATTLE — Chorus vs one Manif, on the emotion wheel
 // =============================================================================
@@ -17009,7 +17086,7 @@ async function reapFoes() {
 const canUnderstand = () => B && !B.final && !B.group;
 const keepChance = () => B && B.understood ? 100 : Math.round(clamp((B.opt.heart ? 10 : 20) + B.res * .8, 0, 100));
 function renderBHUD() {
-  // one compact card per opponent (26 Nov): name, level, its feeling and how intense, Composure; the one you're facing
+  // one compact card per opponent (26 Nov): name, level, its feeling and how intense, Health; the one you're facing
   // also shows Understanding. Small enough on a phone to leave the arena in view.
   const card = (g, f, max, on) => { const ft = typeOf(f), fr = Math.max(0, f.hp / max), tr = SPECIES[f.sp].tier || 0, li = B.final ? 2 : clamp(Math.ceil(fr * (tr + 1)) - 1, 0, tr);
     const name = B.final ? 'The Hush' : (B.opt.heart ? 'Heart · ' : '') + nm(f);
@@ -17254,7 +17331,7 @@ async function doStatus(m, mvv) {
     if (m === B.foe) { const tg = pickA(chorusActive()), v = B.def.get(tg) || 0; if (v > -2) { B.def.set(tg, v - 1); floatText(modelOf(tg).position.clone().add(V3(0, .7, 0)), 'Poise ▼'); await say(`${nm(tg)}'s Poise fell.`); } else await say('Nothing changes.'); return; }
     if (B.foeDef <= -2) await say('Its Poise won\'t go any lower.'); else { B.foeDef--; floatText(FOE_POS.clone().add(V3(0, .9, 0)), 'Poise ▼'); sfx('debuff'); await say(`${cap(bname(B.foe))}'s Poise fell.`); }
   }
-  if (mvv.fx === 'heal' || (mvv.fx === 'healall' && m === B.foe)) { const mx = fmax(m); if (m.hp >= mx) await say('It\'s already composed.'); else { const h = Math.min(mx - m.hp, Math.ceil(mx * (m === B.foe && B.final ? .06 : .35))); m.hp += h; floatText(pos(), '+' + h, 'heal'); sfx('heal'); renderBHUD(); await say(`${cap(bname(m))} gathers itself.`); } }
+  if (mvv.fx === 'heal' || (mvv.fx === 'healall' && m === B.foe)) { const mx = fmax(m); if (m.hp >= mx) await say('It\'s already at full health.'); else { const h = Math.min(mx - m.hp, Math.ceil(mx * (m === B.foe && B.final ? .06 : .35))); m.hp += h; floatText(pos(), '+' + h, 'heal'); sfx('heal'); renderBHUD(); await say(`${cap(bname(m))} gathers itself.`); } }
   if (mvv.fx === 'healall' && m !== B.foe) { for (const c of chorusActive()) { const h = Math.min(maxHp(c) - c.hp, Math.ceil(maxHp(c) * .2)); c.hp += h; if (h) floatText(modelOf(c).position.clone().add(V3(0, .8, 0)), '+' + h, 'heal'); } sfx('heal'); renderBHUD(); await say('The whole Chorus steadies.'); }
 }
 async function doDyad(q) {
@@ -17459,7 +17536,7 @@ async function gainXp(m, foe) {
   while (m.lvl < MAXLV() && m.xp >= need(m.lvl)) {
     m.xp -= need(m.lvl); const o = { hp:maxHp(m), atk:stat(m, 'atk'), def:stat(m, 'def'), spd:stat(m, 'spd') }; m.lvl++; m.hp += maxHp(m) - o.hp;
     renderBHUD(); sfx('level');
-    await say(`${nm(m)} deepened to Lv ${m.lvl}! (Composure +${maxHp(m) - o.hp}, Force +${stat(m, 'atk') - o.atk}, Poise +${stat(m, 'def') - o.def}, Pace +${stat(m, 'spd') - o.spd})`);
+    await say(`${nm(m)} deepened to Lv ${m.lvl}! (Health +${maxHp(m) - o.hp}, Force +${stat(m, 'atk') - o.atk}, Poise +${stat(m, 'def') - o.def}, Pace +${stat(m, 'spd') - o.spd})`);
     for (const k of movesForSp(m.sp, m.lvl)) if (!m.moves.includes(k)) { m.moves.push(k); await say(`${nm(m)} learned to express ${MOVES[k].name}!`); }
   }
   if (m.lvl >= MAXLV()) m.xp = 0;
@@ -17742,6 +17819,12 @@ const MIDI_SONGS = {"trust":{"len":81.702,"inst":["bass","bell","choir","drum","
 //  distinct, motif-based piece for every other place; small SFX (WebAudio)
 // =============================================================================
 const AC = { ctx:null, master:null, music:null, sfx:null, cur:null, muted:false, verb:null, next:null, timer:null };
+// Volume (28 Nov): a saved player volume (0..1, default .6) scales everything; muting is saved too. The first sound fades in
+// gently over two seconds, and the very top end is softened, so the game never opens with a loud, shrill note.
+let VOL = (() => { try { const v = parseFloat(localStorage.getItem('ia_vol')); return isFinite(v) ? Math.max(0, Math.min(1, v)) : .6; } catch (e) { return .6; } })();
+try { AC.muted = localStorage.getItem('ia_mute') === '1'; } catch (e) {}
+const volTarget = () => AC.muted ? 0 : .55 * VOL;
+function setVol(v) { VOL = Math.max(0, Math.min(1, v)); try { localStorage.setItem('ia_vol', String(VOL)); } catch (e) {} if (AC.master) AC.master.gain.setTargetAtTime(volTarget(), AC.ctx.currentTime, .05); }
 const MODES = { ionian:[0,2,4,5,7,9,11], dorian:[0,2,3,5,7,9,10], phrygian:[0,1,3,5,7,8,10], lydian:[0,2,4,6,7,9,11], mixolydian:[0,2,4,5,7,9,10], aeolian:[0,2,3,5,7,8,10], locrian:[0,1,3,5,6,8,10], harmonic:[0,2,3,5,7,8,11] };
 // Cities play Blaine's own work. Recordings loop; MIDI pieces play on the synth instruments.
 const CITY_MUSIC = {
@@ -17851,7 +17934,8 @@ function audioInit() {
   if (AC.ctx) { if (AC.ctx.state === 'suspended') AC.ctx.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   try {
-    AC.ctx = new C(); AC.master = AC.ctx.createGain(); AC.master.gain.value = AC.muted ? 0 : .55; AC.master.connect(AC.ctx.destination);
+    AC.ctx = new C(); AC.master = AC.ctx.createGain(); AC.master.gain.setValueAtTime(0, AC.ctx.currentTime); AC.master.gain.linearRampToValueAtTime(volTarget(), AC.ctx.currentTime + 2);
+    { const sh = AC.ctx.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 3800; sh.gain.value = -6; AC.master.connect(sh); sh.connect(AC.ctx.destination); }
     AC.music = AC.ctx.createGain(); AC.music.gain.value = .8; AC.music.connect(AC.master);
     AC.sfx = AC.ctx.createGain(); AC.sfx.gain.value = .6; AC.sfx.connect(AC.master);
     const len = AC.ctx.sampleRate * 2; AC.noise = AC.ctx.createBuffer(1, len, AC.ctx.sampleRate); const d = AC.noise.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -17862,7 +17946,7 @@ function audioInit() {
     if (AC.pending) { const p = AC.pending; AC.pending = null; playMusic(p); }
   } catch (e) { AC.ctx = null; }
 }
-function toggleMute() { AC.muted = !AC.muted; if (AC.master) AC.master.gain.setTargetAtTime(AC.muted ? 0 : .55, AC.ctx.currentTime, .05); $('#muteB').style.opacity = AC.muted ? .45 : 1; $('#muteB').textContent = AC.muted ? '♪̸' : '♪'; }
+function toggleMute() { AC.muted = !AC.muted; try { localStorage.setItem('ia_mute', AC.muted ? '1' : '0'); } catch (e) {} if (AC.master) AC.master.gain.setTargetAtTime(volTarget(), AC.ctx.currentTime, .05); $('#muteB').style.opacity = AC.muted ? .45 : 1; $('#muteB').textContent = AC.muted ? '♪̸' : '♪'; }
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function shaper(amount) { const n = 1024, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = (1 + amount) * x / (1 + amount * Math.abs(x)); } const s = AC.ctx.createWaveShaper(); s.curve = c; return s; }
 function voice(dest, freq, t, dur, wave, vol, o = {}) {
@@ -18346,12 +18430,12 @@ function updateWorld(dt, t) {
   W.motes.geometry.attributes.position.needsUpdate = true;
   if (scene === 'world') { if (!RIDE.on) { camTarget.set(px, py, pz); updateCamera(dt); } }   // while riding, rideTick alone moves the camera (two targets fought and shook the screen)
   else if (scene === 'tour' && TOUR.on) tourCam(dt);
-  else { const a = t * .1, cx = (M.w - 1) / 2, cz = (M.h - 1) / 2; camera.position.set(cx + Math.sin(a) * 16, 9, cz + Math.cos(a) * 16); camera.lookAt(cx, 0, cz); worldSky.position.copy(camera.position); }
+  else { const a = .6 + (RM.on ? 0 : t * .012), cx = (M.w - 1) / 2, cz = (M.h - 1) / 2;   /* the title view barely drifts (about nine minutes a turn), and stands still with Reduce motion (28 Nov) */ camera.position.set(cx + Math.sin(a) * 16, 9, cz + Math.cos(a) * 16); camera.lookAt(cx, 0, cz); worldSky.position.copy(camera.position); }
 }
 function updateBattle(dt, t) {
   B.camT = Math.min(1, B.camT + dt * .8); fieldTick(dt);
   const e = 1 - Math.pow(1 - B.camT, 3), portrait = innerWidth < innerHeight;
-  bcam.position.lerpVectors(V3(7, 2.6, -1.5), V3(0, portrait ? 6.6 : 3.9, portrait ? 10.6 : 8.6), e); bcam.position.x += Math.sin(t * .3) * .25; B.shake = 0;   // no camera shake in battle
+  bcam.position.lerpVectors(V3(7, 2.6, -1.5), V3(0, portrait ? 6.6 : 3.9, portrait ? 10.6 : 8.6), e); bcam.position.x += RM.on ? 0 : Math.sin(t * .3) * .25; if (RM.on) B.camT = 1; B.shake = 0;   // no camera shake in battle
   bcam.lookAt(0, portrait ? .2 : 1, portrait ? .3 : -.3); battleSky.position.copy(bcam.position);
   animManif(B.foeModel, t, 1.4);
   for (const g of B.models.values()) animManif(g, t);
@@ -18451,7 +18535,7 @@ async function titleFlow() {
   if (TEST_BUILD) { if (await testTitle() !== 'new') return; }
   else { S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
     $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
-    await fadeTo(0, 600); await titleGate();
+    titleComfort(); await fadeTo(0, 600); await titleGate();
     while (true) { const opts = saved ? ['Continue', 'New Journey', 'Credits'] : ['New Journey', 'Credits']; c = await choose(opts, { layout:'center', cancel:false }); if (opts[c] !== 'Credits') { if (!saved) c = c + 1; break; } $('#title').classList.add('hidden'); await showCredits(); $('#title').classList.remove('hidden'); } }
   if (saved && c === 1) { const y = await ask('Start over? Your saved journey will be written over next time you save.', ['Start over', 'Go back'], { cancel:false }); if (y !== 0) { $('#title').classList.add('hidden'); return titleFlow(); } }
   $('#title').classList.add('hidden');
@@ -18642,7 +18726,7 @@ function testStock(st) {
 async function testTitle() {
   S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
-  await fadeTo(0, 600); await titleGate();
+  titleComfort(); await fadeTo(0, 600); await titleGate();
   const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 100' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 100' }, { label:'After the evil ending', sub:'The Grand Chord sung · every Manif Lv 100' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 100' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
   $('#title').classList.add('hidden');
   if (c === 5) { await showCredits(); return testTitle(); }
