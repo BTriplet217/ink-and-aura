@@ -693,9 +693,9 @@ const ECHOES = {
 // What each feeling needs when you Reach Out: stay (be present), release (let it be expressed), ahead (safety, sense, a way forward)
 const NEEDS = { JOY:'stay', CALM:'stay', SADNESS:'stay', SHAME:'stay', CONFIDENCE:'release', ANGER:'release', DISGUST:'release', HOPE:'ahead', FEAR:'ahead', SURPRISE:'ahead' };
 const RESPONSES = [
-  { k:'stay',    label:'Stay with it',  say:'"I\'m here. I\'m not going anywhere."' },
-  { k:'release', label:'Let it out',    say:'"Say it. All of it. I can take it."' },
-  { k:'ahead',   label:'Look ahead',    say:'"We\'ll figure out what comes next, together."' }
+  { k:'stay',    label:'Listen',     say:'"I\'m here. I\'m not going anywhere. Tell me."' },
+  { k:'release', label:'Validate',   say:'"Of course you feel this way. It makes sense. Say all of it."' },
+  { k:'ahead',   label:'Encourage',  say:'"We\'ll figure out what comes next, together. You can do this."' }
 ];
 
 // ---------------------------------------------------------------- items ------
@@ -6206,7 +6206,7 @@ const WREN_TOPICS = [
     'You don\'t hurt them. You wear them out of their feeling until it settles. Each one carries the echo of a real person, and it will tell you a little about them.']],
   ['battle', 'How meetings work', ['Up to three of your Manifs act each turn, using Expressions. Each feeling sits on the wheel. Feelings opposite each other hit twice as hard. Joy and Sadness, Hope and Fear, Calm and Anger, Confidence and Shame, Surprise and Disgust.',
     'Two neighbours on the wheel acting together can fuse into something stronger. Joy and Hope make Optimism, for instance.',
-    'Reach Out helps the other Manif feel heard. It builds Understanding. Fill it to 100% and the feeling settles on its own and will stay with you. When a feeling is nearly worn down, the memory of its person may surface: answer what they needed and it is understood on the spot.']],
+    'Reach Out helps the other Manif feel heard. It builds Understanding. Fill it to 100% and the feeling settles on its own and will stay with you. When a feeling is nearly worn down, the memory of its person may surface: answer what they needed and it is understood on the spot.', 'There are three ways to answer. Listen, for a feeling that just wants you there. Validate, for one that needs to hear it makes sense. Encourage, for one that needs a way forward. Joy, Calm, Sadness and Shame want to be listened to. Confidence, Anger and Disgust want to be validated. Hope, Fear and Surprise want encouragement.']],
   ['chorus', 'Standing together', ['Order matters in your Chorus. They stand left, middle and right, and the one in the middle stands beside both others. Side by side, they change each other.',
     'Opposites steady each other and take less harm. Neighbours on the wheel fall in tune and hit harder. Two of the same feeling echo each other, and Reaching Out lands deeper.',
     'And a few pairs feed each other, like Anger and Shame, or Fear and Sadness. They hit much harder, but they hurt more easily too. To rearrange them, open Carried in the menu and choose Move to…']],
@@ -6422,7 +6422,7 @@ async function partyMenu() {
     if (i < 0) return closeSheet();
     idx = i; const m = S.party[i];
     const opts = ['Listen', 'Summary']; if (S.party.length > 1) opts.push('Move to…'); if (m.noIntensify && nextForm(m.sp)) opts.push('Ask to intensify'); opts.push('Set down');
-    const items = Object.keys(ITEMS).filter(k => S.items[k] > 0 && m.hp < maxHp(m)); if (items.length) opts.push('Tend');
+    const items = Object.keys(ITEMS).filter(k => S.items[k] > 0 && ITEMS[k].heal && m.hp > 0 && m.hp < maxHp(m)); if (items.length) opts.push('Use item…');   /* was "Tend", which used an item straight away (28 Nov) */
     opts.push('Back');
     const c = await choose(opts), lab = opts[c];
     if (lab === 'Listen') await listen(m);
@@ -6434,7 +6434,13 @@ async function partyMenu() {
       const before = auraName(); S.party.splice(i, 1); S.satchel.push(m); idx = Math.max(0, i - 1); rebuildMinis();
       await say(nm(m) + ' rests in your Satchel.'); await announceShift(before);
     }
-    if (lab === 'Tend') { const it = items[0]; S.items[it]--; m.hp = Math.min(maxHp(m), m.hp + Math.ceil(maxHp(m) * ITEMS[it].heal)); await say(`You give ${nm(m)} a ${ITEMS[it].name}.`); }
+    if (lab === 'Use item…') {   // pick an item, see exactly what it will do, then confirm
+      const after = k => Math.min(maxHp(m), m.hp + Math.ceil(maxHp(m) * ITEMS[k].heal));
+      const k = await choose([...items.map(k => ({ label:ITEMS[k].name, sub:`Health ${m.hp} → ${after(k)} / ${maxHp(m)} · you have ${S.items[k]}` })), 'Back']);
+      if (k < 0 || k >= items.length) continue; const it = items[k];
+      const y = await ask(`Give ${nm(m)} a ${ITEMS[it].name}? Its Health goes from ${m.hp} to ${after(it)} of ${maxHp(m)}.`, ['Use it', 'Cancel']);
+      if (y !== 0) continue;
+      S.items[it]--; m.hp = after(it); sfx('heal'); await say(`You give ${nm(m)} a ${ITEMS[it].name}. Health ${m.hp} / ${maxHp(m)}.`); }
   }
 }
 async function satchelMenu() {
@@ -6467,7 +6473,7 @@ function summaryHTML(m) {
   const v = valOf(m), nf = nextForm(m.sp), lvTo = nf ? INTENSIFY_AT[SPECIES[m.sp].tier] : null;
   const pic = manifPortrait(m.sp);
   return `${pic ? `<img src="${pic}" alt="${nm(m)}" style="display:block;width:150px;height:150px;margin:0 auto 6px;border-radius:14px;border:2px solid #3a2c20">` : ''}<h2>${manifIcon(m)} ${nm(m)}</h2><div class="subt">${pillsOf(m.sp)} &nbsp;Lv ${m.lvl} · ${tierWord(m.sp)} (${SPECIES[m.sp].dyad ? 'a dyad' : TYPES[typeOf(m)].ladder[SPECIES[m.sp].tier]}) &nbsp;·&nbsp; Aura <b>${sgn(v)}</b></div>
-    <div style="font-size:12px;font-weight:800;color:var(--muted)">COMPOSURE ${m.hp}/${maxHp(m)}</div><div class="bar" style="margin:4px 0 8px"><i style="width:${m.hp / maxHp(m) * 100}%"></i></div>
+    <div style="font-size:12px;font-weight:800;color:var(--muted)">HEALTH ${m.hp}/${maxHp(m)}</div><div class="bar" style="margin:4px 0 8px"><i style="width:${m.hp / maxHp(m) * 100}%"></i></div>
     <div style="font-size:12px;font-weight:800;color:var(--muted)">INSIGHT ${m.xp}/${need(m.lvl)}</div><div class="bar xp" style="margin:4px 0 10px"><i style="width:${m.xp / need(m.lvl) * 100}%"></i></div>
     <p style="margin:0 0 8px">Force <b>${stat(m, 'atk')}</b> &nbsp; Poise <b>${stat(m, 'def')}</b> &nbsp; Pace <b>${stat(m, 'spd')}</b> &nbsp;·&nbsp; carried ${fmtTime(m.c || 0)}</p>
     <p style="margin:0 0 6px"><b>Expressions:</b> ${m.moves.map(k => MOVES[k].type ? `${MOVES[k].name} ${pill(MOVES[k].type)}` : MOVES[k].name).join(' &nbsp; ')}</p>
@@ -13758,7 +13764,7 @@ function universityPeople() { return [
       () => `Your ${leadName()}: what does the ground do when it\'s upset? Don\'t tell me. Let me guess. (She guesses. She\'s right, and she\'s very pleased.)`][rotIdx('qu_cal', 3)]);
     return viva('arena', 'Dr. Calloway'); }),
   npc('qu_marsh', 26, 13, 'down', 'Felix Marsh', lk('#4a5a3a', '#f3e7c9', SK[3], '#7a3e1e', ['scarf', 'satchel']), async () => {
-    await sayLine('Felix Marsh', ['Felix Marsh, postgraduate. My thesis is on Reach Out: what a hurting feeling actually needs. Stay with it, let it out, look ahead. Three answers for ten feelings. I\'ve been on page one for two years.',
+    await sayLine('Felix Marsh', ['Felix Marsh, postgraduate. My thesis is on Reach Out: what a hurting feeling actually needs. Listen, validate, encourage. Three answers for ten feelings. I\'ve been on page one for two years.',
       () => `May I watch, next time you Reach Out to something? (He looks at your ${leadName()} hopefully.) I've only ever seen it in drawings.`,
       'My supervisor says I\'m too close to the subject. I say that\'s the only place you can stand to see it.'][rotIdx('qu_fm', 3)]);
     return viva('needs', 'Felix Marsh'); }),
@@ -13787,7 +13793,7 @@ async function talkThorne() {
   if (S.flags.thorneTried) { await sayLine('Professor Thorne', ['Back for another humiliation? Excellent. Sit. Same three questions. I don\'t believe in new questions.', 'You again. (He sighs, and straightens his papers.) Very well. The evidence, please.', () => `And it\'s brought the ${leadName()} again. (He addresses the ceiling.) The hallucination has returned. Questions.`][rotIdx('thorne', 3)]); }
   else { S.flags.thorneTried = 1; await sayAs('Professor Thorne', "Aldric Thorne. Chair of Sensible Studies. I've spent forty years proving that so-called Manifs are mass hysteria with good lighting."); }
   if (!S.flags.thorneTried2 && (S.flags.thorneTried2 = 1) && S.party && S.party.length) await sayAs('Professor Thorne', '(He looks at the Manifs beside you, then firmly at the ceiling.) Those are a trick of the light. Prove otherwise. Three questions. Get them all and I\'ll sign a retraction.');
-  const Q = [['If a Manif is made of Joy, what hits it twice as hard?', ['Sadness', 'Anger', 'Fear'], 0], ['A Calm Manif is hurting. When you Reach Out, what does it need?', ['Look ahead', 'Stay with it', 'Let it out'], 1], ['What was the Hush made of?', ['A curse from the war', 'Every feeling nobody would feel', "The Choir's singing"], 1]];
+  const Q = [['If a Manif is made of Joy, what hits it twice as hard?', ['Sadness', 'Anger', 'Fear'], 0], ['A Calm Manif is hurting. When you Reach Out, what does it need?', ['Encourage', 'Listen', 'Validate'], 1], ['What was the Hush made of?', ['A curse from the war', 'Every feeling nobody would feel', "The Choir's singing"], 1]];
   for (const [q, o, a] of Q) { const c = await ask('Professor Thorne: ' + q, o); if (c !== a) return sayAs('Professor Thorne', c < 0 ? 'Running away from the evidence. Classic.' : "Wrong! Ha! Hysteria! Come back when you've studied."); }
   S.flags.thorne = 1; S.items.retraction = 1; S.items.quill = (S.items.quill || 0) + 2;
   await sayAs('Professor Thorne', '...All three. (He takes off his glasses and cleans them for a long time.) My mother had a little Contentment that followed her about the kitchen. I told her it was the steam. I was nine.');
@@ -17289,7 +17295,7 @@ function calcDmg(user, target, pow, type, atkStat) {
   return { dmg: Math.max(1, Math.floor(pow * (atk / def) * (.29 + .0096 * user.lvl) * e * stab * rnd(.85, 1))), e };
 }
 async function damageFoe(dmg, big, wound) {
-  if (B.opt.feelOnly) { if (!B.feltSaid) { B.feltSaid = 1; await say('It doesn\'t want to be hit. It has been hit. It wants someone to stay with it. (Reach Out.)'); } dmg = 0; }
+  if (B.opt.feelOnly) { if (!B.feltSaid) { B.feltSaid = 1; await say('It doesn\'t want to be hit. It has been hit. It wants someone to listen. (Reach Out.)'); } dmg = 0; }
   const before = ladderIdx();
   B.foe.hp = Math.max(0, B.foe.hp - dmg); hitFlash(B.foe); sfx(big || wound ? 'bighit' : 'hit');
   floatText(FOE_POS.clone().add(V3(0, .9, 0)), dmg, wound ? 'wound' : big ? 'big' : '');
@@ -17374,7 +17380,11 @@ async function doReach(m) {
   const line = echoesOf(foe)[[1, 2, 4][B.echo - 1]]; B.echo++;
   if (line) await say(`${nm(foe)}: "${line}"`);
   else await say(`${cap(bname(foe))} has told you everything it came to tell. It just watches you now, waiting to see what you'll do with it.`);
-  const c = await choose(RESPONSES.map(r => ({ label:r.label, sub: r.k === 'stay' ? 'be present' : r.k === 'release' ? 'let it be expressed' : 'a way forward' })), { cancel:false });
+  if (!S.flags.reachTaught) { S.flags.reachTaught = 1;   // the first time: what the three answers are, in plain words (28 Nov)
+    await say('(Every feeling needs something different when you Reach Out.)');
+    await say('(Listen: some just want you there, paying attention. Validate: some want to hear that what they feel makes sense. Encourage: some want help seeing a way forward.)');
+    await say('(Pick the one you think it needs. Get it right and it goes still and listens, and Understanding rises much faster.)'); }
+  const c = await choose(RESPONSES.map(r => ({ label:r.label, sub: r.k === 'stay' ? 'just be there with it' : r.k === 'release' ? 'say the feeling makes sense' : 'help it see a way forward' })), { cancel:false });
   const r = RESPONSES[c], right = NEEDS[ft] === r.k;
   await say(`You: ${r.say}`);
   const adj = isAdj(t, ft);
