@@ -5511,7 +5511,7 @@ function updateCamera(dt, snap) {
   const portrait = innerWidth < innerHeight, z = camZoomV != null ? camZoomV : CAM_ZOOMS[camZoom], dist = (CAM_TILT ? CAM_TILT[0] : portrait ? 8.6 : 8.4) * z, ht = (CAM_TILT ? CAM_TILT[1] : portrait ? 12.2 : 8.6) * z;   // a steeper, more overhead view (between our old angle and the classic Pokémon one) so buildings hide less
   // the camera follows a smoothed point, not the hero's exact feet: little height steps between tiles
   // and the start/stop of each stride (sharpest when running) no longer jolt the view
-  const tp = TP.on && !CAM_TILT && scene === 'world'; if (!(tp && TP.fp) && W.player && W.player.userData.fpHid) { W.player.visible = true; W.player.userData.fpHid = false; } if (tp !== TP.live) { TP.live = tp; document.body.classList.toggle('tplive', tp); tpLabel(); resize(); }
+  const tp = TP.on && !CAM_TILT && scene === 'world'; if (!(tp && TP.fp) && W.player && W.player.userData.fpHid) { W.player.visible = true; W.player.userData.fpHid = false; } if (!(tp && TP.fp)) for (const m of W.minis || []) if (m.userData.fpHid) { m.visible = true; m.userData.fpHid = false; }   /* leaving first person for the overhead view brings your Manifs back (29 Nov) */ if (tp !== TP.live) { TP.live = tp; document.body.classList.toggle('tplive', tp); tpLabel(); resize(); }
   if (snap || !camFocus.init) { camFocus.copy(camTarget); camFocus.init = true; }
   else { const kxz = 1 - Math.exp(-dt * 10), ky = 1 - Math.exp(-dt * 3.5); camFocus.x += (camTarget.x - camFocus.x) * kxz; camFocus.z += (camTarget.z - camFocus.z) * kxz; camFocus.y += (camTarget.y - camFocus.y) * ky; }
   if (tp) {
