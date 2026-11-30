@@ -6231,7 +6231,7 @@ async function interact() {
     if (c && !facable) { const cc = S.comp && S.comp[compKey(S.map, e)], nm = cc && SPECIES[cc.sp] ? SPECIES[cc.sp].name : 'Manif';
       const r = await ask(`(Someone stands here with their ${nm} beside them.)`, ['Talk to them', `Talk to the ${nm}`]); if (r < 0 || r == null) return; if (r === 1) e = c; } }
   if (e) { if (!e.item && !e.invisible && (e.look || e.manif || e.faces)) npcFace[e.id] = OPPD[S.dir];   // people and Manifs turn to face you; wells, signs, boxes and other things stay as they are VOICED = null; TALKING = e.item || e.invisible || e.note ? null : e;
-    try { const evp = /^evs?_/.test(e.id);   // people caught up in a city's trouble get straight to it: no greeting, no reaction to your aura first
+    try { const evp = /^evs?_/.test(e.id) || e.story;   // (story people, like Mercer, too)   // people caught up in a city's trouble get straight to it: no greeting, no reaction to your aura first
       if (!evp) { if (await moodPreTalk(e) === 'refuse') return; if (await auraPreTalk(e) === 'refuse') return; await voicePreTalk(e); } await e.talk(); if (!e.manifComp) await compMention(e); } finally { TALKING = null; } return; }
   const tl = tileAt(fx, fy);
   if (tl === 's') {
@@ -7203,21 +7203,40 @@ async function talkHesk() {
   return say(pickA(['Hesk: Hush. Hush, the war is done.', 'Hesk: Keep your sleeve grey and your face still.', 'Hesk: The Conductor speaks well of you. He doesn\'t speak well of anyone.']));
 }
 async function talkMercer() {
+  // 30 Nov: if you look like trouble he sees the turn and fights. If you don't, he has no idea you've joined the Choir,
+  // and greets you as a friend, which makes what you do next a shock. The grey cloth goes on before the knife, or as the phial takes him.
   const c = choir();
   if (c.mercer === 'numbed') return say('Constable Mercer sits at the desk with his pen raised over a blank page. A drop of ink has dried on the nib. It has been dry for a long time.');
   if (c.rank < 2) return say(pickA(['Constable Mercer: Evening. Keep to the lit streets. The Choir\'s been taking people again, and I can\'t prove it yet.', 'Mercer: Two more gone from Quailmoor last week. I\'m writing it all down. Somebody at the Archive has to listen.']));
-  await say('Constable Mercer: (He looks up from his desk, and something in your face makes his hand go to his belt.) So they sent someone. I wondered who it would be.');
-  await say('Mercer: I\'ve got eleven letters in my coat. Names, dates, everyone who went into the Quailmoor clinic and never came out. You\'ll have to get past me to take them.');
-  const y = await ask('Mercer squares up, and lets out his Manifs.', ['Fight him', 'Walk away']); if (y !== 0) return;
-  const ok = await trainerFight('Constable Mercer', [[spAt('HOPE', 2, 0), TOWNS.HOPE.lv[1] + 4], [spAt('CONFIDENCE', 2, 1), TOWNS.HOPE.lv[1] + 5]]); if (!ok) return;
-  await say('Mercer is on his knees, coat torn open, letters spilling across the floor.');
-  const k = await ask('What do you do with him?', ['Make him drink the phial', 'Draw your knife', 'Let him go']);
-  if (k === 2) return say('You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. (Mercer is still a problem.)');
+  const dark = auraSide() === 'shadow';
+  if (dark) {
+    await say('Constable Mercer: (He looks up from his desk, and his face falls.) You. I had you down as one of the good ones. When did that happen?');
+    await say('Mercer: (His hand goes to his belt.) So they sent you. I\'ve got eleven letters in my coat. Names, dates, everyone who went into the Quailmoor clinic and never came out. You\'ll have to get past me to take them.');
+    const y = await ask('Mercer squares up, and lets out his Manifs.', ['Fight him', 'Walk away']); if (y !== 0) return;
+    const ok = await trainerFight('Constable Mercer', [[spAt('HOPE', 2, 0), TOWNS.HOPE.lv[1] + 4], [spAt('CONFIDENCE', 2, 1), TOWNS.HOPE.lv[1] + 5]]); if (!ok) return;
+    await say('Mercer is on his knees, coat torn open, letters spilling across the floor.');
+  } else {
+    await say('Constable Mercer: (He looks up from his desk and smiles, and pulls out the other chair.) Oh, good. A friendly face. Sit down, sit down. Tea\'s cold, but it\'s tea.');
+    await say('Mercer: I\'ve got eleven letters here. Names, dates, everyone who went into the Quailmoor clinic and never came out. Somebody at the Archive has to read them. You look like someone who listens.');
+    await say('(He turns away to sort the letters into order for you.)');
+  }
+  const k = await ask('What do you do?', dark ? ['Make him drink the phial', 'Draw your knife', 'Let him go'] : ['Force the phial on him', 'Draw your knife', 'Leave him be']);
+  if (k === 2 || k < 0) return say(dark ? 'You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. (Mercer is still a problem.)' : 'Mercer: (Over his shoulder.) Leaving already? Come back when you\'ve got time. (Mercer is still a problem.)');
   c.mercer = k === 0 ? 'numbed' : 'killed'; S.sins = (S.sins || 0) + 3; burnLetters();
-  S.flags.greySleeve = 1;
-  if (k === 0) { await say('He fights the phial, and then he stops fighting. While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.'); buildWorld(S.map);
-    await say('Mercer: (He stares at the grey cloth.) The Choir. You\'re one of—'); await say('His eyes go wide, then soft, then empty, like a lamp being turned down.'); await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.'); }
-  else { await say('He gets a hand up. It doesn\'t matter. You close the office door behind you on your way out, and you don\'t look back.'); await say('By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.'); await say('(Outside, you tie the grey cloth round your sleeve.)'); }
+  if (k === 1) {   // the knife: the grey goes on first, so he sees it
+    S.flags.greySleeve = 1;
+    await say(dark ? 'You take out the strip of grey cloth and tie it round your sleeve, slowly, while he watches.' : 'Behind his back, you take out the strip of grey cloth and tie it round your sleeve. He turns round with the letters, and sees it.'); buildWorld(S.map);
+    await say(dark ? 'Mercer: (Very quietly.) Of course. Of course it\'s grey.' : 'Mercer: (The letters slip out of his hands.) No. Not you. You\'re one of—');
+    await say('He gets a hand up. It doesn\'t matter. You close the office door behind you on your way out, and you don\'t look back.');
+    await say('By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.');
+  } else {   // the phial: the grey goes on as it takes him
+    await say(dark ? 'He fights the phial, and then he stops fighting.' : 'He\'s still mid-sentence when you move. He doesn\'t understand what\'s happening until the phial is at his lips, and by then it\'s too late to fight it.');
+    S.flags.greySleeve = 1;
+    await say('While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.'); buildWorld(S.map);
+    await say(dark ? 'Mercer: (He stares at the grey cloth.) The Choir. Of course.' : 'Mercer: (He stares at the grey cloth.) The Choir. You\'re one of—');
+    await say('His eyes go wide, then soft, then empty, like a lamp being turned down.');
+    await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.');
+  }
   buildWorld(S.map);
 }
 function burnLetters() { S.flags.mercerLetters = 0; }
@@ -7435,7 +7454,7 @@ const MERCER_WHERE = () => { const P = MAPS[TOWNS.HOPE.id], [x, y] = MERCER_DOOR
   const P = MAPS[TOWNS.HOPE.id], old = MAPS[MERCER_ROOM], [dx, dy] = MERCER_DOOR;
   const h = P.houses.find(h => h.x + Math.floor(h.w / 2) === dx && h.y + 3 === dy); if (h) { h.role = 'archive'; h.name = 'Constable\'s Office'; }
   const people = () => { const c = choir(); if (c.mercer === 'killed') return [{ id:'mercer_stain', note:true, x:5, y:3, talk:() => say('The desk has been scrubbed so hard the varnish is gone. The floor around it is a different colour from the rest. His chair is pushed in.') }];
-    return [{ id:'mercer', moral:'kind', temper:'fixer', x:5, y:3, dir:'down', look:MERCER_LOOK, name:'Constable Mercer', numb:c.mercer === 'numbed', talk:talkMercer }]; };
+    return [{ id:'mercer', moral:'kind', temper:'fixer', x:5, y:3, dir:'down', look:MERCER_LOOK, name:'Constable Mercer', numb:c.mercer === 'numbed', story:true, talk:talkMercer }]; };
   const d = { ...old.room, name:'Constable\'s Office', floor:['#6a5a48', '#5e4e3e'], wall:'#b8b0a0', npcs:null, npcsFn:people,
     furn:[['desk', 4, 3], ['desk', 6, 3], ['shelf', 1, 1], ['shelf', 2, 1], ['shelf', 8, 1], ['candle', 5, 1], ['pallet', 1, 5], ['table', 8, 5]] };
   MAPS[MERCER_ROOM] = roomMap(TOWNS.HOPE.id, 'HOPE', d); MAPS[MERCER_ROOM].room.npcsFn = people;
