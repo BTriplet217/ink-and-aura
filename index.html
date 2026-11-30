@@ -1360,7 +1360,7 @@ const ECHO_MORE = {
       r:[`The owners of the pit at {place} had a surveyor's report. "Unsafe. Close it."`, `They hid it in a drawer and sent down the morning shift. {Them} was on the morning shift. {n} men were.`, `I found the report after. In the office. Signed and dated a month before. I took it to every newspaper in the Welkin and not one would print it.`],
       hurt:`You think that's hard? I dug out forty men with my hands.`, low:`They knew. They KNEW.`, plea:`Keep me. I won't let them forget a single name.` },
     { id:'a_choir', t:2, meet:`They drained my {who} and sold it back to me in a bottle. In a BOTTLE.`,
-      r:[`{Them} went into the Choir's clinic in {home} for "rest." Came out quiet. Smiling. Empty.`, `A month later a man at the market in {place} sold me a phial. "Grief," the label said. "Fine quality."`, `I opened it and it was {their} grief. I knew it. I knew it the way you know a voice. They'd taken it out of {them} and put a price on it.`],
+      r:[`{Them} went into the Choir's clinic in {home} for "rest." Came out quiet. Smiling. Empty.`, `A month later a man at the market in {place} sold me a vial. "Grief," the label said. "Fine quality."`, `I opened it and it was {their} grief. I knew it. I knew it the way you know a voice. They'd taken it out of {them} and put a price on it.`],
       hurt:`You'll have to do better. They already took everything.`, low:`In a BOTTLE. With a LABEL.`, plea:`Keep me. I'm what they couldn't drain out of me.` },
   ],
   SHAME: [
@@ -6814,7 +6814,7 @@ async function sellToSable() {
   await say(`${nm(m)}: "${echoesOf(m)[3]}"`);
   const y = await ask(`Sell ${nm(m)} for ${price} Marks?`, ['Sell it', 'Keep it']); if (y !== 0) return;
   await removeManif(m, 'sold', price); pay(price);
-  await say(`Sable pockets the phial. "Somebody\'s going to have a wonderful evening with this." You earned ${price} Marks.`);
+  await say(`Sable pockets the vial. "Somebody\'s going to have a wonderful evening with this." You earned ${price} Marks.`);
 }
 
 // ---------------------------------------------------------------- the Bag ----
@@ -7038,7 +7038,7 @@ function spotNear(map, x, y, taken) {
 // Lore arrives out of order. Numbered gaps stay visible in the Journal, so you always know something is missing.
 const FRAGS = {
   1:{ t:'Charter of the Archive', x:`"Founded in the ninth year after the burning of Ash, so that no feeling of the war be lost, and none be carried alone." Someone has scratched out "carried alone" and written "felt at all".` },
-  2:{ t:'Field ration card', x:`Issued to the Third Ink Regiment. "One phial Rage before the charge. One phial Calm after, for the wounded. Do not issue Calm before the charge. They will not run." A brown thumbprint smears the corner.` },
+  2:{ t:'Field ration card', x:`Issued to the Third Ink Regiment. "One vial Rage before the charge. One vial Calm after, for the wounded. Do not issue Calm before the charge. They will not run." A brown thumbprint smears the corner.` },
   3:{ t:'A page torn from a ledger', x:`"Bottles received from the Stillwell, month of Thaw: Grief, 1,140. Shame, 380. Fear, 2,006. Sold on at twice the price to the cities that made it." The handwriting is neat and small, and you have seen it before. You can't think where.` },
   4:{ t:'Orrin Vale, to the Council', x:`"The survivors cannot sleep. They see the pits when they close their eyes. Let me build a well beneath the Archive, and draw the war out of them like poison from a wound. They will not miss it."` },
   5:{ t:'A child\'s drawing', x:`A crayon picture of a house, a tree, and a tall grey man with no face standing in the doorway. Underneath, in careful letters: "THE QUIET MAN COMES WHEN MUM STOPS CRYING".` },
@@ -7172,8 +7172,8 @@ async function sableChoir() {
   const y = await ask('Sable: Two. Good. You didn\'t even flinch. Join the Hollow Choir? (This path leads to a very different ending. You can still turn back until the very last moment.)', ['Join the Choir', 'Not yet']);
   if (y !== 0) return say('Sable: Suit yourself. The door stays open. It always does.');
   c.rank = 1; sfx('debuff'); banner('The Hollow Choir', 'Initiate');
-  await say('Sable presses a cold grey phial into your palm, and a strip of grey cloth for your sleeve. "Wear it where they can see it, once you\'ve done something worth wearing it for."');
-  await say('Sable: Cantor Hesk works the Long Siding, on the road to Trothaven. He\'ll have work for you. Don\'t ask what\'s in the phial. Don\'t ever drink it.');
+  await say('Sable presses a cold grey vial into your palm, and a strip of grey cloth for your sleeve. "Wear it where they can see it, once you\'ve done something worth wearing it for."');
+  await say('Sable: Cantor Hesk works the Long Siding, on the road to Trothaven. He\'ll have work for you. Don\'t ask what\'s in the vial. Don\'t ever drink it.');
 }
 async function talkHesk() {
   const c = choir();
@@ -7181,7 +7181,7 @@ async function talkHesk() {
   if (c.rank === 1) {
     await say('Cantor Hesk: Sable\'s initiate. Good. The Choir has a problem, and problems have names.');
     await say('Hesk: Constable Aldous Mercer of Trothaven. He\'s been writing to the Archive about the people who went into the Quailmoor clinic and never came out.');
-    await say('Hesk: Make him stop writing. However you like. The phial is quieter. A knife is quicker. I won\'t ask which.');
+    await say('Hesk: Make him stop writing. However you like. The vial is quieter. A knife is quicker. I won\'t ask which.');
     await say(`Hesk: He keeps an office in Trothaven. The Constable's Office, ${MERCER_WHERE()}. You'll find him at his desk. He's always at his desk.`);
     c.rank = 2; return;
   }
@@ -7204,7 +7204,7 @@ async function talkHesk() {
 }
 async function talkMercer() {
   // 30 Nov: if you look like trouble he sees the turn and fights. If you don't, he has no idea you've joined the Choir,
-  // and greets you as a friend, which makes what you do next a shock. The grey cloth goes on before the knife, or as the phial takes him.
+  // and greets you as a friend, which makes what you do next a shock. The grey cloth goes on before the knife, or as the vial takes him.
   const c = choir();
   if (c.mercer === 'numbed') return say('Constable Mercer sits at the desk with his pen raised over a blank page. A drop of ink has dried on the nib. It has been dry for a long time.');
   if (c.rank < 2) return say(pickA(['Constable Mercer: Evening. Keep to the lit streets. The Choir\'s been taking people again, and I can\'t prove it yet.', 'Mercer: Two more gone from Quailmoor last week. I\'m writing it all down. Somebody at the Archive has to listen.']));
@@ -7216,12 +7216,13 @@ async function talkMercer() {
     const ok = await trainerFight('Constable Mercer', [[spAt('HOPE', 2, 0), TOWNS.HOPE.lv[1] + 4], [spAt('CONFIDENCE', 2, 1), TOWNS.HOPE.lv[1] + 5]]); if (!ok) return;
     await say('Mercer is on his knees, coat torn open, letters spilling across the floor.');
   } else {
-    await say('Constable Mercer: (He looks up from his desk and smiles, and pulls out the other chair.) Oh, good. A friendly face. Sit down, sit down. Tea\'s cold, but it\'s tea.');
+    await say('Constable Mercer: (He looks up from his desk and smiles, and pulls out the other chair.) Oh, good. A friendly face. Sit down, sit down. Kettle\'s just boiled.');
+    await say('(He pours two cups of tea from the kettle on his desk, and sets one in front of each chair.)');
     await say('Mercer: I\'ve got eleven letters here. Names, dates, everyone who went into the Quailmoor clinic and never came out. Somebody at the Archive has to read them. You look like someone who listens.');
-    await say('(He turns his back to sort the letters into order for you.)');
+    await say('(He turns his back to sort the letters into order for you. His tea steams on the desk.)');
     npcFace.mercer = S.dir; await wait(450);   // he really does turn away
   }
-  const k = await ask('What do you do?', dark ? ['Make him drink the phial', 'Draw your knife', 'Let him go'] : ['Force the phial on him', 'Draw your knife', 'Leave him be']);
+  const k = await ask('What do you do?', dark ? ['Make him drink the vial', 'Draw your knife', 'Let him go'] : ['Tip the vial into his tea', 'Draw your knife', 'Leave him be']);
   const faceYou = async () => { npcFace.mercer = OPPD[S.dir]; await wait(400); };
   if (k === 2 || k < 0) { if (!dark) await faceYou(); return say(dark ? 'You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. (Mercer is still a problem.)' : 'Mercer: (Over his shoulder.) Leaving already? Come back when you\'ve got time. (Mercer is still a problem.)'); }
   S.sins = (S.sins || 0) + 3; burnLetters();
@@ -7239,17 +7240,28 @@ async function talkMercer() {
     await say('By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.');
     return;
   }
-  // the phial: the grey goes on as it takes him
-  if (!dark) await faceYou();
-  await say(dark ? 'He fights the phial, and then he stops fighting.' : 'He turns back round, still mid-sentence, and you move. He doesn\'t understand what\'s happening until the phial is at his lips, and by then it\'s too late to fight it.');
+  // the vial: the grey goes on as it takes him. On the friendly path it goes in his tea while his back is turned.
+  if (dark) await say('He fights the vial, and then he stops fighting.');
+  else {
+    await say('While his back is turned, you empty the vial into his cup. The tea doesn\'t even change colour.');
+    await faceYou();
+    await say('Mercer: (He sits back down with the letters, picks up his cup, and drinks.) Right. Where was I. The Quailmoor clinic. The first name on the list is—');
+    await say('(He stops. He looks down at the cup in his hand, and then up at you.)');
+  }
   S.flags.greySleeve = 1;
   await say('While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.'); heroRefresh();
-  await say(dark ? 'Mercer: (He stares at the grey cloth.) The Choir. Of course.' : 'Mercer: (He stares at the grey cloth.) The Choir. You\'re one of—');
+  await say(dark ? 'Mercer: (He stares at the grey cloth.) The Choir. Of course.' : 'Mercer: (He stares at the grey cloth.) The tea. You. You\'re one of—');
   await say('His eyes go wide, then soft, then empty, like a lamp being turned down.');
-  c.mercer = 'numbed'; ENTC.t = 0; buildWorld(S.map);
+  c.mercer = 'numbed'; ENTC.t = 0; buildWorld(S.map); try { playMusic(themeFor(S.map)); } catch (e) {}   // the point of no return: the music turns with you
   await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.');
 }
 // Rebuild just your figure (e.g. the grey cloth going on), without rebuilding the room or anyone in it
+// a dented kettle and two cups, on top of a desk
+function teaSet() { const g = new THREE.Group(), top = .74, z = .17;
+  sCyl(g, .065, .08, .12, '#7a7f86', 0, top + .06, z); sCyl(g, .03, .055, .03, '#7a7f86', 0, top + .135, z); sCyl(g, .012, .012, .03, '#3a3530', 0, top + .165, z);
+  sCyl(g, .011, .018, .09, '#7a7f86', .08, top + .08, z, [0, 0, -.9]); sBox(g, .018, .06, .018, '#3a3530', -.08, top + .09, z);
+  for (const x of [-.2, .22]) { sCyl(g, .038, .03, .05, '#efe6d4', x, top + .026, z + .02); sCyl(g, .032, .032, .005, '#7a4e2a', x, top + .049, z + .02, null, { ink:0 }); sCyl(g, .056, .056, .006, '#efe6d4', x, top + .003, z + .02); }
+  return g; }
 function heroRefresh() { if (!W.player) return; const o = W.player, n = buildHero(S.hero); n.position.copy(o.position); n.rotation.copy(o.rotation); n.visible = o.visible; n.userData.fpHid = o.userData.fpHid; world.remove(o); world.add(n); W.player = n; }
 function burnLetters() { S.flags.mercerLetters = 0; }
 async function useOil() {
@@ -7297,10 +7309,10 @@ async function wrenConfront() {
   const y = await ask('Wren holds the Codex to her chest.', ['Take it', 'Back down']); if (y !== 0) return say('Wren: (She doesn\'t move until you\'re gone.) Go. Please. Come back as yourself.');
   const ok = await trainerFight('Wren', [[spAt('CALM', 2, 0), 42], [spAt('HOPE', 2, 1), 43], [spAt('JOY', 2, 2), 44]]); if (!ok) return;
   await say('Wren goes down on the Archive steps. Her spectacles skid away across the stone. She keeps hold of the Codex with both hands.');
-  const k = await ask('She will not let go.', ['Pour the phial', 'Force her hands open', 'Leave her']);
+  const k = await ask('She will not let go.', ['Pour the vial', 'Force her hands open', 'Leave her']);
   if (k === 2) return say('You can\'t do it. Wren watches you go, holding the Codex, crying without making a sound.');
   c.codex = 1; S.flags.wrenFallen = k === 0 ? 'numbed' : 'broken'; S.sins = (S.sins || 0) + 5; MOOD.shake = .8;
-  if (k === 0) await say('She doesn\'t fight the phial. She drinks it looking straight at you. When it takes her, she smiles, very politely, the way the Numbed do, and lets go.');
+  if (k === 0) await say('She doesn\'t fight the vial. She drinks it looking straight at you. When it takes her, she smiles, very politely, the way the Numbed do, and lets go.');
   else { await say('You force her hands open, one finger at a time. She doesn\'t cry out. She just says your name, once, as if reminding you of it.'); await say('Her tears fall on the Codex as you pull it away. They soak in, and the page drinks them.'); }
   await say('You take the Codex of Orrin Vale. It is heavier than any book should be, and it is warm.');
   buildWorld(S.map);
@@ -7466,7 +7478,8 @@ const MERCER_WHERE = () => { const P = MAPS[TOWNS.HOPE.id], [x, y] = MERCER_DOOR
   const P = MAPS[TOWNS.HOPE.id], old = MAPS[MERCER_ROOM], [dx, dy] = MERCER_DOOR;
   const h = P.houses.find(h => h.x + Math.floor(h.w / 2) === dx && h.y + 3 === dy); if (h) { h.role = 'archive'; h.name = 'Constable\'s Office'; }
   const people = () => { const c = choir(); if (c.mercer === 'killed') return [{ id:'mercer_stain', note:true, x:5, y:3, talk:() => say('The desk has been scrubbed so hard the varnish is gone. The floor around it is a different colour from the rest. His chair is pushed in.') }];
-    return [{ id:'mercer', moral:'kind', temper:'fixer', x:5, y:3, dir:'down', look:MERCER_LOOK, name:'Constable Mercer', numb:c.mercer === 'numbed', story:true, talk:talkMercer }]; };
+    const tea = { id:'mercer_tea', x:6, y:3, stay:true, noComp:true, model:teaSet, talk:() => say(c.mercer === 'numbed' ? '(Two cups of tea, long gone cold. One of them is still full.)' : '(A dented kettle and two chipped cups on the corner of the desk.)') };
+    return [tea, { id:'mercer', moral:'kind', temper:'fixer', x:5, y:3, dir:'down', look:MERCER_LOOK, name:'Constable Mercer', numb:c.mercer === 'numbed', story:true, talk:talkMercer }]; };
   const d = { ...old.room, name:'Constable\'s Office', floor:['#6a5a48', '#5e4e3e'], wall:'#b8b0a0', npcs:null, npcsFn:people,
     furn:[['desk', 4, 3], ['desk', 6, 3], ['shelf', 1, 1], ['shelf', 2, 1], ['shelf', 8, 1], ['candle', 5, 1], ['pallet', 1, 5], ['table', 8, 5]] };
   MAPS[MERCER_ROOM] = roomMap(TOWNS.HOPE.id, 'HOPE', d); MAPS[MERCER_ROOM].room.npcsFn = people;
@@ -8251,7 +8264,7 @@ async function evConfRound() { const s = evS('CONFIDENCE'); if (s.st >= 9) retur
     if (!await evFight('Evander', [[spAt('CONFIDENCE', 2, 0), evLv('CONFIDENCE', -1)], [spAt('CONFIDENCE', 2, 1), evLv('CONFIDENCE')]])) return;
     s.sc = 4;
     if (s.warned) {
-      await say('(As the crowd roars, Marro steps out with a phial uncorked. Evander turns to face him. So do you.)');
+      await say('(As the crowd roars, Marro steps out with a vial uncorked. Evander turns to face him. So do you.)');
       await Promise.all([evHeroTo(6, 8, 'right'), evWalk('CONFIDENCE', [['idris', 6, 6, 'right'], ['marro', 10, 7, 'left']], 1600)]);   // you and Evander side by side across the ring from Marro
       if (!await evFight('Marro', [[spAt('CONFIDENCE', 1, 2), evLv('CONFIDENCE', -1)], [spAt('SHAME', 1, 0), evLv('CONFIDENCE')]])) { s.sc = 3; return; }
       // the guard comes through the gap, takes him by both arms, and walks him out
@@ -9135,14 +9148,14 @@ async function talkWrenCold() {
 Object.assign(ITEMS, {
   bloodink: { name:'Stolen Ink',      custom:'bloodink', desc:'Force +3 for one Manif. It drinks a little of its own Health', price:420, forbidden:true },
   needle:   { name:'Choir Needle',   custom:'needle',   desc:'Drains a quarter of the foe\'s Health into one of yours', price:520, forbidden:true },
-  phial:    { name:'Hollow Phial',   custom:'phial',    desc:'Numbs a wild foe: intensity drops, Understanding +45', price:600, forbidden:true },
+  phial:    { name:'Hollow Vial',   custom:'phial',    desc:'Numbs a wild foe: intensity drops, Understanding +45', price:600, forbidden:true },
   ash:      { name:'Shard of Ash',   custom:'ash',      desc:'Brings back every overwhelmed Manif at full Health', price:900, forbidden:true },
   marrow:   { name:'Marrow Wine',    custom:'marrow',   desc:'The whole Chorus: Force and Poise up', price:480, forbidden:true }
 });
 Object.assign(ITEM_INFO, {
   bloodink:'Ink pressed out of a feeling someone didn\'t want to give up. One Manif\'s Force rises sharply, and it loses a tenth of its Health. Battle only.',
   needle:'A copper Choir needle. It draws a quarter of the foe\'s Health out and pours it into one of your Manifs. Battle only. Not used on the Hush.',
-  phial:'The same grey phial the clinics use. A wild foe goes slack: its intensity drops a step and Understanding jumps by 45. Battle only. Wild Manifs only.',
+  phial:'The same grey vial the clinics use. A wild foe goes slack: its intensity drops a step and Understanding jumps by 45. Battle only. Wild Manifs only.',
   ash:'A sliver of the burned capital. Every overwhelmed Manif in your Chorus comes back at full Health. Battle only.',
   marrow:'Wine with bone marrow stirred in. Your whole Chorus gains Force and Poise. Battle only.'
 });
@@ -9152,7 +9165,7 @@ async function useForbidden(m, k, it) {
   S.sins = (S.sins || 0) + 1;
   if (it.custom === 'bloodink') { B.atk.set(m, Math.min(3, (B.atk.get(m) || 0) + 3)); m.hp = Math.max(1, m.hp - Math.round(maxHp(m) * .1)); floatText(pos(m), 'Force ▲▲▲', 'heal'); inkSpray(pos(m), typeOf(m), 16, .8); sfx('buff'); renderBHUD(); return say(`${nm(m)} drinks the Stolen Ink. Its colour goes dark and dull, and for a moment it doesn't look like itself at all.`); }
   if (it.custom === 'needle') { if (B.final) { S.items[k]++; return say('The needle bends against the Hush like it hit stone.'); } const d = Math.round(B.foeMax * .25); B.foe.hp = Math.max(1, B.foe.hp - d); const h = Math.min(maxHp(m) - m.hp, d); m.hp += h; inkSpray(FOE_POS.clone().add(V3(0, .9, .3)), typeOf(B.foe), 20, 1); floatText(FOE_POS.clone().add(V3(0, .9, 0)), d, 'big'); floatText(pos(m), '+' + h, 'heal'); sfx('bighit'); renderBHUD(); return say(`You touch the Choir Needle to ${bname(B.foe)}. Its colour drains down the copper into ${nm(m)}, and it goes very quiet.`); }
-  if (it.custom === 'phial') { if (B.final || B.opt.owner || B.opt.heart) { S.items[k]++; return say('It won\'t work on this one. Only wild things are that easy.'); } B.res = Math.min(100, B.res + 45); B.foe.hp = Math.max(1, Math.round(B.foe.hp * .7)); renderBHUD(); sfx('debuff'); return say(`You uncork the Hollow Phial beside ${bname(B.foe)}. It goes slack and grey, staring at nothing. Easy now. So easy.`); }
+  if (it.custom === 'phial') { if (B.final || B.opt.owner || B.opt.heart) { S.items[k]++; return say('It won\'t work on this one. Only wild things are that easy.'); } B.res = Math.min(100, B.res + 45); B.foe.hp = Math.max(1, Math.round(B.foe.hp * .7)); renderBHUD(); sfx('debuff'); return say(`You uncork the Hollow Vial beside ${bname(B.foe)}. It goes slack and grey, staring at nothing. Easy now. So easy.`); }
   if (it.custom === 'ash') { const down = S.party.filter(p => p.hp <= 0); if (!down.length) { S.items[k]++; S.sins--; return say('Nobody needs bringing back.'); } for (const p of down) { p.hp = maxHp(p); const i = B.chorus.indexOf(p); if (i >= 0) placeChorusModel(p, i); } sfx('heal'); renderBHUD(); return say('The Shard of Ash crumbles. Everyone who was overwhelmed comes back, smelling of smoke, and nobody asks how.'); }
   if (it.custom === 'marrow') { for (const c of chorusActive()) { B.atk.set(c, Math.min(3, (B.atk.get(c) || 0) + 1)); B.def.set(c, Math.min(3, (B.def.get(c) || 0) + 1)); floatText(pos(c), '▲ Force · Poise', 'heal'); } sfx('buff'); return say('Your Chorus drinks the Marrow Wine. It tastes like iron and somebody\'s grandmother.'); }
 }
@@ -18136,7 +18149,7 @@ const BLAINE_CITY = { HOPE:'city_HOPE_gotus', FEAR:'music/fear.mp3', SHAME:'musi
 // Sourbrook (A3, 30 Nov): its own track, built on Blaine's chant from the Disgust song, without the three high notes that repeated all the way through (music_src/sourbrook.py)
 const BLAINE_WAY = { CALM:'blaine_trust', CONFIDENCE:'blaine_confidence_v2', DISGUST:'sourbrook', SHAME:'blaine_anger' };
 const routeFamily = id => WHEEL.find(t => ROUTES[t].id === id);
-// 30 Nov: under the Chord, every grey place keeps its own music, played slower and lower with the top rolled off.
+// 30 Nov: from the moment you betray Mercer (the point of no return) and under the Chord, every grey place keeps its own music, played slower and lower with the top rolled off.
 // The bright families sink furthest (about a third down, a fifth slower); the dark ones only a little. Nothing gets shrill.
 let DARK_SKIP = 0;
 const DARK_BRIGHT = new Set(['JOY', 'HOPE', 'CALM', 'CONFIDENCE', 'SURPRISE']);
@@ -18148,7 +18161,7 @@ const themeFor = id => { const M = MAPS[id], k = '';
   if (M.music) return pick(M.music);
   if (M.scene) return SPEC_CACHE['ev_' + M.scene] || (SPEC_CACHE['ev_' + M.scene] = { id:'ev_' + M.scene, score:'ev_' + M.scene, vol:.72 });   // event scenes: their own dark pieces
   if (M.kind === 'inside') return themeFor(M.route);
-  if (!DARK_SKIP && S && S.flags && S.flags.doom && !S.flags.atoned && M.kind !== 'still' && M.kind !== 'region' && !(M.kind === 'city' && (S.freed || {})[M.vibe])) return darkTheme(id);
+  if (!DARK_SKIP && S && S.flags && (S.flags.doom || (S.choir && S.choir.mercer && !S.flags.hushDone)) && !S.flags.atoned && M.kind !== 'still' && M.kind !== 'region' && !(M.kind === 'city' && (S.freed || {})[M.vibe])) return darkTheme(id);
   if (M.kind === 'hub') return pick(S && S.flags && S.flags.hushDone ? 'vellum_restored' : S && Object.keys(S.hearts || {}).length >= WN ? 'vellum_dread' : 'vellum');
   if (M.kind === 'route') { const f = routeFamily(id); return pick(f === 'CALM' ? 'city_SURPRISE' : 'route_' + f); }   // Reedwater and Caprice swapped songs (26 Nov)
   if (M.kind === 'still') return pick('stillwell');
@@ -18830,23 +18843,31 @@ async function contentNote() {
 // keeper and local, and anyone who has spoken to you by name. Built once (places) and grown as you meet people.
 const NM = { pl:null, pp:new Set(['Wren', 'Maribel', 'Sable', 'Ilse', 'Orrin Vale', 'Orrin', 'Warden Reyne', 'Ansel Reyne', 'Reyne', 'Hesk', 'Mott', 'Quell', 'Wyst', 'Ilka', 'Corvin',
   'Evander', 'Marro', 'Dace', 'Hilde', 'Morwen', 'Saffi', 'Lio', 'Tam', 'Brand', 'Clover', 'Ashlynn', 'Hettie Brack', 'Hettie', 'Orla Hollis', 'Orla', 'Lissa Tull', 'Lissa', 'Dot Pim', 'Ewan', 'Maren',
-  'Delphine Crane', 'Delphine', 'Mother Grieve', 'Tobias', 'Agnes', 'Wynn Ferrow', 'Wynn', 'Corra Vane', 'Corra', 'Kit Rowe', 'Sloe']), re:null };
+  'Delphine Crane', 'Delphine', 'Mother Grieve', 'Tobias', 'Agnes', 'Wynn Ferrow', 'Wynn', 'Corra Vane', 'Corra', 'Kit Rowe', 'Sloe'].concat('Abe|Abel Hollis|Achille Boudreaux|Ada|Agnes Fenn|Archivist Hart|Astronomer Isolde|Auntie Rose|Barkeep Rhys|Barker Pim|Bea Penhallow|Bettany|Big Celestine|Big Rosa|Boyd|Brakeman Coyle|Brann|Brannoch|Brisco|Brother Aldous|Brother Quell|Butcher Sallow|Cantor Gilt|Cantor Hesk|Cantor Hollin|Cantor Lowe|Cantor Sear|Captain Haldane|Captain Thibodeaux|Choirmistress Ilka|Cole|Constable Holloway|Constable Mercer|Aldous Mercer|Coralie|Corwin|Courier Neve|Dace Morrow|Deacon Pell|Deacon Wyst|Deputy Marlow|Dex|Doreen|Dov|Dr. Ashcombe|Dr. Calloway|Dr. Halvard|Dr. Oduya|Dr. Varnham|Drill Sergeant Kade|Dutch|Earl|Ebbe|Elder Vosk|Engineer Corla|Etta|Factor Lacroix|Felix Marsh|Fen|Fennick|Foreman Brask|Foreman Ezra Coombs|Gaffer Tull|Gerda|Gorse|Grandpa Ferrow|Granny Vess|Grebe|Gunnar|Gus|Hal|Hank Hadley|Harriet|Hask|Henderson|Hilde Brannock|Ida|Ingrid|Innkeep Moira|Irma Pruitt|Juniper|Kai|Keeper Ardis|Kestrel|Librarian Mags|Linden|Little Robichaux|Lottie|Lucien|Ma Hadley|Madame Ys|Mags|Marisol|Marn|Marsh|Mattie Coombs|Medic Sora|Mirren|Miss Fairweather|Miss Lund|Miss Opal|Mistress Vell|Moira|Moll|Mr. Okonjo|Mrs Hale|Mrs. Lindqvist|Mrs. Penhallow|Mrs. Robichaux|Nan Hobb|Nana Ines|Nils|Odalie|Odessa|Odette|Officer Bligh|Old Benedict Ashdown|Old Gannet|Old Guidry|Old Magda|Old Pieter|Old Ruddock|Old Saul|Ondine|Ossie Crane|Ottilie Ashdown|Pete|Pip|Postmistress Hilde|Posy|Professor Emeritus Crisp|Professor Fairfax|Professor Penhallow|Professor Thorne|Quartermaster Ivo|Registrar Pemberton|Rennet|Reverend Dumas|Rhys|Rook-eye Sal|Rosamund|Ruby Coombs|Rudy|Sailor Bram|Scavenger Nell|Sefa|Sergeant Varga|Sheriff Boone|Signalman Teo|Silas Vosk|Sister Mott|Stonecutter Jonas|Strongman Bertil|Tamsin|Teague|Tee-Jean|Teodor|Thea Ashdown|Thessaly|Tibbs Pim|Tobias Fenn|Vesper|Wendel|Widow Mae|Wim|Abernathy|Rusk|Ada|Idris'.split('|'))), re:null };
 const NM_NOT = new Set(['You', 'Hope', 'Joy', 'Calm', 'Fear', 'Anger', 'Shame', 'Disgust', 'Sadness', 'Surprise', 'Confidence', 'Ash', 'Hollow', 'Love', 'Beacon', 'Belonging', 'The Conductor', 'Conductor', 'Herald', 'The Hush', 'Hush']);
 function nmPlaces() { if (NM.pl) return NM.pl; const s = new Set(['Welkin', 'Archive', 'Stillwell', 'Pinewind', 'Coast Road', 'Dustline', 'Edge of the Welkin']);
   try { for (const id in MAPS) { const M = MAPS[id]; if (!M || !M.name || M.kind === 'inside' || M.scene) continue; s.add(String(M.name).replace(/^The /, '')); } } catch (e) {}
   try { for (const t of WHEEL) { s.add(TOWNS[t].name); s.add(WAYTOWNS[t].name); s.add(String(ROUTES[t].name).replace(/^The /, ''));
     const K = TOWNS[t], W = WAYTOWNS[t]; for (const p of [K.keeper && K.keeper.name, K.local && K.local.name, W.keeper, W.local]) if (typeof p === 'string') NM.pp.add(p); } } catch (e) {}
+  // 30 Nov: named buildings count as places (Constable's Office, Maribel's Bakery, Meeting Hall…), as the Archive does; a lone common noun (Infirmary, Workshop) doesn't
+  try { for (const id in MAPS) { const M = MAPS[id]; if (!M || M.kind !== 'inside' || !M.name) continue; const n = String(M.name).replace(/^The /, ''); if (/\s|'s\b/.test(n) && n.split(' ').every(w => /^(of|the|and|[A-Z])/.test(w))) s.add(n); } } catch (e) {}
   for (const x of [...s]) if (NM_NOT.has(x) || x.length < 3 || /[^A-Za-z' -]/.test(x)) s.delete(x);
-  return (NM.pl = s); }
+  // and a surname on its own is a name too (Mercer, Ashdown, Penhallow), unless it's also an everyday word
+  for (const p of [...NM.pp]) { const w = p.split(' '); if (w.length < 2) continue; const last = w[w.length - 1];
+    if (last.length >= 4 && /^[A-Z][a-z'-]+$/.test(last) && !NM_SURNAME_NOT.has(last) && !s.has(last)) NM.pp.add(last); }
+  NM.re = null; return (NM.pl = s); }
+const NM_SURNAME_NOT = new Set(['Vale', 'Hale', 'Vane', 'Crane', 'Hart', 'Marsh', 'Moss', 'Rowe', 'Opal', 'Rose', 'Sear', 'Gilt', 'Lowe', 'Mags', 'Saul', 'Bram', 'Teague']);
+// titles that go with a name ("Constable Aldous Mercer", "Cantor Hesk") are coloured with it
+const NM_TITLES = ['Constable', 'Cantor', 'Sister', 'Brother', 'Deacon', 'Mother', 'Father', 'Elder', 'Keeper', 'Warden', 'Captain', 'Sergeant', 'Officer', 'Deputy', 'Sheriff', 'Doctor', 'Dr\\.', 'Professor', 'Mrs\\.?', 'Mr\\.?', 'Miss', 'Mistress', 'Madame', 'Widow', 'Granny', 'Grandpa', 'Old', 'Gaffer', 'Postmistress', 'Signalman', 'Brakeman', 'Foreman', 'Medic', 'Barker', 'Scavenger', 'Butcher', 'Strongman', 'Archivist', 'Librarian', 'Innkeep', 'Barkeep', 'Engineer', 'Registrar', 'Quartermaster', 'Reverend', 'Choirmistress'];
 function notePerson(who) { who = String(who || '').trim(); if (!who || NM.pp.has(who) || NM_NOT.has(who) || nmPlaces().has(who)) return;
   const w = who.split(' '); if (w.length > 3 || !w.every(x => /^[A-Z][a-z'’-]+$/.test(x)) || (typeof ROLE_WORDS !== 'undefined' && ROLE_WORDS.has(w[0]))) return;
   NM.pp.add(who); NM.re = null; }
 function nameMarks(t) { if (!t || t.length < 3) return [];
   if (!NM.re) { const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), all = [...nmPlaces()].map(x => [x, 'nm-pl']).concat([...NM.pp].map(x => [x, 'nm-pp'])).sort((a, b) => b[0].length - a[0].length);
     NM.kind = new Map(all);   // no lookbehind (older Safari can't parse it): the character before is captured instead
-    try { NM.re = new RegExp(`(^|[^A-Za-z'’])(The )?(${all.map(a => esc(a[0])).join('|')})(?![A-Za-z’]|'[a-rt-z])`, 'g'); } catch (e) { NM.re = /$^/g; } }
+    try { NM.re = new RegExp(`(^|[^A-Za-z'’])(The )?((?:(?:${NM_TITLES.join('|')}) (?=[A-Z]))?(?:${all.map(a => esc(a[0])).join('|')}))(?![A-Za-z’]|'[a-rt-z])`, 'g'); NM.tre = new RegExp(`^(?:${NM_TITLES.join('|')}) `); } catch (e) { NM.re = /$^/g; } }
   const out = []; let m; NM.re.lastIndex = 0;
-  try { while ((m = NM.re.exec(t))) { const k = NM.kind.get(m[3]); const a0 = m.index + m[1].length; if (k) out.push([k === 'nm-pl' && m[2] ? a0 : a0 + (m[2] ? m[2].length : 0), a0 + (m[2] ? m[2].length : 0) + m[3].length, k]); if (m[0].length === 0) NM.re.lastIndex++; } } catch (e) {}
+  try { while ((m = NM.re.exec(t))) { const k = NM.kind.get(m[3]) || NM.kind.get(m[3].replace(NM.tre, '')); const a0 = m.index + m[1].length; if (k) out.push([k === 'nm-pl' && m[2] ? a0 : a0 + (m[2] ? m[2].length : 0), a0 + (m[2] ? m[2].length : 0) + m[3].length, k]); if (m[0].length === 0) NM.re.lastIndex++; } } catch (e) {}
   return out; }
 
 // ---- H11 (30 Nov): after the Grand Chord, every grey town goes quiet the moment you walk in
