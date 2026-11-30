@@ -15626,7 +15626,7 @@ if (RENTAL_ID) MAPS[RENTAL_ID].room.npcsFn = dndExilePeople;
 { const _do = dndOutsideEnts; dndOutsideEnts = function (map) { return wreaked() ? [] : _do(map); }; }
 // Clover's Pinewind cabin: empty, with a note; she's on the Coast Road now
 { const _cp = MAPS[CLOVER_ROOM].room.npcsFn; MAPS[CLOVER_ROOM].room.npcsFn = function () {
-    if (wreaked() && !S.flags.ruin) return [{ id:'clover_note', note:true, x:5, y:6, real:true, folk:false, talk:() => say('(A note on the tea table, under the teapot.) "The bells rang and everybody stopped. I am NOT staying in a country that can do that to people. Took the good books and the bat. Coast Road, past the gate. If this is you, nerd: I know what you did."') }];
+    if (wreaked() && !S.flags.ruin) return [{ id:'clover_note', note:true, x:5, y:6, real:true, folk:false, talk:() => say('(A note on the tea table, under the teapot.) "The bells rang and everybody stopped. I am NOT staying in a country that can do that to people. Took the good books and the bat. Coast Road, past the gate. If this is you, ' + S.name + ': I know what you did."') }];
     return _cp.apply(this, arguments); }; }
 { const _co = cloverOnCoast; cloverOnCoast = function () {
     if (S.flags.ruin) return _co();
