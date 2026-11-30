@@ -21,9 +21,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #sheet{box-shadow:0 10px 28px rgba(27,21,18,.28),inset 0 0 0 3px var(--parch),inset 0 0 0 4px rgba(196,138,44,.55)}
 #bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(660px,94vw);display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:35;pointer-events:none}
 #bottom>*{pointer-events:auto}
-#dlg{width:100%;padding:16px 20px 14px;font-size:16px;line-height:1.5;min-height:72px;cursor:pointer}
+#dlg{width:100%;padding:16px 20px 14px;font-size:16px;line-height:1.5;cursor:pointer}
+#dlg .txt{display:block;height:4.5em;overflow:hidden}#dlg.narr .txt{height:4.65em}#dlg.hold .txt{overflow-y:auto}
 #dlg .who{position:absolute;top:-17px;left:16px;background:var(--ink);color:var(--gold);font:19px 'IM Fell English SC',serif;padding:3px 14px 4px;border-radius:8px;letter-spacing:.5px}
-#dlg .nm-pl{color:#17656e;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
+#dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
 #dlg .sd{color:#5e4e3e;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:.94em}
 /* descriptions: what's happening, with no one speaking. A darker, quieter box, centred, in italics. */
 #dlg.narr{background:rgba(30,24,20,.92);color:#f6ecd6;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:18px;line-height:1.55;letter-spacing:.01em;text-align:center;border-color:rgba(196,138,44,.6)}
@@ -88,7 +89,8 @@ body.padmode #tourbar{display:none}
   .k.round{width:54px;height:54px;font-size:17px}
   .coarse #bottom{width:min(600px,calc(100vw - 330px - env(safe-area-inset-left) - env(safe-area-inset-right)));bottom:8px}
   #bottom{bottom:8px}
-  #dlg{font-size:14px;line-height:1.4;padding:10px 14px 9px;min-height:54px}
+  #dlg{font-size:14px;line-height:1.4;padding:10px 14px 9px}
+  #dlg .txt{height:4.2em}#dlg.narr .txt{height:4.65em}
   #dlg.narr{font-size:15px}
   #dlg .who{font-size:17px;top:-15px}
   #cho{max-height:66vh}
@@ -2368,8 +2370,9 @@ function addManifAura(g, d, o) {
 // instead (a touch brighter, so it shows against dark ground too). One shared material per colour; never disposed.
 const FAM_INK = new Map();
 function famInk(root, c) { const key = c.getHexString(); let m = FAM_INK.get(key);
-  if (!m) { m = INK.clone(); m.color = c.clone().lerp(new THREE.Color('#ffffff'), .24); m.userData.shared = true; FAM_INK.set(key, m); }
-  root.traverse(o => { if (o.material === INK) o.material = m; }); }
+  // 30 Nov: brighter and fully saturated, untouched by fog and tone mapping (the pale daytime haze washed it out), and a little thicker, so it reads by day too
+  if (!m) { const hsl = {}; c.getHSL(hsl); m = INK.clone(); m.color = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + .1), Math.max(.5, Math.min(.62, hsl.l + .1))); m.fog = false; m.toneMapped = false; m.userData.shared = true; FAM_INK.set(key, m); }
+  root.traverse(o => { if (o.material === INK) { o.material = m; o.scale.multiplyScalar(1.045); } }); }
 function manifColor(d) {
   const ty = TYPES[d.type], tier = d.tier || 0;
   const col = new THREE.Color(ty.c); if (tier === 0) col.lerp(new THREE.Color('#ffffff'), .18); if (tier === 2) col.lerp(new THREE.Color('#1b1512'), .14);
@@ -3074,7 +3077,7 @@ const SCULPT = {
   // Gratitude cups its light in two open hands (A4, 30 Nov: its round ball hands read as two balls under the light).
   // Each hand is a flat palm tilted up toward the other, with a thumb curled up beside the light; arms reach in from the sides.
   GRATITUDE: k => { k.anim = 'bow'; const g = k.grp([0, 0, 0], { rot:[.3, 0, 0] }); PK.ghost(k, { h:.78, w:.27, fl:1.2, p:g });
-    const hm = k.mat('#' + k.m.color.clone().lerp(new THREE.Color('#fff4e0'), .32).getHexString());   // a shade lighter than the body, so the hands read against it
+    const hm = k.m;   // 30 Nov: the hands are the body's own colour; their ink outlines keep them readable
     for (const sx of [-1, 1]) {
       PK.arm(k, [sx * .2, -.02, .06], [sx * .08, -.148, .33], .055, { end:0 });
       k.ball(.078, [sx * .052, -.148, .385], { s:[1.1, .42, 1.25], rot:[0, 0, sx * .48], m:hm, ink:1.12 });           // palm, tilted up toward the other hand
@@ -5654,9 +5657,33 @@ function setDlg(text, hold) {
   const segs = []; let plain = '';
   for (const part of String(text).split(/(\([^()]*\))/)) { if (!part) continue; const it = /^\(.*\)$/.test(part); const t = it ? part.slice(1, -1) : part; segs.push({ t, it, a:plain.length, m:typeof nameMarks === 'function' ? nameMarks(t) : [] }); plain += t; }
   if (who && typeof notePerson === 'function') notePerson(who);
-  UI.dlg = { text:plain, segs, shown: hold ? plain.length : 0, res:null, hold };
-  dlgShow(UI.dlg, hold ? plain.length : 0); dlgEl.classList.remove('hidden');
+  dlgEl.classList.toggle('hold', !!hold); dlgEl.classList.remove('hidden');
+  // 30 Nov: the box is always three lines tall. A longer line is split into pages at a word; "more ▼" shows that another page follows.
+  const pages = hold ? [{ text:plain, segs }] : dlgPaginate(segs, plain);
+  UI.dlg = { text:pages[0].text, segs:pages[0].segs, shown: hold ? pages[0].text.length : 0, res:null, hold, pages:pages.slice(1) };
+  nxtEl.textContent = UI.dlg.pages.length ? 'more ▼' : '▼';
+  UI.dlg.drawn = -1; dlgShow(UI.dlg, UI.dlg.shown);
 }
+// Cut the segments of a line to the characters [a, b) of its plain text, keeping italics and name colours.
+function dlgCut(segs, a, b) { const out = []; let pos = 0;
+  for (const g of segs) { const s0 = Math.max(a, g.a), e0 = Math.min(b, g.a + g.t.length); if (e0 <= s0) continue;
+    const off = s0 - g.a, t = g.t.slice(off, e0 - g.a);
+    out.push({ t, it:g.it, a:pos, m:(g.m || []).filter(([x, y]) => y > off && x < e0 - g.a).map(([x, y, c]) => [Math.max(0, x - off), Math.min(t.length, y - off), c]) }); pos += t.length; }
+  return out; }
+function dlgFits(segs) { const d = { segs, drawn:-1 }; dlgShow(d, 1e9); return txtEl.scrollHeight <= txtEl.clientHeight + 2; }
+function dlgPaginate(segs, plain) {
+  const pages = []; let start = 0, guard = 0;
+  while (start < plain.length && guard++ < 40) {
+    while (start < plain.length && plain[start] === ' ') start++;
+    const restSegs = dlgCut(segs, start, plain.length);
+    if (!txtEl.clientHeight || dlgFits(restSegs)) { pages.push({ text:plain.slice(start), segs:restSegs }); break; }
+    const cuts = []; for (let i = start + 1; i < plain.length; i++) if (plain[i] === ' ') cuts.push(i);
+    let lo = 0, hi = cuts.length - 1, best = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (dlgFits(dlgCut(segs, start, cuts[mid]))) { best = mid; lo = mid + 1; } else hi = mid - 1; }
+    const end = best < 0 ? (cuts[0] || plain.length) : cuts[best];
+    pages.push({ text:plain.slice(start, end), segs:dlgCut(segs, start, end) }); start = end;
+  }
+  return pages.length ? pages : [{ text:plain, segs }]; }
 const escH = s => s.replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' })[c]);
 // Draw the first n characters of the line (it types out a letter at a time), keeping the italics where they belong.
 function dlgShow(d, n) { n = Math.floor(n); if (d.drawn === n) return; d.drawn = n; let h = '';
@@ -5796,6 +5823,7 @@ function press(b) {
   // advances. A short guard after a line completes stops button-mashing from skipping lines unread.
   if (UI.dlg) { if (b === 'a' || b === 'b') { const d = UI.dlg, now = performance.now();
       if (d.shown < d.text.length) { d.shown = d.text.length; dlgShow(d, d.shown); d.readyAt = now + 320; }
+      else if (d.pages && d.pages.length && now >= (d.readyAt || 0)) { const pg = d.pages.shift(); d.text = pg.text; d.segs = pg.segs; d.shown = 0; d.drawn = -1; d.readyAt = 0; nxtEl.textContent = d.pages.length ? 'more ▼' : '▼'; dlgShow(d, 0); }
       else if (d.res && now >= (d.readyAt || 0)) { const r = d.res; d.res = null; UI.dlg = null; r(); } } return; }
   if (UI.list && UI.list.res) return navList(b);
   if (endingHandler) return endingHandler(b);
@@ -8802,7 +8830,8 @@ async function indifferentEnding() {
   await narr('Maribel comes out of the bakery and sits down on the step, with flour still on her hands. Tobin sits down beside her. Neither of them minds.');
   await narr('Sable holds on to her feeling longer than anyone. You can see her holding it. Then, very carefully, she sets it down.');
   await narr('People come out of their houses to watch. Nobody helps. Nobody cries out. They have already started going grey. One by one they sit down where they stand.');
-  await narr('Far off, past where the grey can reach, a battered wagon full of maps and dice and one sleepy kid keeps rolling west. Clover is with them, complaining, with a cart of books. Evander got Highcrest\'s young fighters out, every one. Out on the coast, Ashlynn\'s paddle never stops. They all got away. They are still feeling everything.');
+  await narr('Far off, past where the grey can reach, a battered wagon of maps and dice and one sleepy kid rolls west. Clover rides along, complaining, with her books.');
+  await narr('Evander got Highcrest\'s young fighters out, every one. On the coast, Ashlynn\'s paddle never stops. They all got away, still feeling everything.');
   await narr('Wren is still holding the hem of your coat. She says your name one more time. Then her hand goes slack, and her face goes smooth and polite, and she isn\'t there anymore.');
   // you go the way they went: standing, grey from the feet up, the stone climbing until there's nothing left that minds
   const stoneT = W.player ? petrify(W.player, 3600) : null;
@@ -13181,6 +13210,9 @@ const EPI_DATA = {
     lightDone:['Evander: (Flat on his back, laughing.) Again! I lost again! (He unties the sash and hands it up to you.) Keep it. I\'ve got nothing to prove now. It\'s wonderful.'],
     lightDark:['Herald: (Quietly, by the high stair.) We stopped holding the Proving. Nobody wanted to stand on that stair after what happened to Kit Rowe. Evander took the boy away to get well. Neither of them has come back.'],
     resist:['Evander: (Standing alone in the empty Proving ring, fists up, still smiling.) I was too sure of myself to go grey. Turns out that\'s good for something. Come on, then. I\'ve never once been beaten by a coward.'],
+    resistAlt:['Herald: (Alone in the empty Proving ring, hoarse from calling bouts nobody comes to.) Evander left the night the bells rang, and took his young fighters with him. Somebody has to keep the Proving. Go on, then.'],
+    lightAlt:['Herald: Evander never came back after the bells. He trains his young fighters up at Holdfast now, and he\'s welcome to. The Proving\'s mine to keep going.', 'Herald: It needs a champion who stays. Fight me for the sash? Properly, the way he would have.'],
+    lightDoneAlt:['Herald: (Sitting on the bottom step, getting his breath back.) Well. That\'s the sash gone, then. Wear it. Somebody should.'],
     join:['Herald: (Grey sash.) The Proving is held every day now. Everyone wins. Nobody minds. Marro left this for you, before the Hush took him.'], joinGift:[['ember', 3], ['quill', 2]] },
   SURPRISE:{ who:'Tibbs Pim', look:() => DOT, ks:'ks_ghost',
     light:['Tibbs Pim: Dot says I\'m allowed to tell you first. They\'re giving me the ghost train! I\'m the driver! I\'m going to make it scary but not mean.', 'Tibbs Pim: Only, Mistress Vell\'s old startle-Manifs are still loose in the tunnel. Can you clear them out before opening night?'],
@@ -13219,15 +13251,18 @@ const EPI_DATA = {
     resist:['Corra Vane: (At a forge, with the doors barred, and a dozen workers awake behind her.) Anger got us through the Chord. Turns out you can\'t numb a forge. We\'re still on strike. We\'ll strike against you, too.'],
     join:['Corra Vane: (Grey apron.) Twelve-hour shifts, and nobody complains. Sear was right. The foundry sent you this, with its compliments.'], joinGift:[['ember', 3], ['iron', 3]] } };
 const CORRA_LOOK = () => CORRA;
-const EPI_LV = t => 60 + WHEEL.indexOf(t);   // 60 to 69
+const EPI_LV = t => 60 + WHEEL.indexOf(t);
+// 30 Nov: once the Chord has rung, Evander has left Highcrest for good (he's in Holdfast), so the Herald stands in for him
+const evGone = () => typeof wreaked === 'function' && wreaked() && !S.flags.ruin;
+const evAlt = t => t === 'CONFIDENCE' && (evS(t).idrisDead || evGone());   // 60 to 69
 
 // ---- the light side: one last thing each of them needs
 async function epiLight(t) {
   const D = EPI_DATA[t], s = evS(t), E = EPI().light, grey = EPI().grey[t];
-  if (E[t]) return say(D.lightDone[D.lightDone.length - 1]);
+  if (E[t]) { const ld = t === 'CONFIDENCE' && evGone() ? D.lightDoneAlt : D.lightDone; return say(ld[ld.length - 1]); }
   const dark = s.dark || grey === 'crushed' || grey === 'joined' || (t === 'CONFIDENCE' && s.idrisDead);
   if (dark) {   // there's no putting it back; there's only paying toward something
-    const nmE = t === 'CONFIDENCE' && evS(t).idrisDead ? D.alt : D.greyWho || D.who;
+    const nmE = evAlt(t) ? D.alt : D.greyWho || D.who;
     if (grey === 'crushed') { await say(`${nmE}: (They look at you, and you can see them remembering every hour they stood grey in the square because of you.) I can\'t talk to you. Not yet. Maybe not ever.`); await say(`${nmE}: There\'s a fund. For the ones who didn\'t wake up right. Put something in it, if you want. I won\'t stop you.`); }
     else if (grey === 'joined') { await say(`${nmE}: (They won\'t meet your eyes.) I wore the grey for you. I liked it. Do you know what that\'s like to remember?`); await say(`${nmE}: There\'s a fund. For the people I chalked times for, and waited with, and didn\'t help. Put something in it. Please.`); }
     else for (const l of D.lightDark) await say(l);
@@ -13237,12 +13272,13 @@ async function epiLight(t) {
     await say('(It doesn\'t make anything right. They take it anyway, and say thank you, and mean it a little.)');
     return epiProgress();
   }
-  for (const l of D.light) await say(l);
+  const alt = t === 'CONFIDENCE' && evGone();
+  for (const l of alt ? D.lightAlt : D.light) await say(l);
   const c = await ask('Help?', ['I\'ll do it', 'Not yet']); if (c !== 0) return;
-  const lv = EPI_LV(t), ok = await trainerFight(D.fightAs ? D.fightAs : t === 'CONFIDENCE' ? 'Evander' : t === 'DISGUST' ? 'Gorse' : t === 'ANGER' ? 'Captain Haldane' : t === 'HOPE' ? 'the last Choir clerk' : `the leftover ${TYPES[t].name}`,
+  const lv = EPI_LV(t), ok = await trainerFight(D.fightAs ? D.fightAs : t === 'CONFIDENCE' ? (alt ? 'the Herald' : 'Evander') : t === 'DISGUST' ? 'Gorse' : t === 'ANGER' ? 'Captain Haldane' : t === 'HOPE' ? 'the last Choir clerk' : `the leftover ${TYPES[t].name}`,
     [[spAt(t, 2, 0), lv], [spAt(t, 2, 1), lv + 1], [spAt(t, 2, 2), lv + 2]]);
   if (!ok) return;
-  for (const l of D.lightDone) await say(l);
+  for (const l of alt ? D.lightDoneAlt : D.lightDone) await say(l);
   E[t] = 'done'; S.items[D.ks] = 1; pay(400 + lv * 10); sfx('keep'); await say(`(You received ${ITEMS[D.ks].name}, and ${400 + lv * 10} Marks.)`);
   return epiProgress();
 }
@@ -13251,20 +13287,20 @@ async function epiGrey(t) {
   const D = EPI_DATA[t], s = evS(t), G = EPI().grey;
   if (G[t] === 'crushed') return say('(They stand where you left them, grey to the eyes, and wait for an order.)');
   if (G[t] === 'spared') return say('(You find a chalk mark on the wall where they were: a small open eye. They\'re still out there somewhere.)');
-  if (G[t] === 'joined') return say(`${D.alt && evS(t).idrisDead ? D.alt : D.greyWho || D.who}: (A small grey bow.) Whatever you need.`);
+  if (G[t] === 'joined') return say(`${D.alt && evAlt(t) ? D.alt : D.greyWho || D.who}: (A small grey bow.) Whatever you need.`);
   const joins = s.dark || (t === 'CONFIDENCE' && s.idrisDead);
   if (joins) {
     for (const l of D.join) await say(l);
     G[t] = 'joined'; for (const [k, n] of D.joinGift) await giveItem(k, n); pay(500); await say('(And 500 Marks in grey coin.)');
-    await say(`(${D.alt && s.idrisDead ? D.alt : D.greyWho || D.who} has joined the Choir. If you ever try to wake ${TOWNS[t].name}, they will stand in your way.)`);
+    await say(`(${D.alt && evAlt(t) ? D.alt : D.greyWho || D.who} has joined the Choir. If you ever try to wake ${TOWNS[t].name}, they will stand in your way.)`);
     return epiProgress();
   }
-  for (const l of D.resist) await say(l);
+  for (const l of t === 'CONFIDENCE' && evGone() ? D.resistAlt : D.resist) await say(l);
   const c = await ask('They are awake, and they know who you are.', ['Crush it', 'Look away', 'Leave']);
   if (c === 2 || c < 0) return;
   if (c === 1) { G[t] = 'spared'; await say('(You turn round and walk back the way you came, as if you never saw anything. Behind you, someone lets out a breath.)'); return epiProgress(); }
-  if (t === 'CONFIDENCE') { G[t] = 'spared'; await say('(You step toward him, and Evander is simply not there any more. One moment he\'s in the ring; the next there\'s only the crowd, and a voice somewhere in it, warm and close: "Not today.")'); return epiProgress(); }   /* a real friend: never crushed grey */
-  const lv = EPI_LV(t), ok = await trainerFight(D.greyWho || D.who, [[spAt(t, 2, 0), lv], [spAt(t, 2, 2), lv + 2]]); if (!ok) return;
+  if (t === 'CONFIDENCE' && !evGone()) { G[t] = 'spared'; await say('(You step toward him, and Evander is simply not there any more. One moment he\'s in the ring; the next there\'s only the crowd, and a voice somewhere in it, warm and close: "Not today.")'); return epiProgress(); }   /* a real friend: never crushed grey */
+  const lv = EPI_LV(t), ok = await trainerFight(t === 'CONFIDENCE' ? 'the Herald' : D.greyWho || D.who, [[spAt(t, 2, 0), lv], [spAt(t, 2, 2), lv + 2]]); if (!ok) return;
   G[t] = 'crushed'; S.sins = (S.sins || 0) + 3; pay(600 + lv * 5);
   await say('(When it\'s over they sit down where they are, and the grey comes up into their face like water into cloth. They wait to be told what to do.)');
   await say(`(The Choir\'s bounty: ${600 + lv * 5} Marks.)`);
@@ -13279,7 +13315,7 @@ function epiEnts(map, taken) {
   const M = MAPS[map], out = []; if (!M || M.kind !== 'city' || !postgame()) return out;
   const t = M.vibe, D = EPI_DATA[t]; if (!D || evS(t).st < 9 && !S.flags.doom) return out;
   const cx = Math.floor(M.w / 2), cy = Math.floor(M.h / 2) + 2, side = epiSide(), done = EPI()[side][t];
-  const useAlt = D.alt && (t === 'CONFIDENCE' ? (side === 'light' ? evS(t).idrisDead : evS(t).idrisDead) : false);
+  const useAlt = D.alt && evAlt(t);
   let name = useAlt ? D.alt : D.who, look = useAlt ? D.altLook() : D.look();
   if (side === 'grey' && D.greyWho) { name = D.greyWho; look = D.greyLook(); }
   out.push(at2(map, taken, { id:'epi_' + t.toLowerCase(), name, look, real:t === 'CONFIDENCE' && !useAlt, numb:side === 'grey' && done === 'crushed', noComp:true, mark:!done, markH:3.1, talk:() => side === 'light' ? epiLight(t) : epiGrey(t) }, cx - 4, cy + 1));
@@ -13348,7 +13384,7 @@ MAPS.wellfloor.room.npcsFn = () => wellPeople();
 function wellPeople() {
   const out = [], E = EPI().light; let k = 0;
   for (const t of TOWN_ORDER) { const D = EPI_DATA[t]; if (!E[t]) continue; const y = 30 - k * 3, x = k % 2 ? 11 : 1; k++;
-    const useAlt = t === 'CONFIDENCE' && evS(t).idrisDead;
+    const useAlt = evAlt(t);
     out.push({ id:'wf_' + t.toLowerCase(), real:t === 'CONFIDENCE' && !useAlt, x, y, dir:k % 2 ? 'left' : 'right', name:useAlt ? D.alt : D.who, look:useAlt ? D.altLook() : D.look(), folk:false, noComp:true, talk:() => say(WELL_LINES[t]) }); }
   if (!S.flags.ashDone) out.push({ id:'wf_ash', x:6, y:2, dir:'down', manif:'ASH_X', big:true, folk:false, talk:finaleAsh });
   return out;
@@ -15583,8 +15619,10 @@ function dndExilePeople() {
 if (RENTAL_ID) MAPS[RENTAL_ID].room.npcsFn = dndExilePeople;
 // Larkhollow: the house stands empty, with a note
 { const _np = MAPS[DND_ID].room.npcsFn; MAPS[DND_ID].room.npcsFn = function () {
-    if (wreaked() && !S.flags.ruin) return [{ id:'dnd_note', note:true, x:3, y:4, talk:() => say('(A note on the bare table, held down with a little painted figure.) "Heard every bell in the Welkin ring at once, and then nobody moving. Packed up the maps and the kid and left that same night. All five of us, safe. We\'re in Saltmere now, the house on Tern Row. We\'re not coming back. You know why. — M."') }];
+    if (wreaked() && !S.flags.ruin) return [{ id:'dnd_note', note:true, x:5, y:6, talk:() => say('(A note on the floor, just inside the door.) "The vibes were off, so we left before shit hit the fan. All five of us are fine. Don\'t come looking. — M."') }];
     return _np.apply(this, arguments); }; }
+// 30 Nov: after the Grand Chord nobody is home, so the door just opens onto the empty house (no welcome, no throw-out)
+{ const _dg = DOOR_GUARD[DND_ID]; DOOR_GUARD[DND_ID] = async function () { if (wreaked() && !S.flags.ruin) { for (const k in DND_POS) delete DND_POS[k]; return true; } return _dg.apply(this, arguments); }; }
 { const _do = dndOutsideEnts; dndOutsideEnts = function (map) { return wreaked() ? [] : _do(map); }; }
 // Clover's Pinewind cabin: empty, with a note; she's on the Coast Road now
 { const _cp = MAPS[CLOVER_ROOM].room.npcsFn; MAPS[CLOVER_ROOM].room.npcsFn = function () {
@@ -15687,6 +15725,15 @@ async function coastBeating(ash) {
   await wakeSafe(ash ? 'You wake in a bed at the Hotel Saltmere with a lump on your head the shape of a paddle blade, and another the shape of a bat. The clerk hands you a note in two handwritings: "Do not come back. — C." Underneath, smaller: "She means it. So do I. — A."'
     : 'You wake in a bed at the Hotel Saltmere with a lump on your head exactly the shape of a bat. The clerk hands you a note: "Do not come back. I mean it. I have more bats. — C."');
 }
+
+// ---- 30 Nov: Evander, like the other real friends, leaves for good when the Chord rings. He takes his young fighters to Holdfast,
+// where they drill in the yard by the meeting hall. He's never fought, never greyed, and never in Highcrest again.
+const EV_HOLD = () => ({ id:'evander_hf', x:20, y:12, dir:'down', name:'Evander', look:IDRIS, real:true, faces:true, folk:false, noComp:true,
+  talk:() => sayAs('Evander', S.flags.doom ? deal('evhf_doom', ['(He steps between you and the kids without a word, and stays there.) Not here. Not near them. Walk.', 'Holdfast took us in the night the bells rang. You don\'t get to follow us here.', 'They\'re drilling. They don\'t need to see you. Go.'])
+    : deal('evhf_after', ['You turned it back. Good. That doesn\'t mean we\'re coming back.', '(Watching the kids spar.) They train every morning. Not for a Proving. So nobody can take anything from them again.', 'I heard what you did after. Undoing it counts. It doesn\'t count for everything.'])) });
+const EV_KIDS = () => [[19, 14, 'right'], [21, 14, 'left']].map(([x, y, dir], i) => ({ id:'evkid_hf' + i, x, y, dir, name:'Young fighter', look:folkLook('CONFIDENCE', 40 + i), noComp:true,
+  talk:() => say(i ? '(She doesn\'t take her eyes off her sparring partner.) Evander says never look away first.' : '(He wipes his face on his sleeve.) We had to leave Highcrest. Evander says we\'ll go back when it\'s worth going back to.') }));
+{ const _hf = REGION_NPCS.holdfast; REGION_NPCS.holdfast = function () { const out = _hf.apply(this, arguments); return wreaked() && !S.flags.ruin ? out.concat([EV_HOLD(), ...EV_KIDS()]) : out; }; }
 // =============================================================================
 //  WORK TO BE HAD (26 Nov) — anyone with a side job for you carries a small glowing orb over their head.
 //    bright orb : they have work to offer, or you can hand it in now
@@ -17741,14 +17788,18 @@ const INK_SOFT = (() => { const c = document.createElement('canvas'); c.width = 
   gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.userData = { shared:true }; return t; })();
 async function inkSpray(at, type, n = 14, force = 1) {
   if (!B) return;
-  const col = new THREE.Color(TYPES[type] ? TYPES[type].c : '#6a5a48').lerp(new THREE.Color('#1e1712'), .12), drops = [], k = Math.min(10, Math.round(n * .45));
-  for (let i = 0; i < k; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:INK_SOFT, color:col, transparent:true, opacity:0, depthWrite:false }));
-    m.position.copy(at).add(V3(rnd(-.12, .12), rnd(-.1, .12), rnd(-.06, .1))); const s = rnd(.14, .26) * Math.min(1.2, .8 + force * .2); m.scale.setScalar(s); m.userData = { s, v:V3(rnd(-.55, .55), rnd(-.05, .35), rnd(-.2, .45)) };
+  // 30 Nov: bigger, drawn in front of the Manif (they used to start inside its body and were hidden), and slower to fade, so the bloom is easy to see
+  const col = new THREE.Color(TYPES[type] ? TYPES[type].c : '#6a5a48').lerp(new THREE.Color('#1e1712'), .08), drops = [], k = Math.min(12, Math.max(5, Math.round(n * .5)));
+  const lite = col.clone().lerp(new THREE.Color('#ffffff'), .35), deep = col.clone().lerp(new THREE.Color('#140d0a'), .5);   // light and deep drops together, so the bloom shows on any arena
+  for (let i = 0; i < k; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:INK_SOFT, color:i % 2 ? deep : lite, transparent:true, opacity:0, depthWrite:false, depthTest:false, fog:false, toneMapped:false }));
+    const a = Math.random() * Math.PI * 2, r0 = rnd(.08, .22); m.renderOrder = 60;
+    m.position.copy(at).add(V3(Math.cos(a) * r0, rnd(-.08, .18), Math.sin(a) * r0 * .6 + .1)); const s = rnd(.3, .52) * Math.min(1.25, .8 + force * .2); m.scale.setScalar(s);
+    m.userData = { s, v:V3(Math.cos(a) * rnd(.35, .7), rnd(.05, .4), Math.sin(a) * rnd(.15, .35) + .15) };
     battleScene.add(m); drops.push(m); }
   inkStain(V3(at.x, INK_FLOOR, at.z), col, .55 * Math.min(1.4, force));
   let last = performance.now();
-  await tween(1150, t => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
-    for (const d of drops) { d.position.addScaledVector(d.userData.v, dt); d.userData.v.multiplyScalar(.94); d.scale.setScalar(d.userData.s * (1 + t * 1.4)); d.material.opacity = .75 * Math.sin(Math.min(1, t * 1.15) * Math.PI); } });
+  await tween(1700, t => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+    for (const d of drops) { d.position.addScaledVector(d.userData.v, dt); d.userData.v.multiplyScalar(.95); d.scale.setScalar(d.userData.s * (1 + t * 1.2)); d.material.opacity = .85 * Math.sin(Math.min(1, t * 1.1) * Math.PI); } });
   for (const d of drops) { battleScene.remove(d); d.material.dispose(); }
 }
 // Splatters, not discs: a ragged pool with droplets flung out round it, streaks, and fine spray.
@@ -18662,6 +18713,7 @@ const gameDay = () => Math.floor((S.mins || 0) / 1440);
 // round again every seven days as a plain sporting contest: three friendly bouts, no Marro, no danger.
 { const _h = evConfHerald; evConfHerald = async function () { const s = evS('CONFIDENCE');
     if (s.st < 9 || s.idrisDead) return _h();
+    if (evGone()) return say('Herald: (By the empty ring.) No Proving since the bells rang. Evander took his young fighters and left. Nobody here has the heart to stand on the stair without him.');
     const P = S.proving || (S.proving = { last:gameDay() }), wait = 7 - (gameDay() - P.last);
     if (wait > 0) return say(`Herald: ${P.wins ? 'Our champion!' : 'Back for more?'} The next Proving is in ${wait === 1 ? 'one day' : wait + ' days'}. Evander's already training for it.`);
     await say('Herald: It\'s Proving week! Three bouts, friendly rules, and Evander waiting at the end. The whole town\'s turned out.');
