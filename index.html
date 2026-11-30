@@ -24,6 +24,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #dlg{width:100%;padding:16px 20px 14px;font-size:16px;line-height:1.5;cursor:pointer}
 #dlg .txt{display:block;height:4.5em;overflow:hidden}#dlg.narr .txt{height:4.65em}#dlg.hold .txt{overflow-y:auto}
 #dlg .who{position:absolute;top:-17px;left:16px;background:var(--ink);color:var(--gold);font:19px 'IM Fell English SC',serif;padding:3px 14px 4px;border-radius:8px;letter-spacing:.5px}
+.card .mu{display:block;font-weight:800;font-size:11px;letter-spacing:.02em;margin-top:2px}.card .mu.s{color:#2f7a33}.card .mu.w{color:#9a4a2a}
 #dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
 #dlg .sd{color:#5e4e3e;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:.94em}
 /* descriptions: what's happening, with no one speaking. A darker, quieter box, centred, in italics. */
@@ -2371,9 +2372,11 @@ function addManifAura(g, d, o) {
 // A5 (30 Nov): on a near-black Manif a black outline hides which feeling it is. Its outline is drawn in the family's colour
 // instead (a touch brighter, so it shows against dark ground too). One shared material per colour; never disposed.
 const FAM_INK = new Map();
+// 30 Nov: in battle the outlines go back to plain ink; the family colour is for the overworld only
+function plainInk(root) { root.traverse(o => { if (o.material && o.material.userData && o.material.userData.fam) { o.material = INK; o.scale.multiplyScalar(1 / 1.045); } }); return root; }
 function famInk(root, c) { const key = c.getHexString(); let m = FAM_INK.get(key);
   // 30 Nov: brighter and fully saturated, untouched by fog and tone mapping (the pale daytime haze washed it out), and a little thicker, so it reads by day too
-  if (!m) { const hsl = {}; c.getHSL(hsl); m = INK.clone(); m.color = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + .1), Math.max(.5, Math.min(.62, hsl.l + .1))); m.fog = false; m.toneMapped = false; m.userData.shared = true; FAM_INK.set(key, m); }
+  if (!m) { const hsl = {}; c.getHSL(hsl); m = INK.clone(); m.color = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + .1), Math.max(.5, Math.min(.62, hsl.l + .1))); m.fog = false; m.toneMapped = false; m.userData.shared = true; m.userData.fam = true; FAM_INK.set(key, m); }
   root.traverse(o => { if (o.material === INK) { o.material = m; o.scale.multiplyScalar(1.045); } }); }
 function manifColor(d) {
   const ty = TYPES[d.type], tier = d.tier || 0;
@@ -3511,9 +3514,9 @@ Object.assign(SCULPT, {
     const bl = k.ball(.1, [.3, .1, .12], { m:k.mat('#7aa0d8', { e:.15 }), s:[1.2, .55, 1] }); bl.rotation.z = .6; k.tag(bl, 'rz', .1, 1);
     k.face({ e:'half', m:'frown', es:.03, sp:.06, mw:.03, lid:k.m, p:[.4, .2] }, [0, .12, .19], 1, g); },
   // Dejection: sat on the ground, arms around its knees, head down on them.
-  DEJECTION: k => { k.anim = 'breathe'; k.ball(.25, [0, -.3, -.05], { s:[1.2, .7, 1.1] }); k.ball(.13, [-.08, -.2, .2], { s:[1, .8, 1] }); k.ball(.13, [.08, -.2, .2], { s:[1, .8, 1] });
+  DEJECTION: k => { k.anim = 'breathe'; k.ball(.25, [0, -.3, -.05], { s:[1.2, .7, 1.1] }); k.ball(.14, [0, -.27, .2], { s:[1.55, .7, .95] });   // (30 Nov) its drawn-up knees, as one low lump the arms wrap round (two balls read as a chest)
     const hd = k.grp([0, -.04, .1], { rot:[.7, 0, 0] }); k.ball(.16, [0, 0, 0], { p:hd });
-    for (const sx of [-1, 1]) PK.arm(k, [sx * .22, -.2, 0], [sx * .05, -.2, .3], .04);
+    for (const sx of [-1, 1]) PK.arm(k, [sx * .22, -.2, 0], [sx * .05, -.25, .32], .04);
     k.face({ e:'shut', m:'none', es:.022, sp:.05 }, [0, -.03, .14], 1, hd); },
   // Sorrow: tall and draped, hands over its face, two thin streams falling from under them.
   SORROW: k => { k.anim = 'sob'; k.lathe([[0, -.46], [.34, -.46], [.28, -.2], [.21, .1], [.17, .3], [.1, .42], [0, .44]]);
@@ -6122,7 +6125,7 @@ function entsBase(map) {
     out.push(introDone() ? { id:'wren', x:18, y:15, dir:'down', look:LOOKS.wren, talk:talkWren } : { id:'wren', x:16, y:17, dir:'down', look:LOOKS.wren, talk:talkWren });
     out.push({ id:'maribel', x:26, y:25, dir:'left', look:LOOKS.maribel, talk:talkMaribel });
     out.push({ id:'tobin', moral:'kind', x:12, y:20, dir:'right', look:LOOKS.tobin, talk:talkTobin });
-    out.push(f.lookoutMoved ? { id:'lookout', x:5, y:21, dir:'left', look:LOOKS.lookout, talk:talkLookout } : { id:'lookout', x:4, y:21, dir:'down', look:LOOKS.lookout, talk:talkLookout });   // stands in front of the black market's door until you have the look
+    out.push(f.lookoutMoved ? { id:'lookout', x:3, y:21, dir:'right', look:LOOKS.lookout, talk:talkLookout } : { id:'lookout', x:4, y:21, dir:'down', look:LOOKS.lookout, talk:talkLookout });   // stands in front of the black market's door until you have the look
     // (28 Nov: the bundle of 100 Insight Quills that lay south of the black market is gone, at Blaine's request.)
   } else if (M.kind === 'still') {
     for (const [i, [x0, y0]] of [[8,12],[13,15],[8,18],[13,21]].entries()) { const [x, y] = SOLID.has((M.tiles[y0] || [])[x0]) ? spotNear(map, x0, y0, out) : [x0, y0]; out.push({ id:'spirit' + i, x, y, dir: x < 10 ? 'right' : 'left', look:roomLook(WHEEL[i * 3 % 10], i * 2 + 1), numb:true, talk:() => say('Numbed: ' + STILL_LINES[i]) }); }
@@ -6401,8 +6404,8 @@ async function talkLookout() {
   if (vibeClass() === 'tender') return say(pickA(['Lookout: Rough week? Sable likes the sad ones. Says they sell cheap. ...Forget I said that. Come back when you\'ve got some teeth.', 'Lookout: You don\'t want in here like that. They\'ll have the coat off your back and call it charity.']));
   if (auraAtMost('shadowed')) {
     await say('Lookout: ...Yeah. You\'ve got the look. Go on.');
-    S.flags.lookoutMoved = 1; const p = W.npcs.lookout; if (p) p.position.set(5, groundY(5, 21), 21); npcFace.lookout = 'left';
-    await say('(The lookout steps aside from the door. The black market is open to you.)');
+    S.flags.lookoutMoved = 1; const p = W.npcs.lookout; if (p) p.position.set(3, groundY(3, 21), 21); npcFace.lookout = 'right';
+    await say('(The lookout steps to the other side of the door and leans against the crates. The black market is open to you.)');
   } else await say('Lookout: Nothing in here for your sort. Come back when you\'ve got some shadow on you.');
 }
 async function talkSable() {
@@ -7172,7 +7175,7 @@ async function sableChoir() {
   const y = await ask('Sable: Two. Good. You didn\'t even flinch. Join the Hollow Choir? (This path leads to a very different ending. You can still turn back until the very last moment.)', ['Join the Choir', 'Not yet']);
   if (y !== 0) return say('Sable: Suit yourself. The door stays open. It always does.');
   c.rank = 1; sfx('debuff'); banner('The Hollow Choir', 'Initiate');
-  await say('Sable presses a cold grey vial into your palm, and a strip of grey cloth for your sleeve. "Wear it where they can see it, once you\'ve done something worth wearing it for."');
+  await say('(Sable presses a cold grey vial into your palm, and a strip of grey cloth for your sleeve.)'); await say('Sable: Wear it where they can see it, once you\'ve done something worth wearing it for.');
   await say('Sable: Cantor Hesk works the Long Siding, on the road to Trothaven. He\'ll have work for you. Don\'t ask what\'s in the vial. Don\'t ever drink it.');
 }
 async function talkHesk() {
@@ -7214,7 +7217,7 @@ async function talkMercer() {
     await say('Mercer: (His hand goes to his belt.) So they sent you. I\'ve got eleven letters in my coat. Names, dates, everyone who went into the Quailmoor clinic and never came out. You\'ll have to get past me to take them.');
     const y = await ask('Mercer squares up, and lets out his Manifs.', ['Fight him', 'Walk away']); if (y !== 0) return;
     const ok = await trainerFight('Constable Mercer', [[spAt('HOPE', 2, 0), TOWNS.HOPE.lv[1] + 4], [spAt('CONFIDENCE', 2, 1), TOWNS.HOPE.lv[1] + 5]]); if (!ok) return;
-    await say('Mercer is on his knees, coat torn open, letters spilling across the floor.');
+    await say('(Mercer is on his knees, coat torn open, letters spilling across the floor.)');
   } else {
     await say('Constable Mercer: (He looks up from his desk and smiles, and pulls out the other chair.) Oh, good. A friendly face. Sit down, sit down. Kettle\'s just boiled.');
     await say('(He pours two cups of tea from the kettle on his desk, and sets one in front of each chair.)');
@@ -7224,36 +7227,36 @@ async function talkMercer() {
   }
   const k = await ask('What do you do?', dark ? ['Make him drink the vial', 'Draw your knife', 'Let him go'] : ['Tip the vial into his tea', 'Draw your knife', 'Leave him be']);
   const faceYou = async () => { npcFace.mercer = OPPD[S.dir]; await wait(400); };
-  if (k === 2 || k < 0) { if (!dark) await faceYou(); return say(dark ? 'You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. (Mercer is still a problem.)' : 'Mercer: (Over his shoulder.) Leaving already? Come back when you\'ve got time. (Mercer is still a problem.)'); }
+  if (k === 2 || k < 0) { if (!dark) await faceYou(); return say(dark ? '(You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. Mercer is still a problem.)' : 'Mercer: (Over his shoulder.) Leaving already? Come back when you\'ve got time. (Mercer is still a problem.)'); }
   S.sins = (S.sins || 0) + 3; burnLetters();
   if (k === 1) {   // the knife: the grey goes on first, so he sees it
     S.flags.greySleeve = 1;
-    if (dark) { await say('You take out the strip of grey cloth and tie it round your sleeve, slowly, while he watches.'); heroRefresh(); }
-    else { await say('Behind his back, you take out the strip of grey cloth and tie it round your sleeve.'); heroRefresh(); await faceYou(); await say('(He turns round with the letters, and sees the grey.)'); }
+    if (dark) { await say('(You take out the strip of grey cloth and tie it round your sleeve, slowly, while he watches.)'); heroRefresh(); }
+    else { await say('(Behind his back, you take out the strip of grey cloth and tie it round your sleeve.)'); heroRefresh(); await faceYou(); await say('(He turns round with the letters, and sees the grey.)'); }
     await say(dark ? 'Mercer: (Very quietly.) Of course. Of course it\'s grey.' : 'Mercer: (The letters slip out of his hands.) No. Not you. You\'re one of—');
-    await say('He gets a hand up. It doesn\'t matter.');
+    await say('(He gets a hand up. It doesn\'t matter.)');
     // the screen goes dark on the knife; you come round on his front step, with the door shut behind you
     await fadeTo(1, 900); c.mercer = 'killed';
     const [dx, dy] = MERCER_DOOR; S.map = TOWNS.HOPE.id; S.x = dx; S.y = dy + 1; S.dir = 'down'; ENTC.t = 0; buildWorld(S.map); try { playMusic(themeFor(S.map)); } catch (e) {}
     await wait(500); await fadeTo(0, 1100);
-    await say('You close the office door behind you, and you don\'t look back.');
-    await say('By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.');
+    await say('(You close the office door behind you, and you don\'t look back.)');
+    await say('(By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.)');
     return;
   }
   // the vial: the grey goes on as it takes him. On the friendly path it goes in his tea while his back is turned.
-  if (dark) await say('He fights the vial, and then he stops fighting.');
+  if (dark) await say('(He fights the vial, and then he stops fighting.)');
   else {
-    await say('While his back is turned, you empty the vial into his cup. The tea doesn\'t even change colour.');
+    await say('(While his back is turned, you empty the vial into his cup. The tea doesn\'t even change colour.)');
     await faceYou();
     await say('Mercer: (He sits back down with the letters, picks up his cup, and drinks.) Right. Where was I. The Quailmoor clinic. The first name on the list is—');
     await say('(He stops. He looks down at the cup in his hand, and then up at you.)');
   }
   S.flags.greySleeve = 1;
-  await say('While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.'); heroRefresh();
+  await say('(While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.)'); heroRefresh();
   await say(dark ? 'Mercer: (He stares at the grey cloth.) The Choir. Of course.' : 'Mercer: (He stares at the grey cloth.) The tea. You. You\'re one of—');
-  await say('His eyes go wide, then soft, then empty, like a lamp being turned down.');
+  await say('(His eyes go wide, then soft, then empty, like a lamp being turned down.)');
   c.mercer = 'numbed'; ENTC.t = 0; buildWorld(S.map); try { playMusic(themeFor(S.map)); } catch (e) {}   // the point of no return: the music turns with you
-  await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.');
+  await say('(He sits back at his desk and picks up his pen, and doesn\'t write anything at all.)');
 }
 // Rebuild just your figure (e.g. the grey cloth going on), without rebuilding the room or anyone in it
 // a dented kettle and two cups, on top of a desk
@@ -7268,13 +7271,17 @@ async function useOil() {
   const c = choir();
   if (c.rank !== 3 || c.burned) return say('A dented can of lamp oil and a tin of matches sit by the tender\'s wheel. Somebody left them here on purpose.');
   if (!c.oil) { c.oil = 1; await say('(You pick up the lamp oil and the matches.)'); }
-  const y = await ask('The office window glows. Inside, Ada is asleep in her chair with a blanket over her knees and a cat on the blanket. Soak the station and light it?', ['Light it', 'Leave']);
+  await say('(The office window glows. Inside, Ada is asleep in her chair with a blanket over her knees and a cat on the blanket.)');
+  const y = await ask('Set the station on fire?', ['Yes', 'No']);
   if (y !== 0) return;
-  await say('The oil goes on easy. The match takes three tries.');
-  c.burned = 1; S.sins = (S.sins || 0) + 4; await burnStation();
-  await say('The whole front of the station goes up with a sound like a held breath let go.');
-  await say('You don\'t stay to watch. Behind you, the lamp in the office window goes out.');
-  await say('The roof comes down at last. The cat gets out. It sits on the rails and watches you go.');
+  await say('(The oil goes on easy. The match takes three tries.)');
+  c.burned = 1; S.sins = (S.sins || 0) + 4;
+  // 30 Nov: you back away, still facing it, as it goes up
+  await Promise.all([burnStation(), (async () => { await wait(300); for (let n = 0; n < 3; n++) { const nx = S.x, ny = S.y + 1, t = tileAt(nx, ny); if (t == null || SOLID.has(t) || t === 'D' || entAt(nx, ny)) break;
+    mv.fx = S.x; mv.fy = S.y; mv.diag = false; mv.yaw = null; S.y = ny; S.dir = 'up'; mv.t = 0; mv.active = true; while (mv.active) await wait(16); S.dir = 'up'; await wait(250); } })()]);
+  await say('(The whole front of the station goes up with a sound like a held breath let go.)');
+  await say('(You don\'t stay to watch. Behind you, the lamp in the office window goes out.)');
+  await say('(The roof comes down at last. The cat gets out. It sits on the rails and watches you go.)');
   buildWorld(S.map);
 }
 async function talkConductor() {
@@ -7308,13 +7315,13 @@ async function wrenConfront() {
   await say('Wren: The Codex is the only thing holding the Hush shut. Orrin is still down there. Still holding it. If you take this to Corvin, Orrin lets go, and everyone stops. Everyone, forever.');
   const y = await ask('Wren holds the Codex to her chest.', ['Take it', 'Back down']); if (y !== 0) return say('Wren: (She doesn\'t move until you\'re gone.) Go. Please. Come back as yourself.');
   const ok = await trainerFight('Wren', [[spAt('CALM', 2, 0), 42], [spAt('HOPE', 2, 1), 43], [spAt('JOY', 2, 2), 44]]); if (!ok) return;
-  await say('Wren goes down on the Archive steps. Her spectacles skid away across the stone. She keeps hold of the Codex with both hands.');
+  await say('(Wren goes down on the Archive steps. Her spectacles skid away across the stone. She keeps hold of the Codex with both hands.)');
   const k = await ask('She will not let go.', ['Pour the vial', 'Force her hands open', 'Leave her']);
-  if (k === 2) return say('You can\'t do it. Wren watches you go, holding the Codex, crying without making a sound.');
+  if (k === 2) return say('(You can\'t do it. Wren watches you go, holding the Codex, crying without making a sound.)');
   c.codex = 1; S.flags.wrenFallen = k === 0 ? 'numbed' : 'broken'; S.sins = (S.sins || 0) + 5; MOOD.shake = .8;
-  if (k === 0) await say('She doesn\'t fight the vial. She drinks it looking straight at you. When it takes her, she smiles, very politely, the way the Numbed do, and lets go.');
-  else { await say('You force her hands open, one finger at a time. She doesn\'t cry out. She just says your name, once, as if reminding you of it.'); await say('Her tears fall on the Codex as you pull it away. They soak in, and the page drinks them.'); }
-  await say('You take the Codex of Orrin Vale. It is heavier than any book should be, and it is warm.');
+  if (k === 0) await say('(She doesn\'t fight the vial. She drinks it looking straight at you. When it takes her, she smiles, very politely, the way the Numbed do, and lets go.)');
+  else { await say('(You force her hands open, one finger at a time. She doesn\'t cry out. She just says your name, once, as if reminding you of it.)'); await say('(Her tears fall on the Codex as you pull it away. They soak in, and the page drinks them.)'); }
+  await say('(You take the Codex of Orrin Vale. It is heavier than any book should be, and it is warm.)');
   buildWorld(S.map);
 }
 async function talkFallenWren() {
@@ -7490,7 +7497,7 @@ const MERCER_WHERE = () => { const P = MAPS[TOWNS.HOPE.id], [x, y] = MERCER_DOOR
 DOOR_GUARD.r_siding_in0 = async () => { const c = choir();
   if (c.burned) { await say('There\'s no door any more. Just a black frame, and behind it the collapsed roof, still warm underneath. You don\'t look any closer.'); return false; }
   if (c.rank !== 3 || !c.oil) return true;
-  const y = await ask('You have the lamp oil and the matches. The station is quiet.', ['Burn the station', 'Go inside']); if (y !== 0) return true; await useOil(); return false; };
+  await useOil(); return false; };
 async function burnStation() {   // flames climb the station where you can watch them, then it falls in
   const R = MAPS.r_siding, dk = Object.keys(DOOR_TILES.r_siding).find(k => DOOR_TILES.r_siding[k] === 'r_siding_in0'); if (!dk) return;
   const [dx, dy] = dk.split(',').map(Number), h = R.houses.find(h => h.x + Math.floor(h.w / 2) === dx && h.y + 3 === dy), cx = h ? h.x + h.w / 2 - .5 : dx, cz = h ? h.y + 1.5 : dy - 1.5, w = h ? h.w : 4;
@@ -17309,7 +17316,7 @@ const bname = m => m === B.foe ? (B.final ? 'the Hush' : B.opt.feelOnly ? 'the g
 // B.foe / B.foeMax / B.foeModel / B.foeDef / FOE_POS always describe the foe currently being targeted or acting.
 const FOE_HOME = V3(0, 1.45, -2.2);
 const FOE_SLOTS = { 2:[V3(-1.25, 1.45, -2.3), V3(1.25, 1.45, -2.3)], 3:[V3(-2.1, 1.45, -2.5), V3(0, 1.45, -2.1), V3(2.1, 1.45, -2.5)] };
-function mkFoe(m, pos) { const max = Math.round(maxHp(m) * (1 + .2 * B.chorus.length) * climbHp()); m.hp = max; const model = buildManif(m.sp, { scale:1.2 }); model.position.copy(pos); battleScene.add(model); S.codex.seen[m.sp] = 1; return { m, max, model, pos:pos.clone(), def:0, done:false }; }
+function mkFoe(m, pos) { const max = Math.round(maxHp(m) * (1 + .2 * B.chorus.length) * climbHp()); m.hp = max; const model = plainInk(buildManif(m.sp, { scale:1.2 })); model.position.copy(pos); battleScene.add(model); S.codex.seen[m.sp] = 1; return { m, max, model, pos:pos.clone(), def:0, done:false }; }
 function useFoe(g) { if (B.cur) B.cur.def = B.foeDef; B.cur = g; B.foe = g.m; B.foeMax = g.max; B.foeModel = g.model; B.foeDef = g.def; FOE_POS.copy(g.pos); }
 const aliveFoes = () => B.group ? B.group.filter(g => g.m.hp > 0) : [];
 const foesLeft = () => B.group ? aliveFoes().length > 0 || B.reserve.length > 0 : B.foe.hp > 0;
@@ -17347,11 +17354,16 @@ function renderBHUD() {
     if (on && B.final) low = `<div class="lbl"><span>Phase ${phaseOf()} of 3</span><span>${B.numb.size ? 'Numbing your Chorus' : ''}</span></div>`;
     else if (on && !B.group) low = `<div class="lbl"><span>Understanding ${Math.round(B.res)}%</span><span>${B.opt.owner ? 'Held by ' + B.opt.owner : 'Keep ' + keepChance() + '%'}</span></div><div class="bar res"><i style="width:${B.res}%"></i></div>`;
     return `<div class="fc card${on ? ' on' : ''}${f.hp <= 0 ? ' down' : ''}"><div class="top">${B.final ? `<span class="mi" style="background:radial-gradient(circle,#050308 46%,#fff4dc 52%,#a08ce6 62%,#2a2238 78%)"></span>` : manifIcon(f)}<span class="nm">${name}</span></div>
-      <div class="int"><span style="overflow:hidden;text-overflow:ellipsis">${feel}</span><span class="lv">Lv ${f.lvl}</span></div><div class="bar"><i style="width:${fr * 100}%;background:${B.final ? '#f3efe6' : TYPES[ft].c}"></i></div>${low}</div>`; };
+      <div class="int"><span style="overflow:hidden;text-overflow:ellipsis">${feel}</span><span class="lv">Lv ${f.lvl}</span></div><div class="bar"><i style="width:${fr * 100}%;background:${B.final ? '#f3efe6' : TYPES[ft].c}"></i></div>${low}${(() => {
+        // 30 Nov: say which of your Manifs it's strong against (opposites hit each other twice as hard)
+        if (B.final || f.hp <= 0) return ''; const L = B.chorus.filter(m => m.hp > 0 && isOpp(typeOf(m), ft)).map(m => nm(m)); return L.length ? `<small class="mu s">Strong vs ${L.join(', ')}</small>` : ''; })()}</div>`; };
   const cards = B.group ? B.group.map(g => card(g, g.m, g.max, g === B.cur)) : [card(null, B.foe, B.foeMax, true)];
   if (B.group && B.reserve.length) cards.push(`<div class="fc card wait">+${B.reserve.length}<small>waiting</small></div>`);
   $('#bhud').innerHTML = (B.group && B.opt.owner ? `<div class="own">Held by ${B.opt.owner}</div>` : '') + `<div class="fcs">${cards.join('')}</div>`;
-  $('#chorus').innerHTML = B.chorus.map(m => { const r = m.hp / maxHp(m); return `<div class="cc card${m.hp <= 0 || B.numb.has(m) ? ' down' : ''}${B.acting === m ? ' act' : ''}"><div class="t">${manifIcon(m)}<span class="cn">${nm(m)}</span></div><div class="bar"><i style="width:${r * 100}%;background:${r > .5 ? '#7cbf5a' : r > .2 ? '#e8b84a' : '#d8503f'}"></i></div><small class="lh"><span>Lv ${m.lvl}</span><span>${m.hp <= 0 ? 'overwhelmed' : B.numb.has(m) ? 'numb' : m.hp + '/' + maxHp(m)}</span></small>${(() => { const st = ((B.guard.has(m) ? ' · guarding' : '') + bondTag(m)).replace(/^ · /, ''); return st ? `<small class="st">${st}</small>` : ''; })()}</div>`; }).join('');
+  $('#chorus').innerHTML = B.chorus.map(m => { const r = m.hp / maxHp(m); return `<div class="cc card${m.hp <= 0 || B.numb.has(m) ? ' down' : ''}${B.acting === m ? ' act' : ''}"><div class="t">${manifIcon(m)}<span class="cn">${nm(m)}</span></div><div class="bar"><i style="width:${r * 100}%;background:${r > .5 ? '#7cbf5a' : r > .2 ? '#e8b84a' : '#d8503f'}"></i></div><small class="lh"><span>Lv ${m.lvl}</span><span>${m.hp <= 0 ? 'overwhelmed' : B.numb.has(m) ? 'numb' : m.hp + '/' + maxHp(m)}</span></small>${(() => { const st = ((B.guard.has(m) ? ' · guarding' : '') + bondTag(m)).replace(/^ · /, ''); return st ? `<small class="st">${st}</small>` : ''; })()}${(() => {
+    // 30 Nov: matchups against the foe you're facing: its opposite is strong against it; the same feeling only lands half
+    const f = B.foe; if (!f || B.final || f.hp <= 0 || m.hp <= 0) return ''; const ft = typeOf(f), mt = typeOf(m);
+    return isOpp(mt, ft) ? `<small class="mu s">Strong vs ${nm(f)}</small>` : mt === ft ? `<small class="mu w">Weak vs ${nm(f)}</small>` : ''; })()}</div>`; }).join('');
 }
 function screenPos(v3) { const v = v3.clone().project(bcam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }
 function floatText(v3, txt, cls = '') { const [x, y] = screenPos(v3); const d = document.createElement('div'); d.className = 'dmg ' + cls; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 950); }
@@ -17376,7 +17388,7 @@ async function oppBeam(a, b) {
 const chorusActive = () => B.chorus.filter(m => m.hp > 0);
 function placeChorusModel(m, i) {
   const old = B.models.get(m); if (old) battleScene.remove(old);
-  const g = buildManif(m.sp, { scale:.95 }); g.position.copy(SLOTS[i]); g.rotation.y = Math.PI + (i - 1) * -.25; battleScene.add(g); B.models.set(m, g);
+  const g = plainInk(buildManif(m.sp, { scale:.95 })); g.position.copy(SLOTS[i]); g.rotation.y = Math.PI + (i - 1) * -.25; battleScene.add(g); B.models.set(m, g);
 }
 async function battle(foe, opt = {}) {
   await fadeTo(1, 300);
@@ -17390,7 +17402,7 @@ async function battle(foe, opt = {}) {
   FOE_POS.copy(FOE_HOME);
   if (opt.group && opt.group.length > 1 && !final) { const front = opt.group.slice(0, 3); B.reserve = opt.group.slice(3); B.group = front.map((m, i) => mkFoe(m, FOE_SLOTS[front.length][i])); useFoe(B.group[0]); }
   else { B.foeMax = Math.round(maxHp(foe) * (final ? 4.2 : (opt.heart ? 2.7 : 1 + .45 * chorus.length) * climbHp())); foe.hp = B.foeMax;
-  B.foeModel = final ? buildHush() : buildManif(foe.sp, { scale: opt.heart ? 1.8 : 1.5 }); B.foeModel.position.copy(FOE_POS); battleScene.add(B.foeModel); }
+  B.foeModel = final ? buildHush() : plainInk(buildManif(foe.sp, { scale: opt.heart ? 1.8 : 1.5 })); B.foeModel.position.copy(FOE_POS); battleScene.add(B.foeModel); }
   chorus.forEach((m, i) => placeChorusModel(m, i));
   B.hero = buildHero(S.hero); B.hero.position.set(-1.75, .28, 3.3); B.hero.rotation.y = Math.PI; battleScene.add(B.hero);
   if (!final) S.codex.seen[foe.sp] = 1;
@@ -17825,6 +17837,10 @@ async function maybeIntensify(m) {
 
 // ---------------------------------------------------------------- the Stillwell
 async function enterStillwell(fromRift, begged) {
+  // 30 Nov: on the Choir's path Wren doesn't beg. Until you've taken the Codex she stands in your way; after that there's nobody left to ask.
+  { const c = typeof choir === 'function' ? choir() : {};
+    if (c.rank >= 5 && !c.codex && !S.flags.hushDone) { await say('(Wren is standing at the top of the steps with the Codex held to her chest. She isn\'t going to let you past.)'); return wrenConfront(); }
+    if (c.rank >= 5 && c.codex) begged = true; }
   if (fromRift && Object.keys(S.hearts).length >= WN && !S.flags.hushDone && !S.flags.wardenGate && !(await wardenGate())) return;   // Warden Reyne at the edge (h19)
   if (!begged && Object.keys(S.hearts).length >= WN && !S.flags.hushDone && !S.flags.begDone) { if (!(await wrenBeg())) return; fromRift = true; }
   if (fromRift) { await say('(The floor of the Archive has split open. Stone steps lead down into dark, perfectly still water. Cold air rises out of it, and it smells of nothing at all.)'); }
@@ -18149,13 +18165,17 @@ const BLAINE_CITY = { HOPE:'city_HOPE_gotus', FEAR:'music/fear.mp3', SHAME:'musi
 // Sourbrook (A3, 30 Nov): its own track, built on Blaine's chant from the Disgust song, without the three high notes that repeated all the way through (music_src/sourbrook.py)
 const BLAINE_WAY = { CALM:'blaine_trust', CONFIDENCE:'blaine_confidence_v2', DISGUST:'sourbrook', SHAME:'blaine_anger' };
 const routeFamily = id => WHEEL.find(t => ROUTES[t].id === id);
-// 30 Nov: from the moment you betray Mercer (the point of no return) and under the Chord, every grey place keeps its own music, played slower and lower with the top rolled off.
-// The bright families sink furthest (about a third down, a fifth slower); the dark ones only a little. Nothing gets shrill.
+// 30 Nov: from the moment you betray Mercer (the point of no return) and under the Chord, the bright places sound dark (see darkTheme).
 let DARK_SKIP = 0;
 const DARK_BRIGHT = new Set(['JOY', 'HOPE', 'CALM', 'CONFIDENCE', 'SURPRISE']);
 function darkTheme(id) { const M = MAPS[id]; let base; DARK_SKIP = 1; try { base = themeFor(id); } finally { DARK_SKIP = 0; }
-  if (!base) return base; const fam = M.vibe || (M.kind === 'hub' ? 'JOY' : null), rate = !fam || DARK_BRIGHT.has(fam) ? .8 : .9, key = 'dark_' + (base.id || base.track || base.score || id) + '_' + rate;
-  return SPEC_CACHE[key] || (SPEC_CACHE[key] = { ...base, id:key, dark:rate, song:null }); }
+  // 30 Nov (second version): no slowing or lowering. A bright place plays its opposite feeling's music instead
+  // (Larkhollow gets Sorrowmere's, Trothaven gets Quailmoor's, a Joy route gets the Sadness route's); dark places keep their own; Vellum dreads.
+  if (M.kind === 'hub') return SPEC_CACHE.vellum_dread || (SPEC_CACHE.vellum_dread = MUS('vellum_dread'));
+  const fam = M.vibe; if (!fam || !DARK_BRIGHT.has(fam)) return base;
+  const opp = WHEEL[(WHEEL.indexOf(fam) + 5) % WHEEL.length], twin = DARK_TWIN[id] || (DARK_TWIN[id] = Object.keys(MAPS).find(k => MAPS[k].kind === M.kind && MAPS[k].vibe === opp && !MAPS[k].scene));
+  if (!twin) return base; DARK_SKIP = 1; try { return themeFor(twin) || base; } finally { DARK_SKIP = 0; } }
+const DARK_TWIN = {};
 const themeFor = id => { const M = MAPS[id], k = '';
   const pick = key => SPEC_CACHE[key] || (SPEC_CACHE[key] = key.startsWith('music/') ? { id:key, track:key } : MUS(key));
   if (M.music) return pick(M.music);
