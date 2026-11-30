@@ -17281,10 +17281,12 @@ async function battleTurn() {
     opts.push({ label:'Reach Out', sub: numb ? 'numb' : B.final ? 'reach the person inside' : '+Understanding', disabled:numb }, { label:'Guard', sub: numb ? 'numb' : 'halve damage', disabled:numb });
     const its = BATTLE_ITEMS.filter(k => (S.items[k] || 0) > 0);
     opts.push({ label:'Item', sub: its.length ? `${its.length} kinds` : 'none', disabled:!its.length });
-    if (numb && !its.length) { i++; continue; }   // numb and nothing in the Bag: it just stands there
+    if (numb && !its.length) { acts.push({ m, kind:'pass' }); i++; continue; }   // numb and nothing in the Bag: it just stands there
     opts.push(i > 0 ? { label:'← Back' } : { label:'Step away', sub: B.final ? 'no way back' : 'leave', disabled:B.final });
+    if (numb) opts.push({ label:'Skip', sub:'let it stand this turn' });   // 29 Nov: a numb Manif can pass instead of using an item
     const c = await choose(opts, { layout:'grid', cancel: i > 0 }), nmv = SL.length;
     if (c === -1 || (c === nmv + 3 && i > 0)) { i--; acts.pop(); continue; }
+    if (numb && c === nmv + 4) { acts.push({ m, kind:'pass' }); i++; continue; }
     if (c < nmv) { const key = SL[c]; if (!key || !m.moves.includes(key)) continue; const mv = MOVES[key]; let tgt = null; if (B.group && (mv.pow || mv.fx === 'foedef-')) { tgt = await chooseTarget(mv.name); if (!tgt) continue; } acts.push({ m, kind:'move', mv:key, tgt }); }
     else if (c === nmv) { let tgt = null; if (B.group) { tgt = await chooseTarget('Reach Out'); if (!tgt) continue; } acts.push({ m, kind:'reach', tgt }); }
     else if (c === nmv + 1) acts.push({ m, kind:'guard' });
@@ -17327,6 +17329,7 @@ async function battleTurn() {
     else if (q.kind === 'reach') await doReach(q.m);
     else if (q.kind === 'guard') await say(`${nm(q.m)} braces itself.`);
     else if (q.kind === 'item') await useItem(q.m, q.item, q.on);
+    else if (q.kind === 'pass') await say(`${nm(q.m)} stands still, numb, and lets the turn go by.`);
     if (await understandCheck()) break;
   }
   if (B.understood) return checkEnd();
