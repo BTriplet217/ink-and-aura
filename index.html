@@ -1940,6 +1940,8 @@ function buildHero(kind) {
     sh.add(part(new THREE.CylinderGeometry(.048, .042, .3, 14), sleeve, [0, -.15, 0], { ink:1.12 }));
     sh.add(part(new THREE.CylinderGeometry(.05, .05, .08, 14), kind === 'f' ? C.fur : C.belt, [0, -.28, 0]));
     sh.add(part(new THREE.SphereGeometry(.045, 12, 10), kind === 'm' ? C.skin : C.jacket || C.corset, [0, -.34, 0]));
+    // 30 Nov: the grey cloth Sable gives you goes on your upper left sleeve in Mercer's office (S.flags.greySleeve), where he can see it
+    if (sx < 0 && typeof S !== 'undefined' && S && S.flags && (S.flags.greySleeve || S.choir && S.choir.rank >= 3)) sh.add(part(new THREE.CylinderGeometry(.06, .06, .085, 14), '#5f5e66', [0, -.11, 0], { ink:1.12 }));
     arms.push(sh); inner.add(sh);
   }
   // cape (m, nb)
@@ -1952,8 +1954,8 @@ function buildHero(kind) {
     const ci = new THREE.Mesh(cg, toon(C.capeIn, { side:THREE.BackSide }));
     const co = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color:0x1b1512, side:THREE.BackSide })); co.scale.set(1.04, 1.01, 1.04);
     cape.add(cm, ci, co);
-    cape.add(part(new THREE.TorusGeometry(.2, .05, 12, 24), C.cape, [0, -.02, 0], { rot:[Math.PI / 2, 0, 0] }));
-    cape.add(part(new THREE.TorusGeometry(.045, .015, 8, 20), C.gold, [0, -.04, .2], { shadow:false }));
+    // (30 Nov: no rolled collar round the neck; at game size it read as a scarf. The gold clasp now pins the cape at the chest.)
+    cape.add(part(new THREE.TorusGeometry(.04, .014, 8, 20), C.gold, [0, -.09, .165], { shadow:false }));
     inner.add(cape);
   }
   // head
@@ -7170,7 +7172,7 @@ async function sableChoir() {
   const y = await ask('Sable: Two. Good. You didn\'t even flinch. Join the Hollow Choir? (This path leads to a very different ending. You can still turn back until the very last moment.)', ['Join the Choir', 'Not yet']);
   if (y !== 0) return say('Sable: Suit yourself. The door stays open. It always does.');
   c.rank = 1; sfx('debuff'); banner('The Hollow Choir', 'Initiate');
-  await say('Sable presses a cold grey phial into your palm, and a strip of grey cloth for your sleeve. "Wear it where they can see it."');
+  await say('Sable presses a cold grey phial into your palm, and a strip of grey cloth for your sleeve. "Wear it where they can see it, once you\'ve done something worth wearing it for."');
   await say('Sable: Cantor Hesk works the Long Siding, on the road to Trothaven. He\'ll have work for you. Don\'t ask what\'s in the phial. Don\'t ever drink it.');
 }
 async function talkHesk() {
@@ -7178,7 +7180,7 @@ async function talkHesk() {
   if (!c.rank) return say('A grey-coated man is writing in a ledger with a very small, very neat hand. He doesn\'t look up. "Move along. Nothing to see. Nothing to feel."');
   if (c.rank === 1) {
     await say('Cantor Hesk: Sable\'s initiate. Good. The Choir has a problem, and problems have names.');
-    await say('Hesk: Constable Aldous Mercer of Trothaven. He\'s been writing to the Archive about our clinics. Letters with dates. Letters with names. Letters with the number of people who went into the Quailmoor clinic and never came out.');
+    await say('Hesk: Constable Aldous Mercer of Trothaven. He\'s been writing to the Archive about the people who went into the Quailmoor clinic and never came out.');
     await say('Hesk: Make him stop writing. However you like. The phial is quieter. A knife is quicker. I won\'t ask which.');
     await say(`Hesk: He keeps an office in Trothaven. The Constable's Office, ${MERCER_WHERE()}. You'll find him at his desk. He's always at his desk.`);
     c.rank = 2; return;
@@ -7204,16 +7206,18 @@ async function talkMercer() {
   const c = choir();
   if (c.mercer === 'numbed') return say('Constable Mercer sits at the desk with his pen raised over a blank page. A drop of ink has dried on the nib. It has been dry for a long time.');
   if (c.rank < 2) return say(pickA(['Constable Mercer: Evening. Keep to the lit streets. The Choir\'s been taking people again, and I can\'t prove it yet.', 'Mercer: Two more gone from Quailmoor last week. I\'m writing it all down. Somebody at the Archive has to listen.']));
-  await say('Constable Mercer: (He sees the grey on your sleeve, and his hand goes to his belt.) So they sent someone. I wondered who it would be.');
-  await say('Mercer: I\'ve got eleven letters in my coat. Names, dates, the lime pit at the Quailmoor clinic. You\'ll have to take them off my body.');
+  await say('Constable Mercer: (He looks up from his desk, and something in your face makes his hand go to his belt.) So they sent someone. I wondered who it would be.');
+  await say('Mercer: I\'ve got eleven letters in my coat. Names, dates, everyone who went into the Quailmoor clinic and never came out. You\'ll have to get past me to take them.');
   const y = await ask('Mercer squares up, and lets out his Manifs.', ['Fight him', 'Walk away']); if (y !== 0) return;
   const ok = await trainerFight('Constable Mercer', [[spAt('HOPE', 2, 0), TOWNS.HOPE.lv[1] + 4], [spAt('CONFIDENCE', 2, 1), TOWNS.HOPE.lv[1] + 5]]); if (!ok) return;
   await say('Mercer is on his knees, coat torn open, letters spilling across the floor.');
   const k = await ask('What do you do with him?', ['Make him drink the phial', 'Draw your knife', 'Let him go']);
   if (k === 2) return say('You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. (Mercer is still a problem.)');
   c.mercer = k === 0 ? 'numbed' : 'killed'; S.sins = (S.sins || 0) + 3; burnLetters();
-  if (k === 0) { await say('He fights the phial, and then he doesn\'t. His eyes go wide, then soft, then empty, like a lamp being turned down.'); await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.'); }
-  else { await say('He gets a hand up. It doesn\'t matter. You close the office door behind you on your way out, and you don\'t look back.'); await say('By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.'); }
+  S.flags.greySleeve = 1;
+  if (k === 0) { await say('He fights the phial, and then he stops fighting. While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.'); buildWorld(S.map);
+    await say('Mercer: (He stares at the grey cloth.) The Choir. You\'re one of—'); await say('His eyes go wide, then soft, then empty, like a lamp being turned down.'); await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.'); }
+  else { await say('He gets a hand up. It doesn\'t matter. You close the office door behind you on your way out, and you don\'t look back.'); await say('By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.'); await say('(Outside, you tie the grey cloth round your sleeve.)'); }
   buildWorld(S.map);
 }
 function burnLetters() { S.flags.mercerLetters = 0; }
@@ -7426,7 +7430,7 @@ function noticesHTML() {
 // Mercer works at a desk in the Constable's Office (the last resident house on Trothaven's south side, given a civic front).
 const MERCER_ROOM = (() => { const P = MAPS[TOWNS.HOPE.id]; const ids = Object.values(P.doors).filter(id => MAPS[id].room && MAPS[id].room.npcs && MAPS[id].room.npcs[0] && MAPS[id].room.npcs[0].id === 'home_res'); return ids[ids.length - 1]; })();
 const MERCER_DOOR = (() => { const P = MAPS[TOWNS.HOPE.id]; return Object.keys(P.doors).find(k => P.doors[k] === MERCER_ROOM).split(',').map(Number); })();
-const MERCER_WHERE = () => { const P = MAPS[TOWNS.HOPE.id], [x, y] = MERCER_DOOR; return `the ${y > P.h / 2 ? 'south' : 'north'} ${x > P.w / 2 ? 'east' : 'west'} side of town, with the clock over the door`; };
+const MERCER_WHERE = () => { const P = MAPS[TOWNS.HOPE.id], [x, y] = MERCER_DOOR; return `on the ${y > P.h / 2 ? 'south' : 'north'}${x > P.w / 2 ? 'east' : 'west'} side of town`; };
 (function () {
   const P = MAPS[TOWNS.HOPE.id], old = MAPS[MERCER_ROOM], [dx, dy] = MERCER_DOOR;
   const h = P.houses.find(h => h.x + Math.floor(h.w / 2) === dx && h.y + 3 === dy); if (h) { h.role = 'archive'; h.name = 'Constable\'s Office'; }
