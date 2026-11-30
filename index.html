@@ -12703,25 +12703,25 @@ const ANIMALS = [
   ['r_coast', 'gull', 15, 13, 'left', 'A gull stands on one leg and screams at nothing in particular.'],
   ['saltmere', 'gull', 10, 8, 'left', 'A gull is eyeing the fisherman\'s bait bucket. It has done this before.'],
   ['saltmere', 'gull', 14, 12, 'down', 'A gull circles the ice-cream cart, lands, and pretends it was always here.'],
-  ['saltmere', 'cat', 31, 18, 'down', 'A ginger harbour cat, fat on fish heads. It lets you scratch behind one ear, then leaves.', { c:'#e0904a' }],
+  ['saltmere', 'cat', 31, 18, 'down', 'A ginger harbour cat, fat on fish heads. It lets you scratch behind one ear, then leaves.', { c:'#e0904a', dark:'The ginger harbour cat takes one look at you and is gone under the ice-cream cart. It doesn\'t come out while you\'re here.' }],
   // (26 Nov) the Pinewind doe is gone: at game scale it read as a stray dog in the trees
   // ['r_pinewind', 'deer', 18, 5, 'right', 'A doe, standing very still between the pines. When you breathe out, she\'s gone and back again, further off.'],
   ['r_pinewind', 'rabbit', 33, 23, 'left', 'A rabbit freezes in the bracken, sure that if it doesn\'t move, you can\'t see it.'],
-  ['holdfast', 'dog', 24, 13, 'down', 'A big shaggy dog with a red collar. It decides you\'re all right and leans its whole weight on your leg.', { c:'#6a4a32', collar:1 }],
+  ['holdfast', 'dog', 24, 13, 'down', 'A big shaggy dog with a red collar. It decides you\'re all right and leans its whole weight on your leg.', { c:'#6a4a32', collar:1, dark:'The big shaggy dog sees you coming. Its ears go flat and its tail goes still, and it backs away to stand behind the nearest person. It won\'t come any closer.' }],
   ['holdfast', 'chicken', 15, 20, 'right', 'A hen scratches at the dirt, finds something, and is very pleased about it.'],
   ['holdfast', 'chicken', 17, 21, 'left', 'A speckled hen eyes your boots in case they\'re edible.', { c:'#a8784a' }],
   ['holdfast', 'goat', 8, 18, 'right', 'A goat chewing on a tin can label. It does not stop chewing while it looks at you.'],
   ['r_dustline', 'cow', 28, 8, 'right', 'A dairy cow chewing slowly, looking at you the way cows look at everything.'],
   ['r_dustline', 'cow', 25, 9, 'left', 'A cow flicks a fly off with its tail. Then another. It\'s going to be a long afternoon.'],
   ['r_dustline', 'chicken', 34, 13, 'down', 'A hen marches across the road like she owns it. Out here, she might.', { c:'#c8783a' }],
-  ['cobb_hollow', 'dog', 14, 15, 'right', 'A tired old hound asleep in the shade of Dutch\'s garage. One ear lifts when you pass.', { c:'#a07a4a' }],
-  ['cobb_hollow', 'cat', 9, 23, 'up', 'A thin black cat on a porch step. It watches you all the way down the street.', { c:'#2a2628' }],
+  ['cobb_hollow', 'dog', 14, 15, 'right', 'A tired old hound asleep in the shade of Dutch\'s garage. One ear lifts when you pass.', { c:'#a07a4a', dark:'The old hound lifts its head when you pass. It watches you without blinking, and doesn\'t lay its head down again until you\'re gone.' }],
+  ['cobb_hollow', 'cat', 9, 23, 'up', 'A thin black cat on a porch step. It watches you all the way down the street.', { c:'#2a2628', dark:'The thin black cat is off the step and under the porch before you\'re anywhere near it.' }],
   ['cobb_hollow', 'chicken', 30, 12, 'left', 'A rooster struts along the fence and crows, late, at nobody.', { c:'#a8452f' }]
 ];
 { const byMap = {}; ANIMALS.forEach((a, i) => (byMap[a[0]] = byMap[a[0]] || []).push([i, ...a]));
   for (const map in byMap) { const base = REGION_NPCS[map]; if (!base) continue;
     REGION_NPCS[map] = () => { const out = base(); for (const [i, , kind, x, y, dir, line, o] of byMap[map]) { const [ax, ay] = spotNear(map, x, y, out);
-        out.push({ id:'animal' + i, x:ax, y:ay, dir, animal:true, name:null, model:() => { const g = CRIT[kind](o || {}); g.userData.ph = i * 1.7; return g; }, talk:() => say(line) }); }
+        out.push({ id:'animal' + i, x:ax, y:ay, dir, animal:true, name:null, model:() => { const g = CRIT[kind](o || {}); g.userData.ph = i * 1.7; return g; }, talk:() => say(S.flags.doom && o && o.dark ? o.dark : line) }); }   // 30 Nov: while the Chord holds, the dogs and cats won't come near you
       return out; }; } }
 // =============================================================================
 //  STONE — the Numbed are people turned to stone: their own clothes, hair and
@@ -15728,12 +15728,14 @@ async function coastBeating(ash) {
 
 // ---- 30 Nov: Evander, like the other real friends, leaves for good when the Chord rings. He takes his young fighters to Holdfast,
 // where they drill in the yard by the meeting hall. He's never fought, never greyed, and never in Highcrest again.
-const EV_HOLD = () => ({ id:'evander_hf', x:20, y:12, dir:'down', name:'Evander', look:IDRIS, real:true, faces:true, folk:false, noComp:true,
+const EV_HOLD = () => ({ id:'evander_hf', x:21, y:13, dir:'down', name:'Evander', look:IDRIS, real:true, faces:true, folk:false, noComp:true,
   talk:() => sayAs('Evander', S.flags.doom ? deal('evhf_doom', ['(He steps between you and the kids without a word, and stays there.) Not here. Not near them. Walk.', 'Holdfast took us in the night the bells rang. You don\'t get to follow us here.', 'They\'re drilling. They don\'t need to see you. Go.'])
     : deal('evhf_after', ['You turned it back. Good. That doesn\'t mean we\'re coming back.', '(Watching the kids spar.) They train every morning. Not for a Proving. So nobody can take anything from them again.', 'I heard what you did after. Undoing it counts. It doesn\'t count for everything.'])) });
-const EV_KIDS = () => [[19, 14, 'right'], [21, 14, 'left']].map(([x, y, dir], i) => ({ id:'evkid_hf' + i, x, y, dir, name:'Young fighter', look:folkLook('CONFIDENCE', 40 + i), noComp:true,
+const EV_KIDS = () => [[20, 14, 'right'], [22, 14, 'left']].map(([x, y, dir], i) => ({ id:'evkid_hf' + i, x, y, dir, name:'Young fighter', look:folkLook('CONFIDENCE', 40 + i), noComp:true,
   talk:() => say(i ? '(She doesn\'t take her eyes off her sparring partner.) Evander says never look away first.' : '(He wipes his face on his sleeve.) We had to leave Highcrest. Evander says we\'ll go back when it\'s worth going back to.') }));
-{ const _hf = REGION_NPCS.holdfast; REGION_NPCS.holdfast = function () { const out = _hf.apply(this, arguments); return wreaked() && !S.flags.ruin ? out.concat([EV_HOLD(), ...EV_KIDS()]) : out; }; }
+{ const _hf = REGION_NPCS.holdfast; REGION_NPCS.holdfast = function () { const out = _hf.apply(this, arguments); if (!(wreaked() && !S.flags.ruin)) return out;
+    for (const e of [EV_HOLD(), ...EV_KIDS()]) { const [x, y] = spotNear('holdfast', e.x, e.y, out); out.push({ ...e, x, y }); }   // never on someone else's tile (Posy stands at 20,12)
+    return out; }; }
 // =============================================================================
 //  WORK TO BE HAD (26 Nov) — anyone with a side job for you carries a small glowing orb over their head.
 //    bright orb : they have work to offer, or you can hand it in now
