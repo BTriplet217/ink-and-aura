@@ -7267,6 +7267,11 @@ function teaSet() { const g = new THREE.Group(), top = .74, z = .17;
   return g; }
 function heroRefresh() { if (!W.player) return; const o = W.player, n = buildHero(S.hero); n.position.copy(o.position); n.rotation.copy(o.rotation); n.visible = o.visible; n.userData.fpHid = o.userData.fpHid; world.remove(o); world.add(n); W.player = n; }
 function burnLetters() { S.flags.mercerLetters = 0; }
+// 30 Nov: picking up the oil by the train only gives it to you; the question comes when you walk up to the station's door
+async function pickOil() { const c = choir();
+  if (c.rank !== 3 || c.burned) return say('(A dented can of lamp oil and a tin of matches sit by the tender\'s wheel. Somebody left them here on purpose.)');
+  if (!c.oil) { c.oil = 1; await say('(You pick up the lamp oil and the matches.)'); ENTC.t = 0; }
+  return say('(Siding Station is the building just north of the tracks. Walk up to its front door.)'); }
 async function useOil() {
   const c = choir();
   if (c.rank !== 3 || c.burned) return say('A dented can of lamp oil and a tin of matches sit by the tender\'s wheel. Somebody left them here on purpose.');
@@ -7438,7 +7443,7 @@ function questEnts(map, base) {
     // bounty targets stand somewhere you can see them (never tucked behind a hedge or a house) under a gold marker
     if (t && st.rogue === 1) { const [x, y] = clearSpot(map, 7, 14, all()); out.push({ id:'rogue', x, y, dir:'down', manif:spAt(t, 2, 1), odd:true, mark:true, markH:1.6, talk:() => fightRogue(t, false) }); }
     if (t && st.elder === 1) { const [x, y] = clearSpot(map, 18, 6, all()); out.push({ id:'elder', x, y, dir:'down', manif:heartOf(t), big:true, odd:true, mark:true, markH:2.6, talk:() => fightRogue(t, true) }); }
-    if (map === 'r_siding') { out.push(at2(map, all(), { id:'hesk', moral:'cruel', temper:'judge', noComp:true, look:CHOIR_LOOK, name:'Cantor Hesk', talk:talkHesk }, 14, 32)); if (!c.burned) out.push(at2(map, all(), { id:'oil', item:true, talk:useOil }, 4, 28));
+    if (map === 'r_siding') { out.push(at2(map, all(), { id:'hesk', moral:'cruel', temper:'judge', noComp:true, look:CHOIR_LOOK, name:'Cantor Hesk', talk:talkHesk }, 14, 32)); if (!c.burned && !c.oil) out.push(at2(map, all(), { id:'oil', item:true, talk:pickOil }, 4, 28));
       else out.push(at2(map, all(), { id:'ada_board', note:true, talk:() => say('(What\'s left of the station sign hangs by one nail. The lamp under it is out. Someone has painted a name on the board beneath it, in careful letters: ADA.)') }, 18, 22)); }
     if (map === 'r_throat') { out.push(at2(map, all(), { id:'conductor', moral:'cruel', temper:'judge', noComp:true, look:CONDUCTOR_LOOK, name:'The Conductor', talk:talkConductor }, 13, 5)); }
   }
@@ -18169,13 +18174,13 @@ const routeFamily = id => WHEEL.find(t => ROUTES[t].id === id);
 let DARK_SKIP = 0;
 const DARK_BRIGHT = new Set(['JOY', 'HOPE', 'CALM', 'CONFIDENCE', 'SURPRISE']);
 function darkTheme(id) { const M = MAPS[id]; let base; DARK_SKIP = 1; try { base = themeFor(id); } finally { DARK_SKIP = 0; }
-  // 30 Nov (second version): no slowing or lowering. A bright place plays its opposite feeling's music instead
-  // (Larkhollow gets Sorrowmere's, Trothaven gets Quailmoor's, a Joy route gets the Sadness route's); dark places keep their own; Vellum dreads.
-  if (M.kind === 'hub') return SPEC_CACHE.vellum_dread || (SPEC_CACHE.vellum_dread = MUS('vellum_dread'));
-  const fam = M.vibe; if (!fam || !DARK_BRIGHT.has(fam)) return base;
-  const opp = WHEEL[(WHEEL.indexOf(fam) + 5) % WHEEL.length], twin = DARK_TWIN[id] || (DARK_TWIN[id] = Object.keys(MAPS).find(k => MAPS[k].kind === M.kind && MAPS[k].vibe === opp && !MAPS[k].scene));
-  if (!twin) return base; DARK_SKIP = 1; try { return themeFor(twin) || base; } finally { DARK_SKIP = 0; } }
-const DARK_TWIN = {};
+  // 30 Nov (third version): new pieces written for the dark path (music_src/grey.py): each bright place has its own,
+  // the same place gone wrong. Dark-feeling places keep their own music.
+  const pk = key => SPEC_CACHE[key] || (SPEC_CACHE[key] = MUS(key));
+  if (M.kind === 'hub') return pk('grey_vellum');
+  const fam = M.kind === 'route' ? routeFamily(id) : M.vibe; if (!fam || !DARK_BRIGHT.has(fam)) return base;
+  const kind = M.kind === 'city' ? 'city' : M.kind === 'route' ? 'route' : M.kind === 'way' ? 'way' : null;
+  return kind ? pk(`grey_${kind}_${fam}`) : base; }
 const themeFor = id => { const M = MAPS[id], k = '';
   const pick = key => SPEC_CACHE[key] || (SPEC_CACHE[key] = key.startsWith('music/') ? { id:key, track:key } : MUS(key));
   if (M.music) return pick(M.music);
