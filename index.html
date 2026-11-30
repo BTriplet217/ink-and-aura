@@ -10034,7 +10034,7 @@ const CLOVER_FURN = [...[1, 2, 3, 4, 8, 9, 10, 11].map(x => ['bookcase', x, 1]),
 })();
 async function talkMarsh() {
   const s = auraSide();
-  if (s === 'shadow') { await sayAs('Marsh', 'Stop. Right there. (He has a rifle, and it\'s pointed at the ground near your feet, which is the polite version.)');
+  if (s === 'shadow') { await sayAs('Marsh', 'Stop. Right there. (He has a rifle, and it\'s pointed at the ground near your feet.)');
     return sayAs('Marsh', 'You can walk around. You can buy what Earl sells you. You go near our kids and I will put you in the ground and plant tomatoes on you.'); }
   if (s === 'even') return sayAs('Marsh', 'Visitor. Fine. Stay where people can see you and we\'ll get along.');
   if (s === 'hurt') { await sayAs('Marsh', 'You look like the grey years. (He lowers the rifle all the way.) Go and see Lottie at the diner. Tell her Marsh said you need feeding.');
@@ -12368,7 +12368,7 @@ async function startWayBack() {
 }
 async function unbindHeart(t) {
   const c = await ask(`The bound Heart of ${TOWNS[t].name} hums under the grey, like something holding its breath.`, ['Unbind it', 'Leave it']); if (c !== 0) return;
-  const ep = (S.epi && S.epi.grey || {})[t], D = EPI_DATA[t], jw = D && (t === 'CONFIDENCE' && evS(t).idrisDead ? D.alt : D.who);
+  const ep = (S.epi && S.epi.grey || {})[t], D = EPI_DATA[t], jw = D && (evAlt(t) ? D.alt : D.who);
   if (ep === 'joined' && !(S.wbGuard = S.wbGuard || {})[t]) {   // the ones who joined you won't let it go
     await say(`${jw}: (Grey sleeve, standing between you and the shrine.) No. You gave us the quiet. You don't get to take it back.`);
     const ok = await trainerFight(jw, [[spAt(t, 2, 0), 68], [spAt(t, 2, 1), 69], [spAt(t, 2, 2), 70]]); if (!ok) return;
