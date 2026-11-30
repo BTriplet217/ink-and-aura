@@ -6415,11 +6415,11 @@ async function talkSable() {
     if (lab === 'Sell a Manif') return sellToSable();
     if (lab === 'The Choir') return sableChoir();
     if (lab !== 'Just talk') return;
-    return say(['Sable: The Choir\'s hiring. Strong feelings, bottled, sold to people too numb to make their own. Good money.', 'Sable: Ever wonder where the Numbed\'s feelings go? Somebody\'s selling them. Might as well be us.', 'Sable: Last man who tried to rob this stall, I opened him from the belly up and sold what came out of him by the bottle. Rage, mostly. Good vintage.'][S.steps % 3]);
+    return say(['Sable: The Choir\'s hiring. Strong feelings, bottled, sold to people too numb to make their own. Good money.', 'Sable: Ever wonder where the Numbed\'s feelings go? Somebody\'s selling them. Might as well be us.', 'Sable: Last man who tried to rob this stall, went home a lot lighter than he came. I bottled his temper and sold it. Rage, mostly. Good vintage.'][S.steps % 3]);
   }
   if (auraAtMost('shadowed')) {
     await say('Sable: Now THIS one I can work with. We\'ve got use for what you hold.');
-    if (!S.flags.sableGift) { S.flags.sableGift = 1; S.items.tonic += 3; await say('Sable: Bitter Tonic. Puts anything back on its feet. Don\'t ask what\'s in it.'); await say('You received 3 Bitter Tonics.'); }
+    if (!S.flags.sableGift) { S.flags.sableGift = 1; S.items.tonic += 3; await say('Sable: Bitter Tonic. Puts anything back on its feet. Don\'t ask what\'s in it.'); await say('You received 3 Bitter Tonics.'); return talkSable(); }   // 30 Nov: and straight on to what she sells
   } else await say('Sable: You smell like sunlight and good intentions. Get lost.');
 }
 async function talkKeeper(t) {
@@ -7218,27 +7218,39 @@ async function talkMercer() {
   } else {
     await say('Constable Mercer: (He looks up from his desk and smiles, and pulls out the other chair.) Oh, good. A friendly face. Sit down, sit down. Tea\'s cold, but it\'s tea.');
     await say('Mercer: I\'ve got eleven letters here. Names, dates, everyone who went into the Quailmoor clinic and never came out. Somebody at the Archive has to read them. You look like someone who listens.');
-    await say('(He turns away to sort the letters into order for you.)');
+    await say('(He turns his back to sort the letters into order for you.)');
+    npcFace.mercer = S.dir; await wait(450);   // he really does turn away
   }
   const k = await ask('What do you do?', dark ? ['Make him drink the phial', 'Draw your knife', 'Let him go'] : ['Force the phial on him', 'Draw your knife', 'Leave him be']);
-  if (k === 2 || k < 0) return say(dark ? 'You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. (Mercer is still a problem.)' : 'Mercer: (Over his shoulder.) Leaving already? Come back when you\'ve got time. (Mercer is still a problem.)');
-  c.mercer = k === 0 ? 'numbed' : 'killed'; S.sins = (S.sins || 0) + 3; burnLetters();
+  const faceYou = async () => { npcFace.mercer = OPPD[S.dir]; await wait(400); };
+  if (k === 2 || k < 0) { if (!dark) await faceYou(); return say(dark ? 'You leave him there, gathering his letters with shaking hands. The Choir will hear you hesitated. (Mercer is still a problem.)' : 'Mercer: (Over his shoulder.) Leaving already? Come back when you\'ve got time. (Mercer is still a problem.)'); }
+  S.sins = (S.sins || 0) + 3; burnLetters();
   if (k === 1) {   // the knife: the grey goes on first, so he sees it
     S.flags.greySleeve = 1;
-    await say(dark ? 'You take out the strip of grey cloth and tie it round your sleeve, slowly, while he watches.' : 'Behind his back, you take out the strip of grey cloth and tie it round your sleeve. He turns round with the letters, and sees it.'); buildWorld(S.map);
+    if (dark) { await say('You take out the strip of grey cloth and tie it round your sleeve, slowly, while he watches.'); heroRefresh(); }
+    else { await say('Behind his back, you take out the strip of grey cloth and tie it round your sleeve.'); heroRefresh(); await faceYou(); await say('(He turns round with the letters, and sees the grey.)'); }
     await say(dark ? 'Mercer: (Very quietly.) Of course. Of course it\'s grey.' : 'Mercer: (The letters slip out of his hands.) No. Not you. You\'re one of—');
-    await say('He gets a hand up. It doesn\'t matter. You close the office door behind you on your way out, and you don\'t look back.');
+    await say('He gets a hand up. It doesn\'t matter.');
+    // the screen goes dark on the knife; you come round on his front step, with the door shut behind you
+    await fadeTo(1, 900); c.mercer = 'killed';
+    const [dx, dy] = MERCER_DOOR; S.map = TOWNS.HOPE.id; S.x = dx; S.y = dy + 1; S.dir = 'down'; ENTC.t = 0; buildWorld(S.map); try { playMusic(themeFor(S.map)); } catch (e) {}
+    await wait(500); await fadeTo(0, 1100);
+    await say('You close the office door behind you, and you don\'t look back.');
     await say('By morning the letters are gone, and so is Constable Mercer. Nobody asks. Nobody ever asks in Trothaven.');
-  } else {   // the phial: the grey goes on as it takes him
-    await say(dark ? 'He fights the phial, and then he stops fighting.' : 'He\'s still mid-sentence when you move. He doesn\'t understand what\'s happening until the phial is at his lips, and by then it\'s too late to fight it.');
-    S.flags.greySleeve = 1;
-    await say('While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.'); buildWorld(S.map);
-    await say(dark ? 'Mercer: (He stares at the grey cloth.) The Choir. Of course.' : 'Mercer: (He stares at the grey cloth.) The Choir. You\'re one of—');
-    await say('His eyes go wide, then soft, then empty, like a lamp being turned down.');
-    await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.');
+    return;
   }
-  buildWorld(S.map);
+  // the phial: the grey goes on as it takes him
+  if (!dark) await faceYou();
+  await say(dark ? 'He fights the phial, and then he stops fighting.' : 'He turns back round, still mid-sentence, and you move. He doesn\'t understand what\'s happening until the phial is at his lips, and by then it\'s too late to fight it.');
+  S.flags.greySleeve = 1;
+  await say('While it takes hold, you take out the strip of grey cloth and tie it round your sleeve, slowly, where he can still see it.'); heroRefresh();
+  await say(dark ? 'Mercer: (He stares at the grey cloth.) The Choir. Of course.' : 'Mercer: (He stares at the grey cloth.) The Choir. You\'re one of—');
+  await say('His eyes go wide, then soft, then empty, like a lamp being turned down.');
+  c.mercer = 'numbed'; ENTC.t = 0; buildWorld(S.map);
+  await say('He sits back at his desk and picks up his pen, and doesn\'t write anything at all.');
 }
+// Rebuild just your figure (e.g. the grey cloth going on), without rebuilding the room or anyone in it
+function heroRefresh() { if (!W.player) return; const o = W.player, n = buildHero(S.hero); n.position.copy(o.position); n.rotation.copy(o.rotation); n.visible = o.visible; n.userData.fpHid = o.userData.fpHid; world.remove(o); world.add(n); W.player = n; }
 function burnLetters() { S.flags.mercerLetters = 0; }
 async function useOil() {
   const c = choir();
@@ -18124,12 +18136,19 @@ const BLAINE_CITY = { HOPE:'city_HOPE_gotus', FEAR:'music/fear.mp3', SHAME:'musi
 // Sourbrook (A3, 30 Nov): its own track, built on Blaine's chant from the Disgust song, without the three high notes that repeated all the way through (music_src/sourbrook.py)
 const BLAINE_WAY = { CALM:'blaine_trust', CONFIDENCE:'blaine_confidence_v2', DISGUST:'sourbrook', SHAME:'blaine_anger' };
 const routeFamily = id => WHEEL.find(t => ROUTES[t].id === id);
+// 30 Nov: under the Chord, every grey place keeps its own music, played slower and lower with the top rolled off.
+// The bright families sink furthest (about a third down, a fifth slower); the dark ones only a little. Nothing gets shrill.
+let DARK_SKIP = 0;
+const DARK_BRIGHT = new Set(['JOY', 'HOPE', 'CALM', 'CONFIDENCE', 'SURPRISE']);
+function darkTheme(id) { const M = MAPS[id]; let base; DARK_SKIP = 1; try { base = themeFor(id); } finally { DARK_SKIP = 0; }
+  if (!base) return base; const fam = M.vibe || (M.kind === 'hub' ? 'JOY' : null), rate = !fam || DARK_BRIGHT.has(fam) ? .8 : .9, key = 'dark_' + (base.id || base.track || base.score || id) + '_' + rate;
+  return SPEC_CACHE[key] || (SPEC_CACHE[key] = { ...base, id:key, dark:rate, song:null }); }
 const themeFor = id => { const M = MAPS[id], k = '';
   const pick = key => SPEC_CACHE[key] || (SPEC_CACHE[key] = key.startsWith('music/') ? { id:key, track:key } : MUS(key));
   if (M.music) return pick(M.music);
   if (M.scene) return SPEC_CACHE['ev_' + M.scene] || (SPEC_CACHE['ev_' + M.scene] = { id:'ev_' + M.scene, score:'ev_' + M.scene, vol:.72 });   // event scenes: their own dark pieces
   if (M.kind === 'inside') return themeFor(M.route);
-  if (S && S.flags && S.flags.doom && !S.flags.atoned && M.kind !== 'still' && !(M.kind === 'city' && (S.freed || {})[M.vibe])) return pick('doom_world');
+  if (!DARK_SKIP && S && S.flags && S.flags.doom && !S.flags.atoned && M.kind !== 'still' && M.kind !== 'region' && !(M.kind === 'city' && (S.freed || {})[M.vibe])) return darkTheme(id);
   if (M.kind === 'hub') return pick(S && S.flags && S.flags.hushDone ? 'vellum_restored' : S && Object.keys(S.hearts || {}).length >= WN ? 'vellum_dread' : 'vellum');
   if (M.kind === 'route') { const f = routeFamily(id); return pick(f === 'CALM' ? 'city_SURPRISE' : 'route_' + f); }   // Reedwater and Caprice swapped songs (26 Nov)
   if (M.kind === 'still') return pick('stillwell');
@@ -18317,12 +18336,18 @@ function preloadMusic(th) { if (th && th.track && AC.ctx) loadTrack(th.track).ca
 class TrackPlayer {
   constructor(th) { this.th = th; this.dead = false; this.bus = AC.ctx.createGain(); this.bus.gain.value = 0; this.bus.connect(AC.music);
     const p = loadTrack(th.track);
-    p.then(buf => { if (this.dead) return; const s = AC.ctx.createBufferSource(); s.buffer = buf; s.loop = true; const LP = TRACK_LOOP[th.track]; s.loopStart = LP ? LP[0] : 0; s.loopEnd = LP ? Math.min(LP[1], buf.duration) : th.gapless ? buf.duration : Math.max(0, buf.duration - .03); s.connect(this.bus); s.start(); this.src = s; const t = AC.ctx.currentTime; this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime((th.trackVol || 1) * (th.gapless ? .8 : .9), t + .35); })
+    p.then(buf => { if (this.dead) return; const s = AC.ctx.createBufferSource(); s.buffer = buf; s.loop = true; if (th.dark) s.playbackRate.value = th.dark; const LP = TRACK_LOOP[th.track]; s.loopStart = LP ? LP[0] : 0; s.loopEnd = LP ? Math.min(LP[1], buf.duration) : th.gapless ? buf.duration : Math.max(0, buf.duration - .03); s.connect(this.bus); s.start(); this.src = s; const t = AC.ctx.currentTime; this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime((th.trackVol || 1) * (th.gapless ? .8 : .9), t + .35); })
      .catch(() => { TRACK_CACHE.delete(th.track); if (this.dead) return; const fb = th.fallback || { ...AREA_SPECS.vellum }; this.fb = new MidiPlayer({ ...fb, song:fb.song || (fb.song = composeSong(fb)) }); }); }
   stop(fade = 1.1) { this.dead = true; const c = AC.ctx, b = this.bus, s = this.src; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + fade); if (this.fb) this.fb.stop(fade); setTimeout(() => { try { s && s.stop(); b.disconnect(); } catch (e) {} }, (fade + 2) * 1000); }
 }
 // Change of place: the old piece fades all the way out first, then the new one fades in.
-function startPlayer(th) { if (th.score && SCORES[th.score]) return new MidiPlayer({ ...th, song:th.song || (th.song = SCORES[th.score]()) }); if (th.track) return new TrackPlayer(th); if (th.midi && MIDI_SONGS[th.midi]) return new MidiPlayer(th); return new MidiPlayer({ ...th, song:th.song || (th.song = composeSong(th)) }); }
+function darkSong(S0, rate) { const semi = Math.round(12 * Math.log2(rate)), k = 1 / rate;
+  return { ...S0, n:S0.n.map(e => { const o = e.slice(); o[0] = e[0] * k; o[1] = e[1] * k; if (S0.inst[e[4]] !== 'drum') o[2] = e[2] + semi; return o; }), len:S0.len * k, loopFrom:S0.loopFrom ? S0.loopFrom * k : S0.loopFrom }; }
+function darkWrap(p, th) { if (!th.dark || !p) return p; const c = AC.ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2000; lp.Q.value = .5;
+  const node = p.out || p.bus; try { node.disconnect(AC.music); } catch (e) {} node.connect(lp); lp.connect(AC.music); return p; }
+function startPlayer(th) { if (th.dark && !th._darkDone) { th._darkDone = 1; const src = th.score && SCORES[th.score] ? SCORES[th.score]() : th.midi && MIDI_SONGS[th.midi] ? MIDI_SONGS[th.midi] : (!th.track ? composeSong(th) : null); if (src) th.song = darkSong(src, th.dark); }
+  return darkWrap(startPlayer0(th), th); }
+function startPlayer0(th) { if (th.score && SCORES[th.score]) return new MidiPlayer({ ...th, song:th.song || (th.song = SCORES[th.score]()) }); if (th.track) return new TrackPlayer(th); if (th.midi && MIDI_SONGS[th.midi]) return new MidiPlayer(th); return new MidiPlayer({ ...th, song:th.song || (th.song = composeSong(th)) }); }
 function playMusic(th) {
   if (!th) return;
   if (!AC.ctx) { AC.pending = th; return; }
