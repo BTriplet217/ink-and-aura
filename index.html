@@ -5659,11 +5659,29 @@ function setDlg(text, hold) {
   if (who && typeof notePerson === 'function') notePerson(who);
   dlgEl.classList.toggle('hold', !!hold); dlgEl.classList.remove('hidden');
   // 30 Nov: the box is always three lines tall. A longer line is split into pages at a word; "more ▼" shows that another page follows.
-  const pages = hold ? [{ text:plain, segs }] : dlgPaginate(segs, plain);
+  // 30 Nov: someone who talks and does something gets separate beats, in order: their words in their own box, then what
+  // they do in the narration box (or the other way round). Questions waiting on a choice stay as one box.
+  const mode0 = { narr, who, you:who === 'You' };
+  let pages;
+  if (hold) pages = [{ text:plain, segs, ...mode0 }];
+  else {
+    const beats = []; for (const g of segs) { if (!g.t.trim()) continue; const nb = g.it && !narr && segs.some(x => !x.it && x.t.trim()); const last = beats[beats.length - 1];
+      if (last && last.nb === nb) last.list.push(g); else beats.push({ nb, list:[g] }); }
+    pages = [];
+    for (const bt of beats) { let t = bt.list.map(g => g.t).join(bt.nb ? ' ' : '').replace(/\s+/g, ' ').trim();
+      if (bt.nb) { t = t[0].toUpperCase() + t.slice(1); if (!/[.!?…"'”’]$/.test(t)) t += '.'; }
+      const sg = bt.nb ? [{ t, it:false, a:0, m:typeof nameMarks === 'function' ? nameMarks(t) : [] }] : (() => { const out = []; let pos = 0; const raw = bt.list.map(g => g.t).join(''), lead = raw.length - raw.trimStart().length, tl = raw.trim().length;
+        return dlgCut(bt.list.map(g => { const r = { ...g, a:pos }; pos += g.t.length; return r; }), lead, lead + tl); })();
+      const md = bt.nb ? { narr:true, who:'', you:false } : mode0; dlgMode(md);
+      for (const pg of dlgPaginate(sg, sg.map(g => g.t).join(''))) pages.push({ ...pg, ...md }); }
+    if (!pages.length) pages = [{ text:plain, segs, ...mode0 }];
+  }
+  dlgMode(pages[0]);
   UI.dlg = { text:pages[0].text, segs:pages[0].segs, shown: hold ? pages[0].text.length : 0, res:null, hold, pages:pages.slice(1) };
   nxtEl.textContent = UI.dlg.pages.length ? 'more ▼' : '▼';
   UI.dlg.drawn = -1; dlgShow(UI.dlg, UI.dlg.shown);
 }
+function dlgMode(p) { dlgEl.classList.toggle('narr', !!p.narr); dlgEl.classList.toggle('you', !!p.you); whoEl.textContent = p.who || ''; whoEl.style.display = p.who ? '' : 'none'; }
 // Cut the segments of a line to the characters [a, b) of its plain text, keeping italics and name colours.
 function dlgCut(segs, a, b) { const out = []; let pos = 0;
   for (const g of segs) { const s0 = Math.max(a, g.a), e0 = Math.min(b, g.a + g.t.length); if (e0 <= s0) continue;
@@ -5823,7 +5841,7 @@ function press(b) {
   // advances. A short guard after a line completes stops button-mashing from skipping lines unread.
   if (UI.dlg) { if (b === 'a' || b === 'b') { const d = UI.dlg, now = performance.now();
       if (d.shown < d.text.length) { d.shown = d.text.length; dlgShow(d, d.shown); d.readyAt = now + 320; }
-      else if (d.pages && d.pages.length && now >= (d.readyAt || 0)) { const pg = d.pages.shift(); d.text = pg.text; d.segs = pg.segs; d.shown = 0; d.drawn = -1; d.readyAt = 0; nxtEl.textContent = d.pages.length ? 'more ▼' : '▼'; dlgShow(d, 0); }
+      else if (d.pages && d.pages.length && now >= (d.readyAt || 0)) { const pg = d.pages.shift(); if ('narr' in pg) dlgMode(pg); d.text = pg.text; d.segs = pg.segs; d.shown = 0; d.drawn = -1; d.readyAt = 0; nxtEl.textContent = d.pages.length ? 'more ▼' : '▼'; dlgShow(d, 0); }
       else if (d.res && now >= (d.readyAt || 0)) { const r = d.res; d.res = null; UI.dlg = null; r(); } } return; }
   if (UI.list && UI.list.res) return navList(b);
   if (endingHandler) return endingHandler(b);
@@ -10323,6 +10341,19 @@ function worldMapSheet() {
     <p style="text-align:center;font-size:13px;margin:8px 0 0">${settled} of ${WHEEL.length} Hearts settled · ${been} of ${N.length} places visited</p>`;
 }
 function mapLine() { const n = mapNodes().N.find(x => x.id === hereId()); return n ? `You are in ${n.name}.` : `You are somewhere the map doesn\'t reach.`; }
+
+// 30 Nov: Marsh doesn't wait to be approached. When you come in from the Pinewind he steps out to meet you at the gate
+// and says his piece: always the first time, and every time after that if you look like trouble.
+{ const _cm = changeMap; changeMap = async function (ex) { const from = S.map; await _cm.apply(this, arguments);
+    if (S.map !== 'holdfast' || from !== 'r_pinewind') return;
+    if (S.flags.marshMet && auraSide() !== 'shadow') return;
+    const T = (x, y) => (MAPS.holdfast.tiles[y] || [])[x], free = (x, y) => T(x, y) != null && !SOLID.has(T(x, y)) && T(x, y) !== 'D';
+    const spot = [[S.x + 2, S.y], [S.x + 1, S.y], [S.x + 2, S.y - 1], [S.x + 2, S.y + 1]].find(([x, y]) => free(x, y));
+    if (spot) { ENT_OVR['holdfast:marsh_h'] = [spot[0], spot[1], 'left']; ENTC.t = 0; }
+    await wait(450); S.dir = 'right';
+    const e = (ents(S.map) || []).find(x => x.id === 'marsh_h'); S.flags.marshMet = 1;
+    if (e && e.talk) await e.talk(); else await talkMarsh();
+  }; }
 // =============================================================================
 //  THE DRAGON'S TABLE — a D&D group in a house in Larkhollow (Joy).
 //    Morwen (Mary)   — the DM, drow sorcerer, at the far end of the table
@@ -15605,10 +15636,10 @@ const EXILE_LINES = {
     roast:['The kazoo alarm still goes off when you walk in. I could fix it. I won\'t.', 'I wrote up a report on you. Who for? Nobody. It just felt good.', 'Want coffee? It\'s decaf. You don\'t get the good stuff yet.', 'Turned it back, huh. Took you long enough.'],
     thaw:['Real coffee. Don\'t get used to it. ...Fine. Get a little used to it.', 'Fixed the alarm. Mostly. It still kazoos a little when you come in. Tradition.', 'Lio waves at you from the window now. That means something.'],
     okay:['Hey, pal. Coffee\'s on. The good stuff.', 'Still got the kazoo alarm. It\'s sentimental now.', 'Proud of you for turning it back. Still gonna bring it up at every dinner. That\'s the deal.'] },
-  clover:{ doom:['(Clover is on the step with the bat across her knees.) No. Turn around. I moved to the edge of the world to get away from what you did, and you followed me.', 'I had a whole wall of first editions. I left it, because of you, nerd. Bad nerd.', 'Take one more step and you\'ll find out exactly what the bat is for.'],
+  clover:{ doom:['(Clover is on the step with the bat across her knees.) No. Turn around. I moved to the edge of the world to get away from what you did, and you followed me.', 'I had a whole wall of first editions. I left it, because of you, {name}.', 'Take one more step and you\'ll find out exactly what the bat is for.'],
     roast:['Oh look, the bell-ringer. I\'m not lending you a book. You lose books. You lose countries.', 'You turned it back? Wow. Do you want a medal? I have a bat.', 'My new couch is smaller. I blame you personally.', 'I\'m reading a book about a villain. It\'s about you. Well. It feels like it\'s about you.'],
     thaw:['Fine. Sit on the step. Not the good step.', 'You can borrow a book. A paperback. One you can\'t ruin. ...Well. You could. Don\'t.', 'You\'re less terrible than you were. That\'s not a compliment. It\'s a measurement.'],
-    okay:['Hey, nerd. Sit. There\'s tea. Don\'t make the sea go grey.', 'I like it out here. The gulls don\'t remember what you did. I do. I like you anyway.', 'You can borrow the good books again. The person who silenced a whole country and then said sorry. Very literary.'] }
+    okay:['Hey, {name}. Sit. There\'s tea. Don\'t make the sea go grey.', 'I like it out here. The gulls don\'t remember what you did. I do. I like you anyway.', 'You can borrow the good books again. The person who silenced a whole country and then said sorry. Very literary.'] }
 };
 const DND_EXILE_SEAT = { morwen:[6, 1, 'down'], saffi:[4, 4, 'right'], tam:[8, 4, 'left'], brand:[8, 2, 'left'], lio:[4, 2, 'right'] };
 function dndExilePeople() {
@@ -15704,7 +15735,7 @@ async function coastTalk(who) {
     if (ash) await sayAs('Ashlynn', '(Still reading.) They\'d probably kill you. Tam and Brand would walk you out first. You wouldn\'t enjoy the walk.');
     else await sayAs('Clover', 'They\'d probably kill you, honestly. And I\'d bring snacks.');
     return; }
-  await sayAs('Clover', 'That\'s two. I count, nerd. I count pages, I count the links on that gate chain, and I count how many times a villain walks up my step.');
+  await sayAs('Clover', 'That\'s two. I count, {name}. I count pages, I count the links on that gate chain, and I count how many times a villain walks up my step.');
   if (ash) await sayAs('Ashlynn', '(She closes the book on her finger.) You really don\'t want to find out what three is.');
   else await sayAs('Clover', '(She lifts the bat off her knees an inch, and sets it down again.) You don\'t want to find out what three is.');
 }
