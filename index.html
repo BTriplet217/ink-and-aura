@@ -25,7 +25,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #dlg .txt{display:block;height:4.5em;overflow:hidden}#dlg.narr .txt{height:4.65em}#dlg.hold .txt{overflow-y:auto}
 #dlg .who{position:absolute;top:-17px;left:16px;background:var(--ink);color:var(--gold);font:19px 'IM Fell English SC',serif;padding:3px 14px 4px;border-radius:8px;letter-spacing:.5px}
 .card .mu{display:block;font-weight:800;font-size:11px;letter-spacing:.02em;margin-top:2px}.card .mu.s{color:#2f7a33}.card .mu.w{color:#9a4a2a}
-#dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
+#dlg .nm-it{color:#6a3d9a;font-weight:700}#dlg.narr .nm-it{color:#d6b8f4}#dlg.you .nm-it{color:#5e3590}.opt .itico{flex:0 0 auto;margin-right:10px}.opt .itx{display:flex;flex-direction:column;min-width:0;flex:1}.opt .itx .sub{margin-left:0;text-align:left}#toast .itico{vertical-align:middle;margin-right:4px}#dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
 #dlg .sd{color:#5e4e3e;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:.94em}
 /* descriptions: what's happening, with no one speaking. A darker, quieter box, centred, in italics. */
 #dlg.narr{background:rgba(30,24,20,.92);color:#f6ecd6;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:18px;line-height:1.55;letter-spacing:.01em;text-align:center;border-color:rgba(196,138,44,.6)}
@@ -6825,11 +6825,11 @@ async function sellToSable() {
 // ---------------------------------------------------------------- the Bag ----
 async function bagMenu() {
   for (;;) {
-    const keys = Object.keys(ITEMS).filter(k => (S.items[k] || 0) > 0);
-    const i = await listChoose(keys, { title:'Bag', sub:`${S.marks || 0} Marks${S.veil > 0 ? ` · Veiled for ${Math.ceil(S.veil)}s` : ''}`, empty:'Nothing in your bag. Shops in every town sell supplies.',
-      render: k => `<span class="rowname">${ITEMS[k].name}</span><span class="sub">×${S.items[k]} · ${itemInfo(k)}</span>` });
+    const keys = bagKeys();   // 30 Nov: with pictures, and the story things you're carrying (h54)
+    const i = await listChoose(keys, { title:'Bag', sub:`${S.marks || 0} Marks${S.veil > 0 ? ` · Veiled for ${Math.ceil(S.veil)}s` : ''}`, empty:'Nothing in your bag. Shops in every town sell supplies.', render:bagRow });
     if (i < 0) return closeSheet();
     const k = keys[i], it = ITEMS[k];
+    if (KEEPS[k]) { closeSheet(); await say('(' + KEEPS[k].name + '. ' + keepDesc(k) + ')'); return; }
     if (it.veil) { S.items.veil--; S.veil = it.veil; closeSheet(); auraPulse = 1; await say('You drape the Grey Veil over your shoulders. For a while, everyone will read you as Neutral.'); continue; }
     if (it.home) { S.items.waystone--; closeSheet(); await fadeTo(1, 400); S.map = 'vellum'; S.x = 16; S.y = 18; S.dir = 'up'; buildWorld('vellum'); playMusic(themeFor('vellum')); await fadeTo(0, 400); toast('Vellum', 'Waystone'); return; }
     if (it.fieldUse) { closeSheet(); await it.fieldUse(); return; }
@@ -7333,8 +7333,9 @@ async function wrenConfront() {
 }
 function wrenWhere() {
   const F = S.flags || {}; if (F.wrenDrowned || !introDone()) return 'hub';
-  const down = F.wrenDown || F.hushDone || F.doom;
-  if (down) return F.atoned ? 'hub' : 'still';
+  // 30 Nov (evening): on the good path she comes home once the Hush is faced; on the dark path she stays below until A Way Back
+  if (F.atoned || (F.hushDone && !F.doom)) return 'hub';
+  if (F.wrenDown || F.doom) return 'still';
   return Object.keys(S.hearts || {}).length >= WN ? 'archive' : 'hub'; }
 function wrenStillSpot(map, taken) {   // beside the path, never on it: by the foot of the steps until the Hush is faced, then at the water's edge
   const T = MAPS[map].tiles, C = S.flags.hushDone ? [[13,8],[14,8],[8,8],[13,9],[7,8]] : [[12,22],[13,22],[12,21],[9,22],[8,22],[12,23],[13,21]];
@@ -7346,8 +7347,7 @@ async function talkWrenStill() {
   if (F.wrenFallen === 'numbed') await say('(Wren stands at the edge of the water with her hands folded. She smiles at you, politely, the way the Numbed do.)');
   else if (F.wrenFallen) await say('(Wren sits on the bottom step with her bandaged hands in her lap. She doesn\'t look at you, but she doesn\'t leave either.)');
   else if (!F.hushDone) await say(wrenCold() ? 'Wren: I came down because somebody has to see what you do here. Go on.' : 'Wren: I can\'t fight it. But I wasn\'t going to let you come down here alone. I\'ll be right here.');
-  else if (F.doom) await say('Wren: (She doesn\'t turn round. She is watching the water hum.) I\'m staying. Somebody should be awake down here, even if it\'s only me.');
-  else await say('Wren: Orrin held this shut for forty years on his own. I\'m going to sit with him a while. Come and find me down here, {name}.');
+  else await say('Wren: (She doesn\'t turn round. She is watching the water hum.) I\'m staying. Somebody should be awake down here, even if it\'s only me.');
   await say('(Everything you carry is back to full health.)');
   const c = await ask(F.wrenFallen === 'numbed' ? 'Wren: Yes? Whatever you need.' : 'Wren: Do you need anything from the Archive stores?', ['Archive Supply', 'Leave']);
   if (c === 0) return openShop('archive');
@@ -8148,7 +8148,7 @@ async function evJoyGilt() { const s = evS('JOY'); if (s.sc >= 3) return;
   await evWalk('JOY', [['gilt', 11, 1, 'up']], 900);
   const smash = async (skip) => { s.broke = s.broke || {}; for (let i = 0; i < 4; i++) { const xy = [[2, 3], [10, 3], [3, 5], [9, 5]][i]; s.broke[i] = 1; evRedrawOne('sh' + i); evMist(xy[0], xy[1], '#ffd77a', 10, 3.2, 2400); await wait(450); }
     await evMist(6, 6, '#ffe2a0', 22, 6, 3200); };
-  if (c === 1) await evHoldUp(EV_HELD.jar('#ffd870'), '(You take one jar down, still warm, and slip it into your coat.)');
+  if (c === 1) s.jarKept = 1; if (c === 1) await evHoldUp(EV_HELD.jar('#ffd870'), '(You take one jar down, still warm, and slip it into your coat.)');
   if (c !== 2) await smash();
   s.sc = 3;
   if (c === 0) { evRedraw(); await say('(You sweep the shelves clean. The jars burst one after another, and gold mist pours up the well shaft like smoke up a chimney. Far above, a child shrieks with laughter at nothing at all.)'); s.st = 9; await evReward(250, [['quill', 2], ['cake', 3]]); }
@@ -18953,7 +18953,7 @@ function notePerson(who) { who = String(who || '').trim(); if (!who || NM.pp.has
   const w = who.split(' '); if (w.length > 3 || !w.every(x => /^[A-Z][a-z'’-]+$/.test(x)) || (typeof ROLE_WORDS !== 'undefined' && ROLE_WORDS.has(w[0]))) return;
   NM.pp.add(who); NM.re = null; }
 function nameMarks(t) { if (!t || t.length < 3) return [];
-  if (!NM.re) { const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), all = [...nmPlaces()].map(x => [x, 'nm-pl']).concat([...NM.pp].map(x => [x, 'nm-pp'])).sort((a, b) => b[0].length - a[0].length);
+  if (!NM.re) { const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), all = [...nmItems()].map(x => [x, 'nm-it']).concat([...nmPlaces()].map(x => [x, 'nm-pl']), [...NM.pp].map(x => [x, 'nm-pp'])).sort((a, b) => b[0].length - a[0].length);
     NM.kind = new Map(all);   // no lookbehind (older Safari can't parse it): the character before is captured instead
     try { NM.re = new RegExp(`(^|[^A-Za-z'’])(The )?((?:(?:${NM_TITLES.join('|')}) (?=[A-Z]))?(?:${all.map(a => esc(a[0])).join('|')}))(?![A-Za-z’]|'[a-rt-z])`, 'g'); NM.tre = new RegExp(`^(?:${NM_TITLES.join('|')}) `); } catch (e) { NM.re = /$^/g; } }
   const out = []; let m; NM.re.lastIndex = 0;
@@ -18965,6 +18965,130 @@ function nameMarks(t) { if (!t || t.length < 3) return [];
     try { if (S && S.map !== lastMap) { lastMap = S.map; const M = MAPS[S.map];
         if (S.flags && S.flags.doom && M && (M.kind === 'city' || M.kind === 'way') && greyMap(S.map)) setTimeout(() => { if (S.map === M.id || MAPS[S.map] === M) toast('Everyone stops talking when you arrive', M.name); }, 1600); } } catch (e) {}
     return r; }; }
+// =============================================================================
+//  ITEMS (30 Nov, evening): a picture for every item, story things kept in the Bag, and item names coloured in dialogue.
+// =============================================================================
+// ---- pictures: small ink drawings, drawn in code as SVG (40×40), one per kind of thing, tinted per item
+const IK = '#2b2118';   // the ink line
+const ICON_GLYPH = (() => {
+  const st = `stroke="${IK}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"`;
+  const P = (d, f) => `<path d="${d}" fill="${f || 'none'}" ${st}/>`, C = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f || 'none'}" ${st}/>`;
+  const E = (x, y, rx, ry, f) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f || 'none'}" ${st}/>`, R = (x, y, w, h, r, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f || 'none'}" ${st}/>`;
+  const HI = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>`;
+  return {
+    cake: c => E(20, 31, 15, 4, '#efe6d6') + P('M8 19v9c0 3 24 3 24 0v-9', c) + E(20, 19, 12, 4, '#f6e2b0') + P('M10 20c2 4 4 0 6 3s4-1 6 2 4-2 6 1', 'none') + C(20, 13, 3, '#c8323c'),
+    bottle: c => R(17, 5, 6, 5, 1.5, '#a0784c') + P('M17 10h6v4c5 2 7 6 7 11v8c0 2-2 3-4 3H14c-2 0-4-1-4-3v-8c0-5 2-9 7-11z', c) + HI('M14 20v9'),
+    vial: c => R(16, 4, 8, 5, 1.5, '#7a6a5a') + P('M17 9h6v20a3 3 0 0 1-6 0z', c) + P('M15 9h10', '') + HI('M19 13v12'),
+    jar: c => R(10, 7, 20, 6, 2, '#a0784c') + P('M11 13h18v17c0 3-2 5-5 5h-8c-3 0-5-2-5-5z', c) + HI('M15 17v11'),
+    lantern: c => P('M15 8a5 5 0 0 1 10 0', '') + R(13, 10, 14, 4, 1.5, '#6a5a48') + P('M14 14h12l2 16H12z', c) + R(11, 30, 18, 4, 1.5, '#6a5a48') + HI('M17 17v9'),
+    charm: c => P('M20 4v8', '') + C(20, 4, 2) + P('M20 34C9 26 7 20 10 16s8-3 10 1c2-4 7-5 10-1s1 10-10 18z', c) + HI('M13 19c0-2 1-3 3-3'),
+    cup: c => P('M9 14h18v13c0 4-3 7-7 7h-4c-4 0-7-3-7-7z', c) + P('M27 17h3a4 4 0 0 1 0 8h-3', '') + P('M14 10c0-2 2-2 2-4M20 10c0-2 2-2 2-4', ''),
+    quill: c => P('M31 5C19 7 11 17 9 31c8-6 18-11 22-26z', c) + P('M9 31L6 35M12 26l10-12', ''),
+    cloth: c => P('M7 9c6 2 20 2 26 0-1 8 2 16 0 24-4-2-8 2-13 0s-9 2-13 0c2-8-1-16 0-24z', c) + P('M13 12c1 6-1 12 0 18M24 12c-1 6 1 12 0 18', ''),
+    stone: c => P('M8 24c-2-9 5-17 13-17s13 7 11 16-6 11-13 11-10-4-11-10z', c) + P('M16 15l4 5-3 5M22 14l2 4M24 23l-4 2', ''),
+    shard: c => P('M20 4l9 13-4 17h-10l-4-14z', c) + P('M20 4l-2 16 7 14M18 20l-7 0', '') + HI('M17 10l-2 7'),
+    card: c => R(8, 7, 24, 27, 3, c) + P('M14 14l1.5 3 3 1.5-3 1.5-1.5 3-1.5-3-3-1.5 3-1.5zM25 22l1 2 2 1-2 1-1 2-1-2-2-1 2-1z', '#fff6c8'),
+    ticket: c => P('M6 13h28v4a3 3 0 0 0 0 6v4H6v-4a3 3 0 0 0 0-6z', c) + P('M14 13v14', '') + P('M18 18h10M18 22h7', ''),
+    needle: c => P('M9 31L30 10', '') + E(31, 9, 2.5, 4, 'none') + P('M9 31l-2 3', '') + P('M12 28c4 4 10 2 14 6', c === 'none' ? '' : 'none'),
+    apple: c => P('M20 12c-6-4-14 0-13 9 1 9 7 14 13 11 6 3 12-2 13-11 1-9-7-13-13-9z', c) + P('M20 12c0-4 1-6 3-8M21 9c3-2 6-1 7 1', '') + HI('M12 19c0-2 1-3 2-4'),
+    bowl: c => P('M6 19h28c0 8-6 14-14 14S6 27 6 19z', c) + E(20, 19, 14, 3, '#f0dcae') + P('M15 14c0-2 2-2 2-5M22 14c0-2 2-2 2-5', ''),
+    wrap: c => R(12, 14, 16, 12, 5, c) + P('M12 17L5 13v14l7-4M28 17l7-4v14l-7-4', c) + P('M17 15v10M23 15v10', ''),
+    tin: c => R(10, 10, 20, 22, 3, c) + E(20, 10, 10, 3, '#cfc6b8') + P('M10 17h20M10 25h20', ''),
+    wheel: c => P('M6 18c0-5 6-8 14-8s14 3 14 8v8c0 5-6 8-14 8S6 31 6 26z', c) + E(20, 18, 14, 8, '#f6dc80') + P('M20 18l12-4', '') + C(13, 18, 1.5),
+    pie: c => P('M6 25l28-11v8L6 33z', '#e8c690') + P('M6 25l20-15c4 0 8 2 8 4z', c) + P('M12 21l3-1M18 17l3-1M24 13l3-1', ''),
+    bread: c => P('M6 26c-1-8 6-14 14-14s15 6 14 14c0 3-2 5-5 5H11c-3 0-5-2-5-5z', c) + P('M13 18l3 4M19 16l3 5M25 17l3 4', ''),
+    potato: c => P('M8 22c-2-7 5-13 12-12s13 3 13 10-6 13-14 12S9 28 8 22z', c) + C(15, 18, 1) + C(24, 16, 1) + C(22, 25, 1) + C(14, 26, 1),
+    egg: c => P('M20 5c-7 0-12 11-12 18s5 12 12 12 12-5 12-12S27 5 20 5z', c) + P('M12 21c3 2 5-2 8 0s5-2 8 0', '') + HI('M14 13c1-2 2-3 3-4'),
+    book: c => P('M8 7h20a3 3 0 0 1 3 3v24H11a3 3 0 0 1-3-3z', c) + P('M8 31a3 3 0 0 1 3-3h20', '') + P('M14 13h11M14 17h8', ''),
+    flower: c => C(20, 15, 3, '#f6d860') + C(20, 9, 4, c) + C(26, 14, 4, c) + C(24, 21, 4, c) + C(16, 21, 4, c) + C(14, 14, 4, c) + C(20, 15, 3, '#f6d860') + P('M20 24v11M20 30c-3-2-5-2-7-1', ''),
+    baton: c => P('M8 32L30 10', '') + P('M7 33l3-1-1 3z', '#efe6d6') + C(31, 9, 3, c),
+    badge: c => P('M14 4l6 8 6-8', '') + P('M14 4h-4l6 9M26 4h4l-6 9', c) + C(20, 24, 10, '#e6c060') + P('M20 18l2 4 4 .5-3 3 1 4-4-2-4 2 1-4-3-3 4-.5z', c),
+    coin: c => C(20, 20, 13, c) + C(20, 20, 9) + HI('M13 15c1-2 3-4 6-4'),
+    cap: c => P('M7 24c0-9 6-14 13-14s13 5 13 14z', c) + P('M4 25c8-3 24-3 32 0-1 3-4 4-7 4H11c-3 0-6-1-7-4z', c) + C(20, 10, 2, c),
+    ribbon: c => C(20, 13, 8, c) + P('M15 19l-4 16 5-3 3 4 1-15M25 19l4 16-5-3-3 4', c) + C(20, 13, 4, '#fff3c0'),
+    sash: c => P('M8 6l8 0 16 28h-8z', c) + P('M24 34l4-6 4 6', c) + P('M13 6l14 25', ''),
+    tassel: c => C(20, 9, 4, c) + P('M17 13h6l4 20H13z', c) + P('M17 18v14M20 18v15M23 18v14', ''),
+    key: c => C(13, 13, 7, c) + C(13, 13, 2.5, '#2b2118') + P('M18 18l15 15M26 26l3-3M30 30l3-3', ''),
+    locket: c => P('M20 3c-6 0-6 6 0 6s6-6 0-6z', '') + P('M20 9c-8 0-13 6-13 13s5 12 13 12 13-5 13-12-5-13-13-13z', c) + P('M15 22c0-3 3-5 5-2 2-3 5-1 5 2s-5 6-5 6-5-3-5-6z', '#fff3c0'),
+    soldier: c => R(15, 3, 10, 7, 2, '#2b2118') + C(20, 13, 4, '#f0c8a0') + R(14, 17, 12, 10, 2, c) + P('M16 27v8M24 27v8', '') + P('M14 20l-3 6M26 20l3 6', ''),
+    scroll: c => P('M10 9h20v22H10z', c) + E(10, 20, 3, 11, c) + E(30, 20, 3, 11, c) + P('M15 15h10M15 20h10M15 25h6', '') + P('M19 31v5l2-2 2 2v-5', '#c8323c'),
+    drawing: c => R(7, 7, 26, 26, 2, '#fbf4e2') + P('M12 27l6-12 4 6 3-4 4 10', c) + C(25, 13, 3, '#f6d860'),
+    papers: c => P('M10 10h16l4 4v20H10z', '#f3ead6') + P('M7 7h16l4 4v20H7z', c) + P('M11 15h11M11 19h11M11 23h8', ''),
+    letter: c => R(5, 10, 30, 21, 2, c) + P('M5 11l15 11 15-11', '') + C(20, 23, 3, '#c8323c'),
+    photo: c => R(6, 8, 28, 24, 2, '#fbf4e2') + R(9, 11, 22, 16, 1, c) + C(17, 18, 3, '#f0dcb0') + P('M12 27l5-6 4 4 3-3 5 5', ''),
+    shears: c => C(12, 29, 5, c) + C(28, 29, 5, c) + P('M15 25L27 6M25 25L13 6', '') + C(20, 17, 1.5),
+    coil: c => { const d = 'M8 12c0-4 24-4 24 0s-24 4-24 8 24 4 24 8-24 4-24 8'; return `<path d="${d}" fill="none" stroke="${IK}" stroke-width="5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>`; },
+    horn: c => P('M6 25l3-8 17-6c4-1 8 2 8 5v6c0 3-4 6-8 5L9 21z', c) + E(31, 19, 3, 8, '#e0b860') + P('M4 27l5-6', '') + HI('M14 17l10-3'),
+    bell: c => P('M20 4v4', '') + P('M10 28c0-2 2-3 2-8 0-7 4-12 8-12s8 5 8 12c0 5 2 6 2 8z', c) + E(20, 28, 11, 3, c) + C(20, 33, 2.5, '#6a6470') + HI('M15 20c0-4 1-7 3-8'),
+    oilcan: c => P('M10 15h16v18H10z', c) + P('M26 18l8-6', '') + P('M14 15v-4h8v4', '') + P('M13 21h10', '') + R(29, 5, 6, 6, 1, '#f0d6a0'),
+    crate: c => R(6, 9, 28, 24, 2, c) + P('M6 9l28 24M34 9L6 33', '') + R(6, 9, 28, 24, 2),
+    tickets: c => P('M5 16l20-6 2 6a3 3 0 0 0 1 5l1 4-20 6-1-4a3 3 0 0 0-2-5z', '#d84a4a') + P('M11 14h22v4a3 3 0 0 0 0 6v4H11v-4a3 3 0 0 0 0-6z', c) + P('M17 14v14', ''),
+  };
+})();
+// What each item looks like: [drawing, colour]
+const ITEM_ART = {
+  cake:['cake', '#e0a050'], tonic:['bottle', '#6f8f3a'], salts:['jar', '#cfd8e0'], wind:['bottle', '#8fd0e8'], hearth:['lantern', '#ffd27a'], charm:['charm', '#e47aa0'],
+  ember:['bottle', '#e0602e'], iron:['cup', '#8a8f96'], quill:['quill', '#e8dcc0'], veil:['cloth', '#9a96a0'], waystone:['stone', '#7fb8c0'], glitterCard:['card', '#d880e0'],
+  bloodink:['vial', '#5a1e3a'], needle:['needle', 'none'], phial:['vial', '#8e8a94'], ash:['shard', '#6a6670'], marrow:['bottle', '#6a2438'],
+  apple:['apple', '#d8343c'], cocoa:['cup', '#7a4a2a'], fritter:['bread', '#e0a860'], taffy:['wrap', '#f0a0c0'], chowder:['bowl', '#efe3c8'], ration:['tin', '#8a8a6a'],
+  wheel:['wheel', '#f0c850'], pie:['pie', '#6a7ad0'], coffee:['cup', '#e8e0d4'], potato:['potato', '#c8a070'], spud:['potato', '#c8a070'], roastpot:['potato', '#9a6a3a'],
+  lioEgg:['egg', '#a0d8b0'], ledger:['book', '#4a4048'], wrenflower:['flower', '#c8a0e0'], baton:['baton', '#3a3640'], oath:['badge', '#a87a3a'],
+  ks_drawing:['drawing', '#e86040'], ks_ticket:['ticket', '#e0c890'], ks_cap:['cap', '#4a6a8a'], ks_sash:['sash', '#c8a03a'], ks_ghost:['ticket', '#b0b8d8'],
+  ks_rope:['tassel', '#a83a3a'], ks_feather:['quill', '#b08860'], ks_ribbon:['ribbon', '#9a6aa0'], ks_key:['key', '#9a8a5a'], ks_badge:['badge', '#c84a3a'],
+  ks_token:['coin', '#b0a890'], ks_cinder:['stone', '#5a5058'], scone:['bread', '#e8c890'], boil:['bowl', '#e05a3a'], sweettea:['cup', '#c88a3a'], beans:['bowl', '#8a4a2a'],
+  sarsaparilla:['bottle', '#5a2e1e'], ashbread:['bread', '#a08870'], locket:['locket', '#d8b860'], ribbon:['ribbon', '#5a8ad0'], soldier:['soldier', '#3a5ab0'],
+  names:['book', '#6a6068'], penny:['coin', '#c87a40'], medal:['badge', '#4a7a9a'], retraction:['scroll', '#efe4cc'], doctorate:['scroll', '#f3e8d0'], medal09:['badge', '#4a8a5a'], ribbon09:['ribbon', '#e05050'],
+};
+function itemIcon(k, size = 30) {
+  const a = ITEM_ART[k] || (KEEPS[k] && KEEPS[k].art) || ['stone', '#b0a890'], g = ICON_GLYPH[a[0]] || ICON_GLYPH.stone;
+  return `<svg class="itico" viewBox="0 0 40 40" width="${size}" height="${size}" aria-hidden="true">${g(a[1])}</svg>`;
+}
+
+// ---- story things: what you pick up in events and on errands sits in the Bag until it's handed over or used
+const KEEPS = {
+  k_shears:{ name:'Wim\'s Silver Shears', art:['shears', '#c8ccd4'], has:() => pickedUp('shears') && !S.flags.wimDone, desc:'Found in the Glasshouse. Wim, the gardener on Bellwether Gardens, is looking for them.' },
+  k_logbook:{ name:'Wendell\'s Logbook', art:['book', '#7a5a3a'], has:() => pickedUp('logbook') && !S.flags.adaDone, desc:'A stoker\'s logbook from Siding Station. Ada, on the Long Siding, asked for it.' },
+  k_tickets:{ name:'Fair Tickets', art:['tickets', '#5a8ad0'], has:() => ['tk1', 'tk2', 'tk3'].some(pickedUp) && !S.flags.pimDone, desc:() => `${['tk1', 'tk2', 'tk3'].filter(pickedUp).length} of 3 coloured tickets from Tumbledown Fair. Barker Pim wants all three.` },
+  k_photo:{ name:'Waterlogged Photograph', art:['photo', '#7a8a9a'], has:() => pickedUp('photo') && !S.flags.haleDone, desc:'A soaked photograph from Gutterlight Lane. Mrs Hale has been looking for it.' },
+  k_letter:{ name:'Sealed Letter', art:['letter', '#efe2c4'], has:() => pickedUp('letter') && !S.flags.vesperDone, desc:'A sealed letter from No. 11 on Shutter Row, addressed to Vesper.' },
+  k_coil:{ name:'Copper Coil', art:['coil', '#c87a40'], has:() => pickedUp('coil') && !S.flags.gullDone, desc:'A coil of copper wire from the shed on Rendering Ditch. Gull needs it.' },
+  k_papers:{ name:'Marn\'s Papers', art:['papers', '#c8b890'], has:() => pickedUp('papers') && !S.flags.marnDone, desc:'Papers from the barracks on the Cinder Cut. Marn asked you to fetch them.' },
+  k_horn:{ name:'Ferry Horn', art:['horn', '#c8a050'], has:() => { const s = evS('CALM'); return s.st >= 2 && s.st < 9; }, desc:'A dented brass ferry horn from the end of Reedwater Boardwalk. Lissa Tull, in Moonmoss, is waiting for it.' },
+  k_jar:{ name:'Jar of Laughter', art:['jar', '#ffd870'], has:() => !!evS('JOY').jarKept, desc:'One jar of the children\'s laughter from under Larkhollow, still warm.' },
+  k_crate:{ name:'Crate of Bottled Grief', art:['crate', '#8a6a4a'], has:() => !!evS('SADNESS').crateTaken, desc:'The crate you took from Sorrowmere\'s bell tower.' },
+  k_vial:{ name:'Sable\'s Vial', art:['vial', '#8e8a94'], has:() => { const c = choir(); return c.rank >= 1 && !c.mercer; }, desc:'A cold grey vial from Sable. Don\'t ask what\'s in it. Don\'t ever drink it.' },
+  k_cloth:{ name:'Strip of Grey Cloth', art:['cloth', '#6a6870'], has:() => { const c = choir(); return c.rank >= 1 && !c.mercer && !S.flags.greySleeve; }, desc:'For your sleeve, once you\'ve done something worth wearing it for.' },
+  k_oil:{ name:'Lamp Oil and Matches', art:['oilcan', '#a84a2a'], has:() => { const c = choir(); return !!c.oil && !c.burned; }, desc:'From beside the stopped train on the Long Siding. The station door is waiting.' },
+  k_bell:{ name:'The Hollow Bell', art:['bell', '#8a8690'], has:() => !!choir().bell && !(S.flags.atoned && !S.flags.doom), desc:'It makes no sound when you ring it. A Heart rung over goes grey and kneels.' },
+  k_codex:{ name:'Codex of Orrin Vale', art:['book', '#8a6a2a'], has:() => !!choir().codex && !S.flags.hushDone && !S.flags.doom, desc:'Heavier than any book should be, and warm. It\'s the only thing holding the Hush shut.' },
+};
+function keepsHeld() { const out = []; for (const [k, v] of Object.entries(KEEPS)) { try { if (v.has()) out.push(k); } catch (e) {} } return out; }
+const keepDesc = k => { const d = KEEPS[k].desc; return typeof d === 'function' ? d() : d; };
+// Anything new in the Bag gets a note, whichever way it arrived
+{ const _rt = rideTick; rideTick = function (...a) { const r = _rt.apply(this, a);
+    try { if (S && S.flags && scene === 'world') { const t = performance.now(); if (!keepsHeld.t || t - keepsHeld.t > 500) { keepsHeld.t = t;
+        const seen = S.keepSeen || (S.keepSeen = null), now = keepsHeld();
+        if (seen === null) S.keepSeen = now.slice();   // first look at an old save: no notes for what you already had
+        else for (const k of now) if (!seen.includes(k)) { seen.push(k); toast(`${itemIcon(k, 34)} ${KEEPS[k].name}`, 'Put in your Bag'); } } } } catch (e) {}
+    return r; }; }
+// giveItem says it outright and the item gets its picture in the note
+{ const _g = giveItem; giveItem = async function (key, n = 1) { try { if (ITEMS[key]) toast(`${itemIcon(key, 34)} ${ITEMS[key].name}${n > 1 ? ' ×' + n : ''}`, 'Put in your Bag'); } catch (e) {} return _g(key, n); }; }
+
+// ---- the Bag: usable things first, then keepsakes, then the story things you're carrying for someone (used by bagMenu in h2)
+function bagKeys() { const have = Object.keys(ITEMS).filter(k => (S.items[k] || 0) > 0); return have.filter(k => !ITEMS[k].key).concat(have.filter(k => ITEMS[k].key), keepsHeld()); }
+function bagRow(k) { if (KEEPS[k]) return `${itemIcon(k)}<span class="itx"><span class="rowname">${KEEPS[k].name}</span><span class="sub">Story · ${keepDesc(k)}</span></span>`;
+  return `${itemIcon(k)}<span class="itx"><span class="rowname">${ITEMS[k].name}</span><span class="sub">${ITEMS[k].key ? 'Keepsake' : '×' + S.items[k]} · ${itemInfo(k)}</span></span>`; }
+
+// ---- item names in dialogue get their own colour (violet), like people (rust) and places (teal)
+let NM_IT = null;
+function nmItems() { if (NM_IT) return NM_IT; const s = new Set();
+  const add = n => { if (!n || n.length < 4) return; s.add(n); const b = n.replace(/^(The|A) /, ''); if (b !== n && b.includes(' ')) s.add(b);
+    if (!/s$/.test(n) && !/^(The|A) /.test(n)) s.add(n + 's');
+    if (n.includes(' ') && !/'/.test(n)) s.add(n.toLowerCase()), !/s$/.test(n) && s.add(n.toLowerCase() + 's'); };
+  try { for (const v of Object.values(ITEMS)) if (v && v.name && !/^(Ash|Potato)$/.test(v.name)) add(v.name); } catch (e) {}
+  for (const v of Object.values(KEEPS)) add(v.name);
+  for (const n of ['Hollow Bell', 'Codex of Orrin Vale', 'Hollow Vial', 'ferry horn', 'grey cloth', 'Warden\'s Oath', 'Glitter Card', 'Vale Locket']) add(n);
+  return (NM_IT = s); }
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
