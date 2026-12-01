@@ -11143,12 +11143,10 @@ function ashlynnPeople() {
 // or planted to grow five more. You can have as many plants going as you have potatoes.
 const POTATO_STEPS = 1000, POTATO_YIELD = 5;
 Object.assign(ITEMS, { potato:{ name:'Clover\'s Potato', key:true, fieldUse:() => plantPotato('potato'), desc:'Plant it, walk 1000 steps, come back, dig' },
-  spud:{ name:'Potato', healAll:.3, fieldUse:usePotato, desc:'Eat: whole Chorus +30%. Or plant it', price:0 },
-  roastpot:{ name:'Roast Potato', healAll:.5, desc:'Heals the whole Chorus by half', price:0 } });
+  spud:{ name:'Potato', healAll:.3, fieldUse:usePotato, desc:'Eat: whole Chorus +30%. Or plant it', price:0 } });
 Object.assign(ITEM_INFO, { potato:'From Clover. Lumpy and perfect. Plant it in soft ground anywhere outdoors, walk a thousand steps, and come back to dig.',
-  spud:'Grown from Clover\'s potato. Eat it and the whole Chorus gets back 30% of its Health. Or plant it in soft ground and grow five more.',
-  roastpot:'Crackly skin, a pinch of salt, Clover\'s rosemary. Shared round, it restores half of your whole Chorus\'s Health.' });
-BATTLE_ITEMS.push('spud', 'roastpot');
+  spud:'Grown from Clover\'s potato. Eat it and the whole Chorus gets back 30% of its Health. Or plant it in soft ground and grow five more.' });
+BATTLE_ITEMS.push('spud');   // (30 Nov: the Roast Potato was removed: nothing in the game could roast one)
 // all your plants. Older saves had a single S.flags.potato: it becomes the first plot.
 function plots() { const F = S.flags; if (!F.plots) { F.plots = []; if (F.potato) { F.plots.push({ map:F.potato.map, x:F.potato.x, y:F.potato.y, at:F.potato.at, n:0 }); F.potato = null; } } return F.plots; }
 function soilAhead() { const M = MAPS[S.map], [dx, dy] = DIRS[S.dir], x = S.x + dx, y = S.y + dy, c = (M.tiles[y] || [])[x];
@@ -19031,7 +19029,7 @@ const ITEM_ART = {
   ember:['bottle', '#e0602e'], iron:['cup', '#8a8f96'], quill:['quill', '#e8dcc0'], veil:['cloth', '#9a96a0'], waystone:['stone', '#7fb8c0'], glitterCard:['card', '#d880e0'],
   bloodink:['vial', '#5a1e3a'], needle:['needle', 'none'], phial:['vial', '#8e8a94'], ash:['shard', '#6a6670'], marrow:['bottle', '#6a2438'],
   apple:['apple', '#d8343c'], cocoa:['cup', '#7a4a2a'], fritter:['bread', '#e0a860'], taffy:['wrap', '#f0a0c0'], chowder:['bowl', '#efe3c8'], ration:['tin', '#8a8a6a'],
-  wheel:['wheel', '#f0c850'], pie:['pie', '#6a7ad0'], coffee:['cup', '#e8e0d4'], potato:['potato', '#c8a070'], spud:['potato', '#c8a070'], roastpot:['potato', '#9a6a3a'],
+  wheel:['wheel', '#f0c850'], pie:['pie', '#6a7ad0'], coffee:['cup', '#e8e0d4'], potato:['potato', '#c8a070'], spud:['potato', '#c8a070'],
   lioEgg:['egg', '#a0d8b0'], ledger:['book', '#4a4048'], wrenflower:['flower', '#c8a0e0'], baton:['baton', '#3a3640'], oath:['badge', '#a87a3a'],
   ks_drawing:['drawing', '#e86040'], ks_ticket:['ticket', '#e0c890'], ks_cap:['cap', '#4a6a8a'], ks_sash:['sash', '#c8a03a'], ks_ghost:['ticket', '#b0b8d8'],
   ks_rope:['tassel', '#a83a3a'], ks_feather:['quill', '#b08860'], ks_ribbon:['ribbon', '#9a6aa0'], ks_key:['key', '#9a8a5a'], ks_badge:['badge', '#c84a3a'],
