@@ -19261,6 +19261,10 @@ function makeTestSave(kind = 'final') {
   { const have = new Set([...T.party, ...T.satchel].map(m => m.sp)); for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !have.has(sp)) { const m = adopt(newManif(sp, TLV)); m.hp = maxHp(m); T.satchel.push(m); }
     for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special) { T.codex.seen[sp] = 1; T.codex.kept[sp] = 1; T.canon[sp] = 1; } }
   T.items.tonic = 20; T.items.cake = 30; T.marks = 9000;
+  testAllItems(T);
+  // 30 Nov: every city event finished (the kind outcome) and every road errand done, so testers start with the world settled
+  T.ev = {}; for (const t of WHEEL) T.ev[t] = { st:9, sc:9 };
+  for (const f of ['wimDone', 'adaDone', 'mossDone', 'dovDone', 'pimDone', 'haleDone', 'vesperDone', 'gullDone', 'marnDone', 'marnGone', 'teodorOut']) T.flags[f] = 1;
   T.map = 'vellum_room0'; const R = MAPS.vellum_room0; T.x = Math.floor(R.w / 2); T.y = R.h - 2; T.dir = 'up';
   if (kind === 'good') { T.flags.hushDone = 1; T.flags.restored = 1; T.flags.gift = 1; T.map = 'vellum'; T.x = 16; T.y = 18; }
   if (kind === 'evil') { T.flags.doom = 1; T.flags.hushDone = 1; T.flags.gift = 1; T.choir = { rank:6 }; T.bound = {}; for (const t of WHEEL) T.bound[t] = 1; T.sins = 20; T.map = 'vellum'; T.x = 16; T.y = 18; }
@@ -19462,6 +19466,8 @@ function moreToDo(doom) {
 // Test build: no saves. Pick a checkpoint every time.
 // Test build: a new journey where, the moment your starter is yours, every Manif is at Lv 100 and every other Manif is in the Satchel.
 let TEST_STOCK = false;
+// 30 Nov: tester saves carry one of every keepsake and a good stack of everything else in the game
+function testAllItems(T) { T.items = T.items || {}; for (const [k, v] of Object.entries(ITEMS)) T.items[k] = v.key ? 1 : Math.max(T.items[k] || 0, k === 'cake' ? 30 : k === 'tonic' ? 20 : 10); }
 function testStock(st) {
   st.lvl = 100; st.moves = movesForSp(st.sp, 100); st.hp = maxHp(st);
   const team = ['JUBILATION', 'FAITH', 'EQUANIMITY', 'VALOR', 'RAGE'].filter(sp => SPECIES[sp] && sp !== st.sp).slice(0, 5);
@@ -19469,7 +19475,7 @@ function testStock(st) {
   const have = new Set(S.party.map(m => m.sp));
   for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !have.has(sp)) { const m = adopt(newManif(sp, 100)); m.hp = maxHp(m); S.satchel.push(m); }
   for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special) { S.codex.seen[sp] = 1; S.codex.kept[sp] = 1; S.canon[sp] = 1; }
-  S.items = Object.assign(S.items || {}, { cake:30, tonic:20, salts:10, wind:5, hearth:5, charm:5, ember:5, iron:5, quill:3, veil:2, waystone:5 }); S.marks = 9000;
+  testAllItems(S); S.marks = 9000;
   rebuildMinis();
 }
 async function testTitle() {
