@@ -18241,7 +18241,12 @@ function darkTheme(id) { const M = MAPS[id]; let base; DARK_SKIP = 1; try { base
   // the same place gone wrong. Dark-feeling places keep their own music.
   const pk = key => SPEC_CACHE[key] || (SPEC_CACHE[key] = MUS(key));
   if (M.kind === 'hub') return pk('grey_vellum');
-  const fam = M.kind === 'route' ? routeFamily(id) : M.vibe; if (!fam || !DARK_BRIGHT.has(fam)) return base;
+  const fam = M.kind === 'route' ? routeFamily(id) : M.vibe;
+  // 30 Nov (evening): after the dark ending (the Chord), the dark-feeling places keep their own music, played darker:
+  // lower and slower (about 2½ semitones down, an eighth slower) and muffled through a low-pass. Before the Chord they're unchanged.
+  if (fam && !DARK_BRIGHT.has(fam)) { if (!S.flags.doom || !base) return base; const k = 'dark:' + (base.id || base.track || base.score || id);
+    return SPEC_CACHE[k] || (SPEC_CACHE[k] = { ...base, id:k, dark:.86, song:undefined, _darkDone:0 }); }
+  if (!fam) return base;
   const kind = M.kind === 'city' ? 'city' : M.kind === 'route' ? 'route' : M.kind === 'way' ? 'way' : null;
   return kind ? pk(`grey_${kind}_${fam}`) : base; }
 const themeFor = id => { const M = MAPS[id], k = '';
@@ -19239,7 +19244,7 @@ async function askName(sub, back) {
 // TEST BUILD ONLY: a ready-made late-game journey — three Hearts settled (Joy, Hope, Calm), a strong level-45 team
 // across six feelings, plenty of items and Marks — so the rest of the game and the Hush can be played through quickly.
 function makeTestSave(kind = 'final') {
-  const T = fresh(); T.hero = { final:'f', good:'nb', evil:'m' }[kind] || 'm'; T.name = 'Tester'; T.map = 'vellum'; T.x = 16; T.y = 18; T.dir = 'up'; S = T;
+  const T = fresh(); T.hero = { final:'f', good:'nb', dark:'m', evil:'m' }[kind] || 'm'; T.name = 'Tester'; T.map = 'vellum'; T.x = 16; T.y = 18; T.dir = 'up'; S = T;
   T.flags.wrenIntro = 1; T.flags.heartNamed = 1; T.flags.ilseGift = 1;
   for (const t of ['JOY', 'HOPE', 'CALM']) { T.hearts[t] = 1; for (const id of [WAYTOWNS[t].id, ROUTES[t].id, TOWNS[t].id]) T.visited[id] = 1; }
   T.visited.vellum = 1;
@@ -19251,7 +19256,7 @@ function makeTestSave(kind = 'final') {
   T.items = { cake:20, tonic:10, salts:10, hearth:5, charm:5, ember:5, iron:5, quill:3, veil:2, waystone:5 };
   T.marks = 5000; T.steps = 4000; T.time = 3 * 3600;
   // Every checkpoint: all ten Hearts settled and every Manif at Lv 100 (testers asked for it, for ease), standing in the Archive.
-  // Before the final battle plays as the woman, after the good ending as the nonbinary hero, after the evil ending as the man.
+  // Before the final battle plays as the woman, after the good ending as the nonbinary hero, after the dark ending as the man.
   const TLV = 100;
   for (const t of WHEEL) { T.hearts[t] = 1; for (const id of [WAYTOWNS[t].id, ROUTES[t].id, TOWNS[t].id]) T.visited[id] = 1; }
   for (const m of [...T.party, ...T.satchel]) { m.lvl = TLV; m.moves = movesForSp(m.sp, TLV); m.hp = maxHp(m); }
@@ -19265,7 +19270,7 @@ function makeTestSave(kind = 'final') {
   for (const f of ['wimDone', 'adaDone', 'mossDone', 'dovDone', 'pimDone', 'haleDone', 'vesperDone', 'gullDone', 'marnDone', 'marnGone', 'teodorOut']) T.flags[f] = 1;
   T.map = 'vellum_room0'; const R = MAPS.vellum_room0; T.x = Math.floor(R.w / 2); T.y = R.h - 2; T.dir = 'up';
   if (kind === 'good') { T.flags.hushDone = 1; T.flags.restored = 1; T.flags.gift = 1; T.map = 'vellum'; T.x = 16; T.y = 18; }
-  if (kind === 'evil') { T.flags.doom = 1; T.flags.hushDone = 1; T.flags.gift = 1; T.choir = { rank:6 }; T.bound = {}; for (const t of WHEEL) T.bound[t] = 1; T.sins = 20; T.map = 'vellum'; T.x = 16; T.y = 18; }
+  if (kind === 'dark' || kind === 'evil') { T.flags.doom = 1; T.flags.hushDone = 1; T.flags.gift = 1; T.choir = { rank:6 }; T.bound = {}; for (const t of WHEEL) T.bound[t] = 1; T.sins = 20; T.map = 'vellum'; T.x = 16; T.y = 18; }
   return T;
 }
 // Browsers keep audio locked until the first tap or key press. Hold the title on a
@@ -19480,12 +19485,12 @@ async function testTitle() {
   S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
   titleComfort(); await fadeTo(0, 600); await titleGate();
-  const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 100' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 100' }, { label:'After the evil ending', sub:'The Grand Chord sung · every Manif Lv 100' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 100' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
+  const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 100' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 100' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 100' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 100' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
   if (c > 2) $('#title').classList.add('hidden');
   if (c === 5) { await showCredits(); return testTitle(); }
   if (c === 3) { TEST_STOCK = true; return 'new'; }
   if (c === 4) { TEST_STOCK = false; return 'new'; }
-  setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0; await fadeTo(1, 400); $('#title').classList.add('hidden'); S = makeTestSave(['final', 'good', 'evil'][c]); if (S.flags.restored) applyRestored();
+  setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0; await fadeTo(1, 400); $('#title').classList.add('hidden'); S = makeTestSave(['final', 'good', 'dark'][c]); if (S.flags.restored) applyRestored();
   buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
   await fadeTo(0, 400); toast(MAPS[S.map].name, 'Test checkpoint · nothing is saved');
 }
