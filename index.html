@@ -4338,6 +4338,8 @@ function buildCity(type) {
 function buildStill() {
   const W = 22, H = 26, m = grid(W, H, '.'); border(m, 2);
   rect(m, 10, 6, 2, 20, '='); rect(m, 8, 2, 6, 4, 'X');
+  // 30 Nov: the still water itself: a pool round the Hush's shrine, with the path running up to its edge
+  for (let y = 2; y <= 6; y++) for (let x = 4; x <= 17; x++) if (m[y][x] !== 'X' && !(y === 6 && (x === 10 || x === 11))) m[y][x] = '~';
   for (const [x, y] of [[6,9],[15,9],[6,14],[15,14],[6,19],[15,19]]) m[y][x] = 'p';
   scatter(m, 99, 26, '#');
   return { kind:'still', tiles:m, houses:[], name:'The Stillwell', sub:'Beneath Vellum', vibe:null, wild:null,
@@ -5398,7 +5400,7 @@ function buildWorld(id) {
     const t = M.vibe, SH = M.shrine || SHRINE; world.add(at(buildShrine(TYPES[t].c), SH.x, 0, SH.z));
     if (!S.hearts[t] && heartWaits(t)) world.add(at(heartStatue(t), SH.x, 1.25, SH.z));   // still stone: this city's event comes first
     else if (!S.hearts[t]) { W.heart = buildManif(heartOf(t), { scale:1.6 }); W.heart.position.set(SH.x, 2.3, SH.z); world.add(W.heart); }
-    else world.add(at(marbleHeart(t), SH.x, .85, SH.z));   // settled: the Heart in marble on its shrine
+    else world.add(at(typeof boundHeart === 'function' && (S.bound || {})[t] && !(S.freed || {})[t] ? boundHeart(t) : marbleHeart(t), SH.x, .85, SH.z));   // settled: the Heart in marble on its shrine
   }
   W.fog = [];
   if (V.groundFog) for (let k = 0; k < (M.kind === 'city' ? 34 : 18); k++) {
@@ -7329,6 +7331,27 @@ async function wrenConfront() {
   await say('(You take the Codex of Orrin Vale. It is heavier than any book should be, and it is warm.)');
   buildWorld(S.map);
 }
+function wrenWhere() {
+  const F = S.flags || {}; if (F.wrenDrowned || !introDone()) return 'hub';
+  const down = F.wrenDown || F.hushDone || F.doom;
+  if (down) return F.atoned ? 'hub' : 'still';
+  return Object.keys(S.hearts || {}).length >= WN ? 'archive' : 'hub'; }
+function wrenStillSpot(map, taken) {   // beside the path, never on it: by the foot of the steps until the Hush is faced, then at the water's edge
+  const T = MAPS[map].tiles, C = S.flags.hushDone ? [[13,8],[14,8],[8,8],[13,9],[7,8]] : [[12,22],[13,22],[12,21],[9,22],[8,22],[12,23],[13,21]];
+  for (const [x, y] of C) if (T[y] && T[y][x] === '.' && !taken.some(e => e.x === x && e.y === y)) return [x, y];
+  return S.flags.hushDone ? [13, 8] : [12, 22]; }
+function wrenLookNow() { return S.flags.wrenFallen === 'numbed' ? { ...LOOKS.wren, coat:'#8f8a84', skin:'#d2c8bd' } : LOOKS.wren; }
+async function talkWrenStill() {
+  const F = S.flags; healAll();
+  if (F.wrenFallen === 'numbed') await say('(Wren stands at the edge of the water with her hands folded. She smiles at you, politely, the way the Numbed do.)');
+  else if (F.wrenFallen) await say('(Wren sits on the bottom step with her bandaged hands in her lap. She doesn\'t look at you, but she doesn\'t leave either.)');
+  else if (!F.hushDone) await say(wrenCold() ? 'Wren: I came down because somebody has to see what you do here. Go on.' : 'Wren: I can\'t fight it. But I wasn\'t going to let you come down here alone. I\'ll be right here.');
+  else if (F.doom) await say('Wren: (She doesn\'t turn round. She is watching the water hum.) I\'m staying. Somebody should be awake down here, even if it\'s only me.');
+  else await say('Wren: Orrin held this shut for forty years on his own. I\'m going to sit with him a while. Come and find me down here, {name}.');
+  await say('(Everything you carry is back to full health.)');
+  const c = await ask(F.wrenFallen === 'numbed' ? 'Wren: Yes? Whatever you need.' : 'Wren: Do you need anything from the Archive stores?', ['Archive Supply', 'Leave']);
+  if (c === 0) return openShop('archive');
+}
 async function talkFallenWren() {
   const hearts = Object.keys(S.hearts).length;
   await say(S.flags.wrenFallen === 'numbed' ? 'Wren sits on the Archive steps with her hands folded. She smiles at you exactly the way she smiles at everyone now.' : 'Wren sits on the Archive steps with her bandaged hands in her lap. She won\'t look at you. She won\'t look at anything.');
@@ -7454,6 +7477,11 @@ function questEnts(map, base) {
     const pm = MAPS[M.route], t = pm && pm.kind === 'city' ? pm.vibe : null;
     if (t && map === TOWNS[t].id + '_room' + MISSING[t].room && boardState(t).miss === 1) out.push(at2(map, all(), { id:'missing', mark:true, markH:2.3, look:roomLook(t, 9, { dark:true }), name:MISSING[t].who, talk:() => findMissing(t) }, 3, 3));
   }
+  // 30 Nov: once every Heart is settled Wren waits inside the Archive by the split floor, whatever path you're on. When you go down she follows,
+  // and she stays down there with you, until A Way Back brings her home. (If she's the one you have to face down there, she's already there.)
+  { const w = wrenWhere();
+    if (w === 'archive' && map === 'vellum_room0') out.push(at2(map, all(), { id:'wren', name:'Wren', look:wrenLookNow(), dir:'right', story:true, talk:S.flags.wrenFallen ? talkFallenWren : wrenCold() ? talkWrenCold : talkWren }, 3, 4));
+    if (w === 'still' && M.kind === 'still' && !(postgame() && S.flags.gift && S.flags.doom && !S.flags.superDone)) out.push(at2(map, all(), { id:'wren', name:'Wren', look:wrenLookNow(), dir:S.flags.hushDone ? 'left' : 'up', story:true, talk:talkWrenStill }, ...wrenStillSpot(map, all()))); }
   if (M.kind === 'still' && postgame() && S.flags.gift) out.push(at2(map, all(), { id:'superboss', look:S.flags.doom ? LOOKS.wren : ORRIN_LOOK, name:S.flags.doom ? 'Wren' : 'Orrin Vale', talk:talkSuperboss }, 10, 9));
   out.push(...evilEnts(map, all())); out.push(...wardenEnts(map, all())); out.push(...eventEnts(map, all())); out.push(...epiEnts(map, all())); out.push(...lastEnts(map, all()));
   return out.filter(Boolean);
@@ -7465,11 +7493,12 @@ function questFilter(map, list) {
   const ROLE_GEAR = { guard:[['helmet', 'longcoat'], ['cap', 'satchel', 'beard'], ['helmet', 'lantern']], war:[['cape', 'bandana', 'stout'], ['cape', 'hammer', 'beard'], ['bandana', 'eyepatch', 'tall']], talk:[['satchel'], ['scarf', 'glasses'], ['cap'], ['bun', 'apron'], ['braids'], ['beard', 'lantern']] };
   list = list.map(e => e.role && e.look && !e.look.gear ? { ...e, look:{ ...e.look, gear:ROLE_GEAR[e.role] ? ROLE_GEAR[e.role][(e.id.length + e.id.charCodeAt(0)) % ROLE_GEAR[e.role].length] : ['satchel'] } } : e);
   return list.filter(e => !(map === 'r_siding' && c.burned && /ada/i.test(e.id))).map(e => {
+    if (e.id === 'wren' && MAPS[map].kind === 'hub' && !S.flags.wrenDrowned && wrenWhere() !== 'hub') return null;   // she's inside the Archive, or down in the Stillwell
     if (e.id === 'wren' && MAPS[map].kind === 'hub' && wrenCold()) return { ...e, dir:'up', talk:talkWrenCold };
     if (e.id === 'wren' && MAPS[map].kind === 'hub' && S.flags.wrenDrowned) return { id:'wren', note:true, x:e.x, y:e.y, dir:'down', talk:talkWrenGone };   // she went into the Stillwell and didn't come back
     if (e.id === 'wren' && MAPS[map].kind === 'hub' && S.flags.wrenFallen) return { ...e, look:S.flags.wrenFallen === 'numbed' ? { ...LOOKS.wren, coat:'#8f8a84', skin:'#d2c8bd' } : LOOKS.wren, talk:talkFallenWren };
     return e;
-  });
+  }).filter(Boolean);
 }
 function noticesHTML() {
   const rows = []; for (const t of WHEEL) { const st = (S.board || {})[t] || {};
@@ -7794,6 +7823,25 @@ function marbleHeart(t) { const g = new THREE.Group(); g.add(marblePlinth(TYPES[
 function marbleHush() { const g = new THREE.Group(); g.add(marblePlinth('#e8d6a0', .8));
   g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.16, .22, 1.3, 16), toon('#f2eee6', { surf:'marble', wash:0 })), 0, 1.0, 0));   // a slender column holds it up, the way it hung in the air
   const h = toMarble(buildHush()); h.position.y = 2.15; h.scale.multiplyScalar(.85); g.add(h); return g; }
+// BOUND (30 Nov): a Heart bound with the Hollow Bell doesn't wake. It kneels, like the town around it. It sets as slate,
+// the grey of old ash, bowed forward on a plinth whose colour band has gone to iron, with two iron bands closed round it
+// and a slow fall of ash that never reaches the ground. Unbinding it on A Way Back puts it back to marble.
+function slateTone(c) { const k = new THREE.Color(c), lum = .3 * k.r + .59 * k.g + .11 * k.b; return new THREE.Color('#3f3d44').lerp(new THREE.Color('#77747c'), Math.min(1, .2 + lum * .9)); }
+function boundHeart(t) { const g = new THREE.Group(), iron = toon('#3a3940', { surf:'metal', wash:0 }), slate = c => toon(c, { surf:'marble', wash:0 });
+  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.62, .67, .32, 28), slate('#5c5a62')), 0, .16, 0));
+  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.635, .635, .07, 28), iron), 0, .26, 0));   // the feeling's colour band, gone to iron
+  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.57, .62, .06, 28), slate('#66646c')), 0, .35, 0));
+  const m = toMarble(buildManif(heartOf(t), { scale:1.35 }));
+  m.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.side !== THREE.BackSide && o.material !== INK) o.material = slate('#' + slateTone(o.material.color).getHexString()); });
+  m.position.set(0, .38, .06); m.rotation.x = .22; g.add(m);   // bowed forward: it kneels with the town
+  for (const [y, r] of [[.75, .5], [1.25, .44]]) { const b = new THREE.Mesh(new THREE.TorusGeometry(r, .035, 8, 32), iron); b.rotation.x = Math.PI / 2; b.position.y = y; g.add(b); }
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; const s = new THREE.Mesh(new THREE.BoxGeometry(.05, .5, .05), iron); s.position.set(Math.cos(a) * .47, 1.0, Math.sin(a) * .47); g.add(s); }   // straps holding the bands
+  const N = 16, pos = new Float32Array(N * 3), seed = []; for (let k = 0; k < N; k++) { const a = Math.random() * 6.28, r = .2 + Math.random() * .7; seed.push([Math.cos(a) * r, Math.sin(a) * r, Math.random() * 1.6]); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const ash = new THREE.Points(geo, new THREE.PointsMaterial({ color:'#8a8790', size:.07, transparent:true, opacity:.75, depthWrite:false }));
+  ash.onBeforeRender = () => { const tt = performance.now() / 1000; for (let k = 0; k < N; k++) { const [x, z, o] = seed[k]; pos[k * 3] = x; pos[k * 3 + 1] = 2.1 - ((tt * .18 + o) % 1.6); pos[k * 3 + 2] = z; } geo.attributes.position.needsUpdate = true; };
+  ash.frustumCulled = false; g.add(ash);
+  return g; }
 // A soft gold marker over anything an unfinished event wants you to find. It stands still: no blinking, no bobbing.
 function evMarkOn(e) {
   if (!e.mark || !W.npcs[e.id]) return;
@@ -17850,11 +17898,12 @@ async function enterStillwell(fromRift, begged) {
   if (!begged && Object.keys(S.hearts).length >= WN && !S.flags.hushDone && !S.flags.begDone) { if (!(await wrenBeg())) return; fromRift = true; }
   if (fromRift) { await say('(The floor of the Archive has split open. Stone steps lead down into dark, perfectly still water. Cold air rises out of it, and it smells of nothing at all.)'); }
   else { await say('Wren: The water beneath the Archive has gone perfectly still. Everything the Welkin ever refused to feel drained down there.');
-  await say('Wren: Whatever has been numbing people is waiting at the bottom. I can\'t go with you. I\'m sorry. I\'m so tired.'); }
+  await say('Wren: Whatever has been numbing people is waiting at the bottom. I can\'t fight it. But I\'m not letting you go down there alone.'); }
   const c = await ask('Descend into the Stillwell?', ['Go down', 'Not yet']); if (c !== 0) return;
-  await fadeTo(1, 600); S.map = 'stillwell'; S.x = 10; S.y = 23; S.dir = 'up'; buildWorld('stillwell'); playMusic(themeFor('stillwell'));
+  await fadeTo(1, 600); S.map = 'stillwell'; S.x = 10; S.y = 23; S.dir = 'up'; S.flags.wrenDown = 1; ENTC.t = 0; buildWorld('stillwell'); playMusic(themeFor('stillwell'));
   await fadeTo(0, 600); toast('The Stillwell', 'Beneath Vellum');
-  await say('Grey ash falls without wind. The people down here are not dead. They just stopped.');
+  await say(S.flags.wrenFallen ? '(Wren comes down the steps behind you without a word, and stops at the bottom.)' : '(Wren comes down the steps behind you, one hand on the wall, and stops at the bottom.)');
+  await say('(Grey ash falls without wind. The people down here are not dead. They just stopped.)');
 }
 async function talkHush() {
   if (S.flags.hushDone) return say(S.flags.doom ? 'The water is perfectly still, and it hums the Chord, and it will hum it forever.' : 'The water moves now. Somewhere above, people are crying and laughing at once.');
@@ -17888,21 +17937,36 @@ function inkColor(type) { const c = new THREE.Color(TYPES[type] ? TYPES[type].c 
 // bloom out of it like ink in water, drift a little, and fade. Nothing falls, nothing sprays, and a faint wash on the floor fades too.
 const INK_SOFT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 30);
   gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.45, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.userData = { shared:true }; return t; })();
+// 30 Nov (pass 3): the soft blooms read as coloured smoke. Ink now looks like ink: a crisp splash in the feeling's colour
+// bursts out in front of it, glossy drops arc out and fall, and each one lands as a small hard-edged splat on the floor
+// that fades away. No red, nothing wounded: it is the colour of the feeling, the way a pen blots.
+const INK_DROP = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = rng32(4242);
+  g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k <= 22; k++) { const a = k / 22 * Math.PI * 2, rr = 22 * (.9 + r() * .16); g[k ? 'lineTo' : 'moveTo'](32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr); } g.closePath(); g.fill();
+  g.globalCompositeOperation = 'source-atop'; const sh = g.createRadialGradient(32, 32, 8, 32, 32, 24); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = sh; g.fillRect(0, 0, 64, 64);   // a darker rim, like a bead of ink
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(24, 23, 5, 3.4, -.6, 0, Math.PI * 2); g.fill();   // the gloss
+  const t = new THREE.CanvasTexture(c); t.userData = { shared:true }; return t; })();
 async function inkSpray(at, type, n = 14, force = 1) {
   if (!B) return;
-  // 30 Nov: bigger, drawn in front of the Manif (they used to start inside its body and were hidden), and slower to fade, so the bloom is easy to see
-  const col = new THREE.Color(TYPES[type] ? TYPES[type].c : '#6a5a48').lerp(new THREE.Color('#1e1712'), .08), drops = [], k = Math.min(12, Math.max(5, Math.round(n * .5)));
-  const lite = col.clone().lerp(new THREE.Color('#ffffff'), .35), deep = col.clone().lerp(new THREE.Color('#140d0a'), .5);   // light and deep drops together, so the bloom shows on any arena
-  for (let i = 0; i < k; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:INK_SOFT, color:i % 2 ? deep : lite, transparent:true, opacity:0, depthWrite:false, depthTest:false, fog:false, toneMapped:false }));
-    const a = Math.random() * Math.PI * 2, r0 = rnd(.08, .22); m.renderOrder = 60;
-    m.position.copy(at).add(V3(Math.cos(a) * r0, rnd(-.08, .18), Math.sin(a) * r0 * .6 + .1)); const s = rnd(.3, .52) * Math.min(1.25, .8 + force * .2); m.scale.setScalar(s);
-    m.userData = { s, v:V3(Math.cos(a) * rnd(.35, .7), rnd(.05, .4), Math.sin(a) * rnd(.15, .35) + .15) };
+  const col = new THREE.Color(TYPES[type] ? TYPES[type].c : '#6a5a48'), deep = col.clone().lerp(new THREE.Color('#140d0a'), .45), drops = [], k = Math.min(16, Math.max(6, Math.round(n * .6)));
+  const front = at.clone().add(V3(0, 0, .25));
+  // the splash: a crisp blot that opens out in front of the Manif and fades
+  const bm = new THREE.Sprite(new THREE.SpriteMaterial({ map:splatTex(Math.floor(Math.random() * 8)), color:col, transparent:true, opacity:0, depthWrite:false, depthTest:false, fog:false, toneMapped:false, alphaTest:.05 }));
+  bm.renderOrder = 61; bm.position.copy(front); bm.material.rotation = Math.random() * 6.28; battleScene.add(bm);
+  const bs = 1.05 * Math.min(1.5, .8 + force * .3);
+  for (let i = 0; i < k; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:INK_DROP, color:i % 2 ? col : deep, transparent:true, opacity:1, depthWrite:false, depthTest:false, fog:false, toneMapped:false, alphaTest:.05 }));
+    const a = Math.random() * Math.PI * 2, s = rnd(.12, .24) * Math.min(1.3, .85 + force * .2); m.renderOrder = 62; m.scale.setScalar(s);
+    m.position.copy(front).add(V3(Math.cos(a) * .08, rnd(-.04, .1), Math.sin(a) * .05));
+    m.userData = { s, v:V3(Math.cos(a) * rnd(.9, 2.0) * force, rnd(1.0, 2.4), Math.sin(a) * rnd(.4, 1.1) + .5), landed:false };
     battleScene.add(m); drops.push(m); }
-  inkStain(V3(at.x, INK_FLOOR, at.z), col, .55 * Math.min(1.4, force));
   let last = performance.now();
-  await tween(1700, t => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
-    for (const d of drops) { d.position.addScaledVector(d.userData.v, dt); d.userData.v.multiplyScalar(.95); d.scale.setScalar(d.userData.s * (1 + t * 1.2)); d.material.opacity = .85 * Math.sin(Math.min(1, t * 1.1) * Math.PI); } });
+  await tween(1300, t => { const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+    bm.scale.setScalar(bs * (.35 + Math.min(1, t * 4) * .65)); bm.material.opacity = t < .15 ? t / .15 * .95 : .95 * Math.max(0, 1 - (t - .15) / .5);
+    for (const d of drops) { if (d.userData.landed) continue; const v = d.userData.v; v.y -= 6.5 * dt; d.position.addScaledVector(v, dt);
+      d.scale.set(d.userData.s * (1 - Math.min(.25, Math.abs(v.y) * .03)), d.userData.s * (1 + Math.min(.45, Math.abs(v.y) * .08)), 1);   // stretched a little as it falls, like a real drop
+      if (d.position.y <= INK_FLOOR + .02) { d.userData.landed = true; d.visible = false; inkStain(V3(d.position.x, INK_FLOOR, d.position.z), d.material.color.clone(), d.userData.s * 2.6, true); } } });
+  battleScene.remove(bm); bm.material.dispose();
   for (const d of drops) { battleScene.remove(d); d.material.dispose(); }
+  inkStain(V3(at.x, INK_FLOOR, at.z + .2), col, .5 * Math.min(1.4, force), true);
 }
 // Splatters, not discs: a ragged pool with droplets flung out round it, streaks, and fine spray.
 // Eight are drawn once onto canvases (white, so any colour tints them) and reused.
@@ -17922,13 +17986,14 @@ const SPLAT_GEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 function splatMesh(size, col, op = .9, seed = 0) { const m = new THREE.Mesh(SPLAT_GEO, new THREE.MeshBasicMaterial({ color:col, map:splatTex(seed), transparent:true, opacity:op, depthWrite:false, alphaTest:.05 }));
   m.scale.set(size, 1, size * (.85 + (seed % 5) * .07)); m.rotation.y = seed * 1.7; return m; }
 const ARENA_R = 4.1;   // the platform's top edge is 4.25 from centre: stains stay inside it
-function inkStain(p, col, s) {
+function inkStain(p, col, s, crisp) {
   if (!B) return; const d = Math.hypot(p.x, p.z); if (d > ARENA_R - .3) return;
-  if ((B.stains = (B.stains || 0) + 1) > 40) return;
-  const m = new THREE.Mesh(SPLAT_GEO, new THREE.MeshBasicMaterial({ color:col, map:INK_SOFT, transparent:true, opacity:0, depthWrite:false }));
+  if ((B.stains = (B.stains || 0) + 1) > 60) return;
+  const m = new THREE.Mesh(SPLAT_GEO, new THREE.MeshBasicMaterial({ color:col, map:crisp ? splatTex(B.stains) : INK_SOFT, transparent:true, opacity:0, depthWrite:false, alphaTest:crisp ? .05 : 0 }));
+  if (crisp) m.userData.peak = .85;
   m.scale.set(s * 1.6, 1, s * 1.3); m.rotation.y = Math.random() * 6.28; m.position.set(p.x, INK_FLOOR + .012 + (B.stains % 20) * .0004, p.z); battleScene.add(m);
   const t0 = performance.now(); const tick = () => { if (!B || !m.parent) { m.material.dispose(); return; } const t = (performance.now() - t0) / 2600;   // fades in, then away over about three seconds
-    if (t >= 1) { battleScene.remove(m); m.material.dispose(); return; } m.material.opacity = .28 * Math.sin(Math.min(1, t * 1.2) * Math.PI); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    if (t >= 1) { battleScene.remove(m); m.material.dispose(); return; } m.material.opacity = (m.userData.peak || .28) * (m.userData.peak ? (t < .05 ? t / .05 : Math.max(0, 1 - (t - .55) / .45)) : Math.sin(Math.min(1, t * 1.2) * Math.PI)); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
 }
 function shakeB(k) { if (B) B.shake = Math.max(B.shake || 0, k); }
 async function hitStop(ms) { await wait(ms); }   // a short beat on a big moment; no red vignette (H8, 30 Nov)
