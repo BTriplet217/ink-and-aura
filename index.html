@@ -22,13 +22,13 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(660px,94vw);display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:35;pointer-events:none}
 #bottom>*{pointer-events:auto}
 #dlg{width:100%;padding:16px 20px 14px;font-size:16px;line-height:1.5;cursor:pointer}
-#dlg .txt{display:block;height:4.5em;overflow:hidden}#dlg.narr .txt{height:4.65em}#dlg.hold .txt{overflow-y:auto}
+#dlg .txt{display:block;height:4.5em;overflow:hidden}#dlg.narr .txt{height:4.5em}#dlg.hold .txt{overflow-y:auto}
 #dlg .who{position:absolute;top:-17px;left:16px;background:var(--ink);color:var(--gold);font:19px 'IM Fell English SC',serif;padding:3px 14px 4px;border-radius:8px;letter-spacing:.5px}
 .card .mu{display:block;font-weight:800;font-size:11px;letter-spacing:.02em;margin-top:2px}.card .mu.s{color:#2f7a33}.card .mu.w{color:#9a4a2a}
 #dlg .nm-it{color:#6a3d9a;font-weight:700}#dlg.narr .nm-it{color:#d6b8f4}#dlg.you .nm-it{color:#5e3590}.opt .itico{flex:0 0 auto;margin-right:10px}.opt .itx{display:flex;flex-direction:column;min-width:0;flex:1}.opt .itx .sub{margin-left:0;text-align:left}#toast .itico{vertical-align:middle;margin-right:4px}#dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
 #dlg .sd{color:#5e4e3e;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:.94em}
 /* descriptions: what's happening, with no one speaking. A darker, quieter box, centred, in italics. */
-#dlg.narr{background:rgba(30,24,20,.92);color:#f6ecd6;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:18px;line-height:1.55;letter-spacing:.01em;text-align:center;border-color:rgba(196,138,44,.6)}
+#dlg.narr{background:rgba(30,24,20,.92);color:#f6ecd6;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:16px;line-height:1.5;letter-spacing:.01em;text-align:center;border-color:rgba(196,138,44,.6)}
 #dlg.narr::before{border-color:rgba(196,138,44,.35)}
 #dlg.narr .nxt{color:#d8b870}
 #dlg.you{background:#dfe9ea;color:#1e2e32;border-color:#4a7a82}
@@ -91,8 +91,8 @@ body.padmode #tourbar{display:none}
   .coarse #bottom{width:min(600px,calc(100vw - 330px - env(safe-area-inset-left) - env(safe-area-inset-right)));bottom:8px}
   #bottom{bottom:8px}
   #dlg{font-size:14px;line-height:1.4;padding:10px 14px 9px}
-  #dlg .txt{height:4.2em}#dlg.narr .txt{height:4.65em}
-  #dlg.narr{font-size:15px}
+  #dlg .txt{height:4.2em}#dlg.narr .txt{height:4.2em}
+  #dlg.narr{font-size:14px;line-height:1.4}
   #dlg .who{font-size:17px;top:-15px}
   #cho{max-height:66vh}
   #cho:has(.opt:nth-child(6)){display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:5px 8px}
