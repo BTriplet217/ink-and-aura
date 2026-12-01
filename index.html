@@ -15788,7 +15788,16 @@ const EXILE_LINES = {
   clover:{ doom:['(Clover is on the step with the bat across her knees.) No. Turn around. I moved to the edge of the world to get away from what you did, and you followed me.', 'I had a whole wall of first editions. I left it, because of you, {name}.', 'Take one more step and you\'ll find out exactly what the bat is for.'],
     roast:['Oh look, the bell-ringer. I\'m not lending you a book. You lose books. You lose countries.', 'You turned it back? Wow. Do you want a medal? I have a bat.', 'My new couch is smaller. I blame you personally.', 'I\'m reading a book about a villain. It\'s about you. Well. It feels like it\'s about you.'],
     thaw:['Fine. Sit on the step. Not the good step.', 'You can borrow a book. A paperback. One you can\'t ruin. ...Well. You could. Don\'t.', 'You\'re less terrible than you were. That\'s not a compliment. It\'s a measurement.'],
-    okay:['Hey, {name}. Sit. There\'s tea. Don\'t make the sea go grey.', 'I like it out here. The gulls don\'t remember what you did. I do. I like you anyway.', 'You can borrow the good books again. The person who silenced a whole country and then said sorry. Very literary.'] }
+    okay:['Hey, {name}. Sit. There\'s tea. Don\'t make the sea go grey.', 'I like it out here. The gulls don\'t remember what you did. I do. I like you anyway.', 'You can borrow the good books again. The person who silenced a whole country and then said sorry. Very literary.'] },
+  // 1 Dec: Ashlynn and Evander come round the same way as everyone else (4 sore talks, 4 warming, then okay)
+  ashlynn:{ doom:['(She keeps her finger in her page.) I already made up my mind about you.'],
+    roast:['(She doesn\'t look up from the book.) You turned it back. Clover told me. I\'m still reading.', 'I paddled past three grey villages last spring. I don\'t forget faces. Even the ones that stopped moving.', 'You can stand there. I\'m not moving my box for you.', 'The water out here never went grey. That\'s why I like it. Don\'t change that.'],
+    thaw:['(She moves the box over an inch. It\'s an inch.) Fine.', 'Clover laughed at something you said yesterday. Then she was annoyed that she laughed. That\'s progress, for her.', 'I\'ll take you out on the water some time. Not soon. Some time.'],
+    okay:['Hey, {name}. Grab a book, the tide\'s good.', 'You\'re all right. You did a terrible thing and a hard thing, and you didn\'t stop at the terrible one.', '(She hands you the spare paddle without looking up.) Tomorrow. Early. Don\'t be late.'] },
+  evander:{ doom:['(He steps between you and the kids without a word, and stays there.) Not here. Not near them. Walk.', 'Holdfast took us in the night the bells rang. You don\'t get to follow us here.', 'They\'re drilling. They don\'t need to see you. Go.'],
+    roast:['You turned it back. Good. That doesn\'t mean we\'re coming back.', '(He keeps watching the kids spar.) They train every morning. Not for a Proving. So nobody can take anything from them again.', 'I heard what you did after. Undoing it counts. It doesn\'t count for everything.', 'Stay on that side of the yard. I\'ll tell you when that changes.'],
+    thaw:['You can watch. Don\'t give them pointers. They\'re better than you.', '(He tosses you a practice glove.) Hold that. Don\'t read anything into it.', 'The kids asked about you. I told them the truth. All of it. Even the part where you came back.'],
+    okay:['Hey, {name}. Want a round? I\'ll go easy. I won\'t.', 'We\'re staying in Holdfast. The kids like it. Highcrest can come and visit us.', '(He laughs, properly.) You\'re all right. Don\'t make me say it twice.'] }
 };
 const DND_EXILE_SEAT = { morwen:[6, 1, 'down'], saffi:[4, 4, 'right'], tam:[8, 4, 'left'], brand:[8, 2, 'left'], lio:[4, 2, 'right'] };
 function dndExilePeople() {
@@ -15823,7 +15832,7 @@ if (RENTAL_ID) MAPS[RENTAL_ID].room.npcsFn = dndExilePeople;
 // While they're still angry (the Chord holds, or you haven't earned your way back yet), you get two goes per visit.
 // The third, they stop talking.
 const tableAngry = () => S.flags.doom || ['morwen', 'saffi', 'lio', 'brand', 'tam'].some(k => (EXILE()[k] || 0) < 4);
-const coastAngry = () => S.flags.doom || (EXILE().clover || 0) < 4;
+const coastAngry = () => S.flags.doom || ['clover', 'ashlynn'].some(k => (EXILE()[k] || 0) < 4);
 function visitTalks(key) { const E = EXILE(), c = E['v_' + key]; if (!c || c.v !== MAP_VISIT) E['v_' + key] = { v:MAP_VISIT, n:0 }; return ++E['v_' + key].n; }
 async function rentalTalk(k) {
   if (!tableAngry()) return sayAs(DND_NAME[k], exileLine(k, EXILE_LINES));
@@ -15875,9 +15884,13 @@ async function wakeSafe(text) {
 }
 // ---------------------------------------------------------------- the cabin on the Coast Road
 async function coastTalk(who) {
-  if (!coastAngry()) return who === 'clover' ? sayAs('Clover', exileLine('clover', EXILE_LINES)) : sayAs('Ashlynn', ASHLYNN_COAST[(CL().aline = ((CL().aline || 0) + 1)) % ASHLYNN_COAST.length]);
+  if (!coastAngry()) { const k = who === 'clover' ? 'clover' : 'ashlynn';
+    if ((EXILE()[k] || 0) >= 8 && k === 'ashlynn' && Math.random() < .5) return sayAs('Ashlynn', ASHLYNN_COAST[(CL().aline = ((CL().aline || 0) + 1)) % ASHLYNN_COAST.length]);
+    return sayAs(k === 'clover' ? 'Clover' : 'Ashlynn', exileLine(k, EXILE_LINES)); }
   const n = visitTalks('coast'), ash = !!W.npcs.ashlynn_coast;
   if (n >= 3) return coastBeating(ash);
+  // 1 Dec: every sore talk counts toward them coming round (it never did for Clover, so she stayed angry for good)
+  if (!S.flags.doom) { const k = who === 'ashlynn' ? 'ashlynn' : 'clover'; EXILE()[k] = (EXILE()[k] || 0) + 1; }
   if (n === 1) {
     if (who === 'ashlynn') await sayAs('Ashlynn', '(She keeps her finger in her page and doesn\'t look up.) Clover told me what you did. I said I\'d make up my own mind about you. ...I have.');
     await sayAs('Clover', 'Oh, look. The bell-ringer. On my step. Here\'s some free advice, since you\'re clearly short on good ideas: stay away from the game nerds on Tern Row. They\'re the sweetest people in the world, and they do not handle douchecanoes well.');
@@ -15909,8 +15922,7 @@ async function coastBeating(ash) {
 // ---- 30 Nov: Evander, like the other real friends, leaves for good when the Chord rings. He takes his young fighters to Holdfast,
 // where they drill in the yard by the meeting hall. He's never fought, never greyed, and never in Highcrest again.
 const EV_HOLD = () => ({ id:'evander_hf', x:21, y:13, dir:'down', name:'Evander', look:IDRIS, real:true, faces:true, folk:false, noComp:true,
-  talk:() => sayAs('Evander', S.flags.doom ? deal('evhf_doom', ['(He steps between you and the kids without a word, and stays there.) Not here. Not near them. Walk.', 'Holdfast took us in the night the bells rang. You don\'t get to follow us here.', 'They\'re drilling. They don\'t need to see you. Go.'])
-    : deal('evhf_after', ['You turned it back. Good. That doesn\'t mean we\'re coming back.', '(Watching the kids spar.) They train every morning. Not for a Proving. So nobody can take anything from them again.', 'I heard what you did after. Undoing it counts. It doesn\'t count for everything.'])) });
+  talk:() => sayAs('Evander', exileLine('evander', EXILE_LINES)) });   // 1 Dec: 4 sore talks, 4 warming, then okay, like the others
 const EV_KIDS = () => [[20, 14, 'right'], [22, 14, 'left']].map(([x, y, dir], i) => ({ id:'evkid_hf' + i, x, y, dir, name:'Young fighter', look:folkLook('CONFIDENCE', 40 + i), noComp:true,
   talk:() => say(i ? '(She doesn\'t take her eyes off her sparring partner.) Evander says never look away first.' : '(He wipes his face on his sleeve.) We had to leave Highcrest. Evander says we\'ll go back when it\'s worth going back to.') }));
 { const _hf = REGION_NPCS.holdfast; REGION_NPCS.holdfast = function () { const out = _hf.apply(this, arguments); if (!(wreaked() && !S.flags.ruin)) return out;
