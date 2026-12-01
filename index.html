@@ -18283,14 +18283,11 @@ let DARK_SKIP = 0;
 const DARK_BRIGHT = new Set(['JOY', 'HOPE', 'CALM', 'CONFIDENCE', 'SURPRISE']);
 function darkTheme(id) { const M = MAPS[id]; let base; DARK_SKIP = 1; try { base = themeFor(id); } finally { DARK_SKIP = 0; }
   // 30 Nov (third version): new pieces written for the dark path (music_src/grey.py): each bright place has its own,
-  // the same place gone wrong. Dark-feeling places keep their own music.
+  // the same place gone wrong. 1 Dec: grey2.py adds the five dark feelings' own pieces.
   const pk = key => SPEC_CACHE[key] || (SPEC_CACHE[key] = MUS(key));
   if (M.kind === 'hub') return pk('grey_vellum');
   const fam = M.kind === 'route' ? routeFamily(id) : M.vibe;
-  // 30 Nov (evening): from Mercer's betrayal (the point of no return) and under the Chord, the dark-feeling places keep their own music, played darker:
-  // lower and slower (about 2½ semitones down, an eighth slower) and muffled through a low-pass. 
-  if (fam && !DARK_BRIGHT.has(fam)) { if (!base) return base; const k = 'dark:' + (base.id || base.track || base.score || id);
-    return SPEC_CACHE[k] || (SPEC_CACHE[k] = { ...base, id:k, dark:.86, song:undefined, _darkDone:0 }); }
+  // 1 Dec: the dark feelings get their own new grey_* pieces too (playing their usual songs slowed and lowered didn't hit right)
   if (!fam) return base;
   const kind = M.kind === 'city' ? 'city' : M.kind === 'route' ? 'route' : M.kind === 'way' ? 'way' : null;
   return kind ? pk(`grey_${kind}_${fam}`) : base; }
