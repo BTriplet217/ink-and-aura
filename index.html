@@ -214,7 +214,8 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #ecard .tl i{display:block;height:10px;border-radius:5px;border:1.5px solid var(--ink)}
 #ecard .next{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 @media (max-width:560px){#ecard{flex-direction:column;text-align:left}#ecard img{width:110px}}
-#hint{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);font-size:11px;color:rgba(27,21,18,.55);z-index:5;white-space:nowrap}
+#hint{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);font-size:12px;color:#2b2118;background:rgba(246,238,222,.9);border:1px solid rgba(43,33,24,.25);border-radius:10px;padding:2px 12px;z-index:5;white-space:nowrap;max-width:98vw;overflow:hidden;text-overflow:ellipsis}
+html:not(.coarse) #bottom{bottom:36px}   /* 1 Dec: on desktop the dialogue sits above the control guide, never over it */
 .coarse #hint{display:none}
 #qty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;width:min(92vw,380px);background:var(--parch);color:var(--ink);border-radius:14px;padding:16px 18px 14px;box-shadow:0 10px 28px rgba(27,21,18,.35),inset 0 0 0 3px var(--parch),inset 0 0 0 4px rgba(196,138,44,.55);font-family:inherit}
 #qty.hidden{display:none}#qty h3{margin:0 0 2px;font-size:17px}#qty .qi{font-size:13px;color:var(--muted);min-height:18px;margin-bottom:10px}
@@ -319,7 +320,7 @@ const LEARN = {
 const LEARN_AT = [1, 1, 10, 22];
 const INTENSIFY_AT = [14, 28];      // mild → core at 14, core → intense at 28
 let MAX_LVL = 50;   // the main story's cap; after either ending it rises to 75 (Manifs grow stronger, held or trained)
-const MAXLV = () => window.IA_TEST ? 100 : (typeof S !== 'undefined' && S && S.flags && (S.flags.hushDone || S.flags.doom)) ? 75 : MAX_LVL;
+const MAXLV = () => window.IA_TEST ? 200 : (typeof S !== 'undefined' && S && S.flags && (S.flags.hushDone || S.flags.doom)) ? 75 : MAX_LVL;
 
 // 13 per family: four intensify chains (line 0–3: mild → core → intense) and the family's Heart (line 4),
 // which lives at the city shrine and can't be found in the wild.
@@ -3468,7 +3469,7 @@ Object.assign(SCULPT, {
     k.face({ e:'half', m:'flat', es:.028, sp:.055, mw:.025, lid:k.m }, [0, .32, .17]); },
   // Conviction: a figure of light planted like a pillar, hand over its blazing heart, a beam running up through it.
   CONVICTION: k => { k.anim = 'pulse'; k.lathe([[0, -.46], [.3, -.46], [.24, -.36], [.2, -.1], [.2, .15], [.16, .3], [0, .34]]); k.ball(.15, [0, .44, 0]);
-    const beam = k.cyl(.03, .03, 1.5, [0, .2, -.02], { m:k.mat('#fff4c0', { e:1.2, op:.5 }), ink:0, sh:1 }); k.tag(beam.material, 'e', .5, 2);
+    // 1 Dec: the light-beam rod through it is gone (it read as a stick standing out of its head)
     PK.orb(k, .06, [-.05, .14, .2], '#ffb030', 1.8); PK.arm(k, [-.18, .2, .02], [-.07, .14, .22], .045, { hand:1.3 }); PK.arm(k, [.18, .2, .02], [.24, -.08, .06], .045, { hand:1.2 });
     k.face({ e:'glow', gc:'#fff6d0', st:.25, es:.025, sp:.06, m:'flat', mw:.025, b:.25 }, [0, .45, .14]); },
 
@@ -5738,9 +5739,11 @@ function choose(opts, o = {}) {
     selChoice(); choEl.classList.remove('hidden');
   });
 }
-function selChoice(hover) { [...choEl.children].forEach((b, i) => b.classList.toggle('sel', i === UI.cho.idx)); if (!hover) choEl.children[UI.cho.idx]?.scrollIntoView({ block:'nearest' }); if (UI.cho.o && UI.cho.o.onSel) UI.cho.o.onSel(UI.cho.idx); }
+function selChoice(hover) { [...choEl.children].forEach((b, i) => b.classList.toggle('sel', i === UI.cho.idx));
+  // 1 Dec: a choice can carry `info`: while it's highlighted, the dialogue box says what it does (shown whole, not typed)
+  { const c = UI.cho; if (c.items.some(it => it.info) && c.o && c.o.baseText != null) { const t = c.items[c.idx].info || c.o.baseText; if (c._shown !== t) { c._shown = t; setDlg(t, true); if (UI.dlg) { UI.dlg.shown = UI.dlg.text.length; dlgShow(UI.dlg, UI.dlg.shown); } } } } if (!hover) choEl.children[UI.cho.idx]?.scrollIntoView({ block:'nearest' }); if (UI.cho.o && UI.cho.o.onSel) UI.cho.o.onSel(UI.cho.idx); }
 function pickChoice(cancel) { const c = UI.cho; if (!cancel && c.items[c.idx].disabled) return; UI.cho = null; choEl.classList.add('hidden'); choEl.innerHTML = ''; sfx(cancel ? 'back' : 'ok'); c.res(cancel ? -1 : c.idx); }
-async function ask(text, opts, o = {}) { setDlg(text, true); const r = await choose(opts, o); UI.dlg = null; return r; }
+async function ask(text, opts, o = {}) { o.baseText = text; setDlg(text, true); const r = await choose(opts, o); UI.dlg = null; return r; }
 function listChoose(items, o) {
   return new Promise(res => {
     sheetEl.innerHTML = `<h2>${o.title}</h2><div class="subt">${o.sub || ''}</div>` + (items.length ? '' : `<p style="color:var(--muted)">${o.empty || 'Nothing here.'}</p>`);
@@ -7287,9 +7290,18 @@ async function useOil() {
   await Promise.all([burnStation(), (async () => { await wait(300); for (let n = 0; n < 3; n++) { const nx = S.x, ny = S.y + 1, t = tileAt(nx, ny); if (t == null || SOLID.has(t) || t === 'D' || entAt(nx, ny)) break;
     mv.fx = S.x; mv.fy = S.y; mv.diag = false; mv.yaw = null; S.y = ny; S.dir = 'up'; mv.t = 0; mv.active = true; while (mv.active) await wait(16); S.dir = 'up'; await wait(250); } })()]);
   await say('(The whole front of the station goes up with a sound like a held breath let go.)');
-  await say('(You don\'t stay to watch. Behind you, the lamp in the office window goes out.)');
-  await say('(The roof comes down at last. The cat gets out. It sits on the rails and watches you go.)');
-  buildWorld(S.map);
+  // 1 Dec: you see the cat get out, then the night goes dark and you're back in front of Hesk
+  { const dk = Object.keys(DOOR_TILES.r_siding || {}).find(k => DOOR_TILES.r_siding[k] === 'r_siding_in0');
+    if (dk && CRIT.cat) { const [dx, dy] = dk.split(',').map(Number), cat = CRIT.cat({ c:'#4a3a2e' }); cat.scale.multiplyScalar(1.1); world.add(cat);
+      const side = S.x >= dx ? -1 : 1, P = [[dx, dy], [dx, dy + 1.2], [dx + side * 1.5, dy + 2.4], [dx + side * 4, dy + 3.2], [dx + side * 7, dy + 3.6]];
+      for (let i = 1; i < P.length; i++) { const [ax, ay] = P[i - 1], [bx, by] = P[i]; cat.rotation.y = Math.atan2(bx - ax, by - ay);
+        await tween(380, k => { const x = ax + (bx - ax) * k, y = ay + (by - ay) * k; cat.position.set(x, groundY(x, y), y); }); }
+      world.remove(cat); } }
+  await say('(The roof comes down at last. The cat gets out, and runs off into the dark.)');
+  await fadeTo(1, 900);
+  { const h = ents('r_siding').find(e => e.id === 'hesk'); if (h) { S.x = h.x; S.y = h.y + 1; S.dir = 'up'; } }
+  buildWorld(S.map); await wait(500); await fadeTo(0, 900);
+  return talkHesk();   // he takes it from there
 }
 async function talkConductor() {
   const c = choir();
@@ -7332,18 +7344,31 @@ async function wrenConfront() {
   buildWorld(S.map);
 }
 function wrenWhere() {
-  const F = S.flags || {}; if (F.wrenDrowned || !introDone()) return 'hub';
+  const F = S.flags || {};
+  // 1 Dec: Wren no longer drowns. Older saves where she did: she's in the shallows instead, spent but alive.
+  if (F.wrenDrowned) { F.wrenSpent = 1; delete F.wrenDrowned; }
+  if (F.atoned && F.wrenFallen) delete F.wrenFallen;   // A Way Back lifts what the Choir did to her: she's herself again
+  if (!introDone()) return 'hub';
   // 30 Nov (evening): on the good path she comes home once the Hush is faced; on the dark path she stays below until A Way Back
   if (F.atoned || (F.hushDone && !F.doom)) return 'hub';
   if (F.wrenDown || F.doom) return 'still';
   return Object.keys(S.hearts || {}).length >= WN ? 'archive' : 'hub'; }
 function wrenStillSpot(map, taken) {   // beside the path, never on it: by the foot of the steps until the Hush is faced, then at the water's edge
+  if (S.flags.doom) return [12, 6];   // 1 Dec: under the Chord she stands in the shallows, in the still water itself
   const T = MAPS[map].tiles, C = S.flags.hushDone ? [[13,8],[14,8],[8,8],[13,9],[7,8]] : [[12,22],[13,22],[12,21],[9,22],[8,22],[12,23],[13,21]];
   for (const [x, y] of C) if (T[y] && T[y][x] === '.' && !taken.some(e => e.x === x && e.y === y)) return [x, y];
   return S.flags.hushDone ? [13, 8] : [12, 22]; }
 function wrenLookNow() { return S.flags.wrenFallen === 'numbed' ? { ...LOOKS.wren, coat:'#8f8a84', skin:'#d2c8bd' } : LOOKS.wren; }
+// 1 Dec: under the Chord she can't rest you or run the stores any more (no badges either): she only talks.
+async function talkWrenDark() {
+  const F = S.flags;
+  if (F.wrenSpent) { await say('(Wren lies back in the shallows, breathing slowly, her eyes open. The water holds her up.)'); return say('Wren: Leave me here a while, {name}. I\'m so tired. I\'m not going anywhere.'); }
+  if (F.wrenFallen === 'numbed') return say('(Wren stands in the still water with her hands folded. She smiles at you, politely, the way the Numbed do. She doesn\'t answer.)');
+  if (F.wrenFallen) return say('(Wren stands in the shallows with her bandaged hands in her lap. She won\'t look at you.)');
+  return say('Wren: (She doesn\'t turn round. She is watching the water hum.) I\'m staying. Somebody should be awake down here, even if it\'s only me.');
+}
 async function talkWrenStill() {
-  const F = S.flags; healAll();
+  const F = S.flags; if (F.doom) return talkWrenDark(); healAll();
   if (F.wrenFallen === 'numbed') await say('(Wren stands at the edge of the water with her hands folded. She smiles at you, politely, the way the Numbed do.)');
   else if (F.wrenFallen) await say('(Wren sits on the bottom step with her bandaged hands in her lap. She doesn\'t look at you, but she doesn\'t leave either.)');
   else if (!F.hushDone) await say(wrenCold() ? 'Wren: I came down because somebody has to see what you do here. Go on.' : 'Wren: I can\'t fight it. But I wasn\'t going to let you come down here alone. I\'ll be right here.');
@@ -7369,16 +7394,36 @@ async function talkWrenGone() {
   if (c === 1) { healAll(); return say('(You sit on the Archive step a while. Everything you carry is back to full health.)'); }
 }
 // The Stillwell, on the Choir's path: kneel, and the Conductor comes to claim the Chord for themself.
+// 1 Dec: walk a scripted person tile by tile (ENT_OVR keeps them there between frames). keepFace: walk without turning (backing away).
+async function scriptWalk(map, id, path, ms = 360, keepFace = false) {
+  const key = map + ':' + id; let [x0, y0] = ENT_OVR[key] || path[0];
+  for (const [x, y] of path) { const g = W.npcs[id], dir = Math.abs(x - x0) > Math.abs(y - y0) ? (x > x0 ? 'right' : 'left') : (y > y0 ? 'down' : 'up');
+    if (!keepFace && (x !== x0 || y !== y0)) npcFace[id] = dir;
+    if (g) { g.userData.forceWalk = true; if (!keepFace && typeof DIR_YAW !== 'undefined') g.rotation.y = DIR_YAW[dir]; }
+    const ax = x0, ay = y0; await tween(ms, k => { const xx = ax + (x - ax) * k, yy = ay + (y - ay) * k; ENT_OVR[key] = [xx, yy, npcFace[id] || dir]; const gg = W.npcs[id]; if (gg) gg.position.set(xx, groundY(xx, yy), yy); });
+    ENT_OVR[key] = [x, y, npcFace[id] || dir]; x0 = x; y0 = y; }
+  const g = W.npcs[id]; if (g) g.userData.forceWalk = false; }
 async function choirKneel() {
   await say('You kneel at the edge of the still water and open the Codex. The pages turn by themselves. The Hush leans down over you, curious, and every colour turning in it goes grey.');
-  await say('Footsteps on the stair. The Conductor comes down with a hundred grey-sleeved Choir behind him, humming the first hymn. "Hush, hush, the war is done."');
+  await say('(Footsteps on the stair. Grey-sleeved Choir fill the steps behind you, humming the first hymn: "Hush, hush, the war is done.")');
+  // 1 Dec: you see him come: down the steps and up the path to you
+  S.flags.condWalk = 1; ENT_OVR['stillwell:cond_sw'] = [10, 23, 'up']; ENTC.t = 0; syncEnts(S.map, ents(S.map));
+  { const px = S.x, py = S.y, path = []; for (let y = 22; y >= py + 1; y--) path.push([px === 10 ? 11 : 10, y]); path.unshift([px === 10 ? 11 : 10, 23]);
+    await scriptWalk('stillwell', 'cond_sw', path, 300); npcFace.cond_sw = 'up'; S.dir = 'down'; ENTC.t = 0; }
   await say('Conductor: Thank you. Truly. Now give me the Codex and the Bell. The Chord needs one voice, and it was never going to be yours.');
   await say('(The Conductor holds out a white hand. You close yours around the Bell.)');
   await say('Conductor: (He laughs, softly, and lifts the baton.) I hoped you\'d say that. Corvin Vale-Ashby, Conductor of the Hollow Choir. Let\'s see whose song it is.');
   const ok = await trainerFight('the Conductor', [[spAt('CALM', 2, 1), 45], [spAt('FEAR', 2, 0), 46], [spAt('SHAME', 2, 2), 47]]);
-  if (!ok) return say('(The Conductor waits by the water, humming. Gather yourself and kneel again.)');
-  await say('The Conductor falls back into the shallows. The Hush bends over him, and for a moment you see it wear Wren\'s face, and Orrin\'s, and his.');
-  await say('Corvin: Wrenna... (He walks backward into the dark water, still saying his sister\'s name. Partway through it, the name stops.)');
+  if (!ok) { S.flags.condWalk = 0; delete ENT_OVR['stillwell:cond_sw']; ENTC.t = 0; return say('(The Conductor goes back up the steps, humming. Gather yourself and kneel again.)'); }
+  await say('(The Conductor staggers back to the edge of the shallows. The Hush bends over him, and for a moment you see it wear Wren\'s face, and Orrin\'s, and his.)');
+  await say('Corvin: Wrenna...');
+  // 1 Dec: and you see him go: backward, into the still water, until it closes over him
+  { const [cx, cy] = ENT_OVR['stillwell:cond_sw'] || [11, S.y + 1], sx = cx >= 11 ? 1 : -1;
+    npcFace.cond_sw = sx > 0 ? 'left' : 'right';
+    await scriptWalk('stillwell', 'cond_sw', [[cx + sx, cy], [cx + 2 * sx, cy - 1], [cx + 3 * sx, cy - 2], [cx + 3 * sx, cy - 3]], 900, true);
+    const g = W.npcs.cond_sw; if (g) await tween(1400, k => { g.position.y -= .004; g.traverse(o => { if (o.material && !o.userData._fade0) { o.material = o.material.clone(); o.material.transparent = true; o.userData._fade0 = 1; } if (o.material) o.material.opacity = 1 - k; }); });
+    S.flags.condWalk = 0; delete ENT_OVR['stillwell:cond_sw']; ENTC.t = 0; }
+  await say('(He walks backward into the dark water, still saying his sister\'s name. Partway through it, the name stops.)');
   await say('You lift the Hollow Bell over the water. All ten Hearts answer it from all ten cities at once.');
   return doomEnding(false);
 }
@@ -7441,8 +7486,8 @@ async function talkSuperboss() {
   const c = await ask(doom ? 'Wren, the Last Unbound (Lv 72)' : 'The Echo of Orrin Vale (Lv 72)', ['Face it', 'Not yet']); if (c !== 0) return;
   const team = doom ? [[spAt('HOPE', 2, 2), 71], [spAt('JOY', 2, 1), 72], [heartOf('CALM'), 72]] : [[spAt('SADNESS', 2, 2), 71], [spAt('FEAR', 2, 1), 72], [heartOf('SADNESS'), 72]];
   const ok = await trainerFight(doom ? 'Wren' : 'Orrin Vale', team); if (!ok) return;
-  S.flags.superDone = 1; if (doom) S.flags.wrenDrowned = 1;
-  await say(doom ? 'Wren sinks to her knees in the water. "Thank you," she says, and for a moment she sounds like herself. Then she lies back, and the still water closes over her face, and does not move again.' : 'Orrin lowers his arms at last. The white ink of him runs into the water like milk. "Carry them home," he says. Then there is nobody holding anything shut, and nothing left to hold.');
+  S.flags.superDone = 1; if (doom) S.flags.wrenSpent = 1;
+  await say(doom ? '(Wren sinks to her knees in the water. Everything she was carrying pours out of her hands and into the well, ten colours at once. "Thank you," she says, and she sounds like herself. Then she lies back in the shallows, breathing, too tired to stand.)' : 'Orrin lowers his arms at last. The white ink of him runs into the water like milk. "Carry them home," he says. Then there is nobody holding anything shut, and nothing left to hold.');
   await gainFrag(18, 'Something surfaces where they stood: a single page, dry, in your own handwriting.');
   if (doom) await startWayBack();
 }
@@ -7477,12 +7522,15 @@ function questEnts(map, base) {
     const pm = MAPS[M.route], t = pm && pm.kind === 'city' ? pm.vibe : null;
     if (t && map === TOWNS[t].id + '_room' + MISSING[t].room && boardState(t).miss === 1) out.push(at2(map, all(), { id:'missing', mark:true, markH:2.3, look:roomLook(t, 9, { dark:true }), name:MISSING[t].who, talk:() => findMissing(t) }, 3, 3));
   }
+  if (M.kind === 'still' && S.flags.condWalk) { const o = ENT_OVR[map + ':cond_sw'] || [10, 23, 'up']; out.push({ id:'cond_sw', name:'The Conductor', look:CONDUCTOR_LOOK, x:o[0], y:o[1], dir:npcFace.cond_sw || o[2] || 'up', story:true, noComp:true, talk:async () => {} }); }
   // 30 Nov: once every Heart is settled Wren waits inside the Archive by the split floor, whatever path you're on. When you go down she follows,
   // and she stays down there with you, until A Way Back brings her home. (If she's the one you have to face down there, she's already there.)
   { const w = wrenWhere();
     if (w === 'archive' && map === 'vellum_room0') out.push(at2(map, all(), { id:'wren', name:'Wren', look:wrenLookNow(), dir:'right', story:true, talk:S.flags.wrenFallen ? talkFallenWren : wrenCold() ? talkWrenCold : talkWren }, 3, 4));
-    if (w === 'still' && M.kind === 'still' && !(postgame() && S.flags.gift && S.flags.doom && !S.flags.superDone)) out.push(at2(map, all(), { id:'wren', name:'Wren', look:wrenLookNow(), dir:S.flags.hushDone ? 'left' : 'up', story:true, talk:talkWrenStill }, ...wrenStillSpot(map, all()))); }
-  if (M.kind === 'still' && postgame() && S.flags.gift) out.push(at2(map, all(), { id:'superboss', look:S.flags.doom ? LOOKS.wren : ORRIN_LOOK, name:S.flags.doom ? 'Wren' : 'Orrin Vale', talk:talkSuperboss }, 10, 9));
+    if (w === 'still' && M.kind === 'still' && !(postgame() && S.flags.gift && S.flags.doom && !S.flags.superDone)) out.push(at2(map, all(), { id:'wren', name:'Wren', look:wrenLookNow(), dir:S.flags.hushDone ? 'left' : 'up', story:true, talk:S.flags.doom ? talkWrenDark : talkWrenStill }, ...wrenStillSpot(map, all()))); }
+  if (M.kind === 'still' && postgame() && S.flags.gift && !(S.flags.doom && S.flags.superDone)) {
+    if (S.flags.doom) out.push({ id:'superboss', look:wrenLookNow(), name:'Wren', talk:talkSuperboss, x:12, y:6, dir:'left', story:true });   // 1 Dec: in the shallows, in the water itself
+    else out.push(at2(map, all(), { id:'superboss', look:ORRIN_LOOK, name:'Orrin Vale', talk:talkSuperboss }, 10, 9)); }
   out.push(...evilEnts(map, all())); out.push(...wardenEnts(map, all())); out.push(...eventEnts(map, all())); out.push(...epiEnts(map, all())); out.push(...lastEnts(map, all()));
   return out.filter(Boolean);
 }
@@ -10825,7 +10873,7 @@ SET.gametable = p => { const g = new THREE.Group();                      // a sq
 const vibeTier = () => { const s = auraSide(), dl = darkLevel(); if (S.flags.doom || dl >= 2) return 'evil'; if (s === 'shadow' || dl >= 1) return 'bad'; if (s === 'hurt') return 'hurt'; return s === 'light' ? 'kind' : 'even'; };
 const resetArms = g => { const u = g.userData; u.swing = null; if (!u.arms) return; if (u.legs) { for (const l of u.legs) { l.rotation.x = 0; l.userData.knee.rotation.x = 0; } } for (const [i, a] of u.arms.entries()) { a.rotation.set(0, 0, (i ? 1 : -1) * .1); a.userData.el.rotation.set(0, 0, 0); } u.inner.rotation.z = 0; u.inner.position.y = 0; };
 async function swingAt(g, ms = 360) { if (!g) return; g.userData.swing = 0; await tween(ms, k => { g.userData.swing = k * k; }); sfx('bighit'); MOOD.shake = .75;
-  W.player.rotation.x = -.18; await wait(140); W.player.rotation.x = 0; g.userData.swing = 0; await wait(180); }
+  const r0 = W.player.rotation.x; W.player.rotation.x = r0 > .5 ? r0 - .08 : r0 - .18; await wait(140); W.player.rotation.x = r0; g.userData.swing = 0; await wait(180); }   // 1 Dec: if you're down, you stay down
 
 // ---------------------------------------------------------------- set pieces
 SET.kayak = p => { const g = new THREE.Group(), c = p.c || '#f08a1e';                 // long axis along z, bow toward +z
@@ -12394,9 +12442,9 @@ const ORD = () => (S.orders = S.orders || {});
 const FREED = () => (S.freed = S.freed || {});
 const HCH = () => (S.hollow = S.hollow || {});
 const ORDERS = {
-  statue: { label:'Raise a statue of me in the square', done:t => `By morning there is a grey statue of you in ${TOWNS[t].name}'s square. Nobody remembers carving it.` },
-  banners:{ label:'Hang the grey banners', done:t => `Grey banners go up around the shrine in ${TOWNS[t].name}, one for every street. They don't move in the wind.` },
-  dark:   { label:'Put out every lamp', done:t => `Every lamp in ${TOWNS[t].name} goes out at once, and nobody lights them again.` } };
+  statue: { label:'Raise a statue of me in the square', info:'A grey statue of you goes up in the square, so the city looks at you every day. Writing any order means beating the city\'s bound Heart, Lv 56 to 65. It pays a 300-Mark tithe and counts as a sin.', done:t => `By morning there is a grey statue of you in ${TOWNS[t].name}'s square. Nobody remembers carving it.` },
+  banners:{ label:'Hang the grey banners', info:'Grey Choir banners go up round the shrine, one for every street: the city belongs to the Choir. Writing any order means beating the city\'s bound Heart, Lv 56 to 65. It pays a 300-Mark tithe and counts as a sin.', done:t => `Grey banners go up around the shrine in ${TOWNS[t].name}, one for every street. They don't move in the wind.` },
+  dark:   { label:'Put out every lamp', info:'Every lamp in the city goes out and stays out: the streets are dark at night. Writing any order means beating the city\'s bound Heart, Lv 56 to 65. It pays a 300-Mark tithe and counts as a sin.', done:t => `Every lamp in ${TOWNS[t].name} goes out at once, and nobody lights them again.` } };
 // H11 (30 Nov): the Ledger reports back. Nothing is shown: the bookkeeping does the work.
 const LEDGER_N = t => ['two', 'three', 'four', 'five', 'six', 'nine', 'eleven'][(WHEEL.indexOf(t) * 5 + 3) % 7];
 const LEDGER_REPORT = { statue:t => `Order carried out. ${TOWNS[t].name} is quiet. ${LEDGER_N(t)[0].toUpperCase() + LEDGER_N(t).slice(1)} would not look at the statue. Their names have been taken.`,
@@ -12429,7 +12477,7 @@ async function useLectern(t) {
   if (FREED()[t]) return say(`The lectern is cracked down the middle. ${TOWNS[t].name} is awake, and nobody here takes orders any more.`);
   if (!S.items.ledger) return say('A grey Choir lectern with an empty space on top, the exact size of a book. (The Conductor kept a ledger. It went into the Stillwell with him.)');
   if (ORD()[t]) return say(`The Ledger is open at ${TOWNS[t].name}. Your order is written there, in your hand: "${ORDERS[ORD()[t]].label}." It is being carried out.`);
-  const keys = Object.keys(ORDERS), c = await ask(`You open the Ledger at ${TOWNS[t].name}. The Numbed in the square turn, all together, to watch you write.`, keys.map(k => ORDERS[k].label).concat(['Close the Ledger']));
+  const keys = Object.keys(ORDERS), c = await ask(`You open the Ledger at ${TOWNS[t].name}. The Numbed in the square turn, all together, to watch you write.`, keys.map(k => ({ label:ORDERS[k].label, info:ORDERS[k].info })).concat([{ label:'Close the Ledger', info:'Write nothing. The Numbed go back to waiting.' }]));
   if (c < 0 || c >= keys.length) return;
   await say('You write it. The ink is grey. For a moment nothing happens. Then the shrine behind you begins to hum, low and furious: the bound Heart of the city is pushing back.');
   const i = WHEEL.indexOf(t), r = await battle(newManif(heartOf(t), 56 + i), { owner:TOWNS[t].name });   // 56 to 65
@@ -12486,14 +12534,15 @@ async function unbindHeart(t) {
   if (r === 'blackout') return blackout();
   if (r !== 'won') return say('The Heart sinks back into the grey. Not yet, then.');
   bound()[t] = 0; FREED()[t] = 1; const had = ORD()[t]; delete ORD()[t]; applyOrders(S.map, MAPS[S.map]); sfx('settle');
-  await fadeTo(1, 500); ENTC.t = 0; buildWorld(S.map); await fadeTo(0, 700);
+  await fadeTo(1, 500); ENTC.t = 0; buildWorld(S.map); playMusic(themeFor(S.map)); await fadeTo(0, 700);   // 1 Dec: its own music back at once
   await banner(TOWNS[t].name, 'Wakes up');
   if (had) await say(had === 'statue' ? 'Behind you, the grey statue of you cracks from the plinth up, and comes apart like old plaster.' : had === 'banners' ? 'The grey banners come down, one by one, as people pull them down with their own hands.' : 'Somebody lights a lamp. Then somebody else does.');
   await say(`All around the square, people blink, and look at their hands, and at each other. Someone is crying. Someone is laughing. Someone says, "${REMEMBER[t]}"`);
   await say('Nobody thanks you. A few of them look at you for a long time. That\'s fair. That\'s what remembering is.');
   if (WHEEL.every(k => FREED()[k]) && !S.flags.atoned) { S.flags.atoned = 1; S.items.wrenflower = 1; sfx('keep');
     await banner('A Way Back', 'All ten cities');
-    await say('Far away, in the Stillwell, the water moves for the first time in two hundred years. A small pressed flower drifts to the edge, and someone sets it in your hand on your way past. (You received Wren\'s Pressed Flower.)');
+    await say('(Far away, in the Stillwell, the water moves for the first time in two hundred years. Wren sits up in the shallows, wrings out her sleeves, and climbs the steps home without a word.)');
+    await say('(She leaves something on the bottom step for you: a small pressed flower, dried flat. You received Wren\'s Pressed Flower.)');
     await say('The Welkin is not forgiven. It isn\'t that kind of story. But it is awake, and it is loud, and it is its own again.'); await wakeWorld(); }
 }
 
@@ -15465,14 +15514,8 @@ function mapPlaceLabels(LB, nodes) {
   MAP_BOXES = placed.map(b => [b[0] - 8, b[1] - 6, b[2] + 8, b[3] + 6]).concat(icons.map(i => i.b));   // the rim names keep a real gap from every name
   return out;
 }
-function mapRimSpot(t) { const a0 = mapAng(t), h = Math.PI / WHEEL.length, len = TYPES[t].name.length * 12.6 + 6; let best = [a0, MAP_EDGE - 16], bestHits = 1e9;
-  for (const r of [MAP_EDGE - 16, MAP_EDGE - 30, MAP_EDGE - 44, MAP_EDGE - 58, MAP_EDGE - 72]) for (const d of [0, .14, -.14, .28, -.28, .42, -.42, .56, -.56, .7, -.7, .84, -.84]) { /* always inside the dashed edge (U15, 30 Nov) */ const a = a0 + d * h, [x, y] = mapPol(a, r), tx = -Math.sin(a), ty = Math.cos(a);
-    let hits = 0; for (let k = -len / 2; k <= len / 2; k += 4) { const px = x + tx * k, py = y + ty * k; if (mapHit([px - 9, py - 9, px + 9, py + 9], MAP_BOXES)) hits++; }
-    const score = hits * 10 + Math.abs(d) + Math.abs(MAP_EDGE - 16 - r) / 40;   // clear first; then as close to the middle of its country and the rim as it can be
-    if (score < bestHits) { bestHits = score; best = [a, r]; } if (!hits && d === 0 && r === MAP_EDGE - 16) break; }
-  { const [a, r] = best, [x, y] = mapPol(a, r), tx = -Math.sin(a), ty = Math.cos(a);   // claim the space, so the next country's name keeps clear of this one
-    for (let k = -len / 2; k <= len / 2; k += 6) { const px = x + tx * k, py = y + ty * k; MAP_BOXES.push([px - 10, py - 10, px + 10, py + 10]); } }
-  return best; }
+// 1 Dec: every country's name sits in the same place: just outside its own stretch of the dashed Edge, centred on it.
+function mapRimSpot(t) { return [mapAng(t), MAP_EDGE + 24]; }
 worldMapSheet = function () {
   const { N, L } = mapNodes(), V = S.visited || {}, here = hereId(), seen = n => V[n.id] || n.id === 'vellum';
   const isFar = n => n.kind === 'far' || n.kind === 'farroad';
@@ -15497,7 +15540,7 @@ worldMapSheet = function () {
   s += `<path d="${mapBlob(MAP_LAND - 6, 14, 3)}" fill="none" stroke="${MAP_INK}" stroke-width=".6" opacity=".5"/>`;
   s += `<g clip-path="url(#mwel)">${WHEEL.map(t => `<path d="${mapWedge(t)}" fill="${TYPES[t].c}" opacity=".2"/>`).join('')}</g>`;
   s += `<path d="${mapBlob(MAP_EDGE, 6, 11)}" fill="none" stroke="${MAP_INK}" stroke-width="1.4" stroke-dasharray="7 4 1 4"/>`;
-  { const [ex, ey] = mapPol(-Math.PI / 2 - .45, MAP_EDGE + 14); s += `<text x="${f1(ex)}" y="${f1(ey)}" font-size="12" font-style="italic" fill="${MAP_INK}" opacity=".75" transform="rotate(-28 ${f1(ex)} ${f1(ey)})">the Edge of the Welkin</text>`; }
+  { const [ex, ey] = mapPol(-Math.PI / 2 - .45, MAP_EDGE - 10);   /* 1 Dec: just inside, so the country names own the outside of the rim */ s += `<text x="${f1(ex)}" y="${f1(ey)}" font-size="12" font-style="italic" fill="${MAP_INK}" opacity=".75" transform="rotate(-28 ${f1(ex)} ${f1(ey)})">the Edge of the Welkin</text>`; }
   // names first (so nothing else lands on them)
   const LB = [];
   for (const n of Object.values(P)) { if (!known(n)) continue; const v = seen(n), ink = n.t ? inkOf(n.t) : MAP_FAR, small = n.kind === 'route' || n.kind === 'farroad';
@@ -15530,7 +15573,7 @@ worldMapSheet = function () {
   s += labelSVG;
   // each country's name, round the rim
   WHEEL.forEach((t, i) => { const a = RIM[i], [x, y] = mapPol(a[0], a[1]), deg = a[0] * 180 / Math.PI + 90, flip = deg > 90 && deg < 270;
-    s += `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="middle" font-size="13" letter-spacing="4" font-weight="700" fill="${inkOf(t)}" opacity=".85" transform="rotate(${f1(flip ? deg - 180 : deg)} ${f1(x)} ${f1(y)})">${TYPES[t].name.toUpperCase()}</text>`; });
+    s += `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="middle" font-size="13" letter-spacing="4" font-weight="700" fill="${inkOf(t)}" paint-order="stroke" stroke="${MAP_PAPER}" stroke-width="3" stroke-linejoin="round" transform="rotate(${f1(flip ? deg - 180 : deg)} ${f1(x)} ${f1(y)})">${TYPES[t].name.toUpperCase()}</text>`; });
   // the furniture: title cartouche, compass, vignette
   const tx = x0 + 30, ty = x0 + 44;
   s += `<g transform="translate(${tx} ${ty}) scale(1.4)"><path d="M0 -20h150l-8 20l8 20h-150l8-20z" fill="${MAP_PAPER}" stroke="${MAP_INK}" stroke-width="1.4"/><text x="75" y="6" text-anchor="middle" font-size="19" font-weight="700" font-style="italic" fill="${MAP_INK}">The Welkin</text></g>`;
@@ -15886,6 +15929,8 @@ function orbState(e) {
   if (!e || !e.id || ORB_REAL.test(e.id)) return null;
   const M = MAPS[S.map]; if (!M) return null;
   const jobs = S.jobs || {};
+  // 1 Dec: under the Chord the Numbed and the obedient have nothing to give you; only the notice clerk still deals (bounties carry their own gold marker)
+  if (e.id !== 'clerk' && typeof greyMap === 'function' && greyMap(S.map)) return null;
   if (e.job && M.kind === 'city') {   // a city's own job-giver
     const t = M.vibe, i = +e.id.slice(3), j = JOBS[t] && JOBS[t][i]; if (!j) return null;
     const st = jobs[e.job]; if (st === 'done') return null;
@@ -18050,7 +18095,7 @@ const FIELDS = {
   SADNESS:   { name:'Rain', say:'Rain starts falling on the arena, steady and grey. Everyone moves slower in it.', note:'your Chorus is slower' },
   FEAR:      { name:'Darkness', say:'The lights go down. You can barely see it now.', note:'some of your Expressions miss in the dark' },
   ANGER:     { name:'Wildfire', say:'The sky goes red and the air fills with sparks. The heat is everywhere.', note:'the heat wears everyone down a little each turn' },
-  SHAME:     { name:'Watched', say:'The arena fills with faces you can\'t quite make out, all watching.', note:'your Expressions land softer until it trusts you (Understanding 50%+)' },
+  SHAME:     { name:'Watched', say:'The arena fills with faces you can\'t quite make out, all watching.', note:'your Expressions land softer until it trusts you, at 50% Understanding or more' },
   DISGUST:   { name:'Rot', say:'Something sour seeps up through the ground. Nothing settles here.', note:'worn-down Manifs on both sides keep fading a little' } };
 const field = () => B && !B.final ? FIELDS[typeOf(B.foe)] : null;
 const fieldK = () => B && B.opt && B.opt.heart ? 1.5 : 1;   // a Heart's arena is stronger
@@ -18158,7 +18203,7 @@ async function fieldTurn() {
     const d = Math.max(1, Math.round(B.foeMax * .03 * K)); if (B.foe.hp > d) B.foe.hp -= d; renderBHUD(); sfx('hurt'); await say('A wave of heat rolls over the arena and scorches everyone on it.'); }
   if (f === 'DISGUST') { let any = 0; for (const m of chorusActive()) if (m.hp < maxHp(m) / 2) { const d = Math.max(1, Math.round(maxHp(m) * .04 * K)); m.hp = Math.max(1, m.hp - d); floatText(modelOf(m).position.clone().add(V3(0, .8, 0)), d); any = 1; }
     if (B.foe.hp < B.foeMax / 2) { const d = Math.max(1, Math.round(B.foeMax * .04 * K)); B.foe.hp = Math.max(1, B.foe.hp - d); any = 1; } if (any) { renderBHUD(); await say('The sourness seeps in. Worn-down Manifs keep fading.'); } }
-  if (f === 'SURPRISE' && B.chorus.length > 1 && Math.random() < .45 * K) { const i = Math.floor(Math.random() * (B.chorus.length - 1)), a = B.chorus[i], b = B.chorus[i + 1];
+  if (f === 'SURPRISE' && B.chorus.length > 1 && (B.turn % 2 === 0 || (K > 1 && Math.random() < .3))) { const i = Math.floor(Math.random() * (B.chorus.length - 1)), a = B.chorus[i], b = B.chorus[i + 1];   // 1 Dec: every second turn, without fail (a Heart's arena sometimes more)
     B.chorus[i] = b; B.chorus[i + 1] = a; for (const [m, j] of [[a, i + 1], [b, i]]) if (m.hp > 0) placeChorusModel(m, j); renderBHUD(); sfx('tick');
     await say(`The ground lurches. ${nm(a)} and ${nm(b)} swap places.`); await announceBonds(); }
 }
@@ -18254,7 +18299,7 @@ const themeFor = id => { const M = MAPS[id], k = '';
   if (M.music) return pick(M.music);
   if (M.scene) return SPEC_CACHE['ev_' + M.scene] || (SPEC_CACHE['ev_' + M.scene] = { id:'ev_' + M.scene, score:'ev_' + M.scene, vol:.72 });   // event scenes: their own dark pieces
   if (M.kind === 'inside') return themeFor(M.route);
-  if (!DARK_SKIP && S && S.flags && (S.flags.doom || (S.choir && S.choir.mercer && !S.flags.hushDone)) && !S.flags.atoned && M.kind !== 'still' && M.kind !== 'region' && !(M.kind === 'city' && (S.freed || {})[M.vibe])) return darkTheme(id);
+  if (!DARK_SKIP && S && S.flags && (S.flags.doom || (S.choir && S.choir.mercer && !S.flags.hushDone)) && !S.flags.atoned && M.kind !== 'still' && M.kind !== 'region' && !(S.freed || {})[M.kind === 'route' ? routeFamily(id) : M.vibe]) return darkTheme(id);   // 1 Dec: a woken Heart frees its city, waytown and road alike
   if (M.kind === 'hub') return pick(S && S.flags && S.flags.hushDone ? 'vellum_restored' : S && Object.keys(S.hearts || {}).length >= WN ? 'vellum_dread' : 'vellum');
   if (M.kind === 'route') { const f = routeFamily(id); return pick(f === 'CALM' ? 'city_SURPRISE' : 'route_' + f); }   // Reedwater and Caprice swapped songs (26 Nov)
   if (M.kind === 'still') return pick('stillwell');
@@ -19092,6 +19137,16 @@ function nmItems() { if (NM_IT) return NM_IT; const s = new Set();
   for (const v of Object.values(KEEPS)) add(v.name);
   for (const n of ['Hollow Bell', 'Codex of Orrin Vale', 'Hollow Vial', 'ferry horn', 'grey cloth', 'Warden\'s Oath', 'Glitter Card', 'Vale Locket']) add(n);
   return (NM_IT = s); }
+
+// ---- 1 Dec: after A Way Back, Wren is home on the Archive step, unharmed, and hurt. She's cool with you for a while, then comes round.
+const WREN_SORE = [
+  'Wren: (She doesn\'t look up.) You\'re back. So am I. Don\'t say anything nice. Not yet.',
+  'Wren: I lay in that water and felt every one of them. Every city you rang that bell over. (She closes the ledger.) I know you brought them back. I\'m still angry.',
+  'Wren: Orrin used to say people are allowed to be more than the worst thing they did. I\'m trying to believe him about you. Give me time.',
+];
+{ const _tw = talkWren; talkWren = async function (...a) {
+    const F = S.flags; if (F.atoned && MAPS[S.map].kind === 'hub' && (F.wrenSore || 0) < WREN_SORE.length) { await say(WREN_SORE[F.wrenSore || 0]); F.wrenSore = (F.wrenSore || 0) + 1; }
+    return _tw.apply(this, a); }; }
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
@@ -19257,7 +19312,7 @@ function makeTestSave(kind = 'final') {
   T.marks = 5000; T.steps = 4000; T.time = 3 * 3600;
   // Every checkpoint: all ten Hearts settled and every Manif at Lv 100 (testers asked for it, for ease), standing in the Archive.
   // Before the final battle plays as the woman, after the good ending as the nonbinary hero, after the dark ending as the man.
-  const TLV = 100;
+  const TLV = 200;   // 1 Dec: Lv 200 for testers
   for (const t of WHEEL) { T.hearts[t] = 1; for (const id of [WAYTOWNS[t].id, ROUTES[t].id, TOWNS[t].id]) T.visited[id] = 1; }
   for (const m of [...T.party, ...T.satchel]) { m.lvl = TLV; m.moves = movesForSp(m.sp, TLV); m.hp = maxHp(m); }
   // testers carry every Manif in the game (not Love or Imaginative: those are earned gifts)
@@ -19439,12 +19494,15 @@ async function ending(final, kind) {
   return await new Promise(res => {
     const render = () => {
       const pg = pages[i];
-      $('#ecard').innerHTML = `<img src="${PORTRAITS[S.hero]}" alt=""><div class="eb"><div class="ek">${pg.k}</div><h3>${pg.h}</h3><p>${pg.p}</p>${pg.extra || ''}<div class="next">${pg.cont ? '<div class="opt sel" data-e="keep">Continue</div>' : pg.last ? '<div class="opt" data-e="new">New journey</div><div class="opt sel" data-e="keep">Keep walking</div>' : `<div class="opt sel" data-e="next">${i === 0 ? 'Begin' : 'Next'} →</div>`}</div></div>`;
+      $('#ecard').innerHTML = `<img src="${PORTRAITS[S.hero]}" alt=""><div class="eb"><div class="ek">${pg.k}</div><h3>${pg.h}</h3><p>${pg.p}</p>${pg.extra || ''}<div class="next">${i > 0 ? '<div class="opt" data-e="back">← Back</div>' : ''}${pg.cont ? '<div class="opt sel" data-e="keep">Continue</div>' : pg.last ? '<div class="opt" data-e="new">New journey</div><div class="opt sel" data-e="keep">Keep walking</div>' : `<div class="opt sel" data-e="next">${i === 0 ? 'Begin' : 'Next'} →</div>`}</div></div>`;
+      $('#ending').scrollTop = 0;
       $('#ecard').style.animation = 'none'; void $('#ecard').offsetWidth; $('#ecard').style.animation = '';
       $('#ecard').querySelectorAll('[data-e]').forEach(b => onTap(b, () => act(b.dataset.e)));
     };
-    const act = a => { sfx('ok'); if (a === 'next') { i++; render(); } else { endingHandler = null; res(a); if (kind !== 'none') finish(a); else $('#ending').classList.add('hidden'); } };
-    endingHandler = b => { if (b === 'a') act(pages[i].last ? 'keep' : 'next'); if (b === 'b' && pages[i].last) act('new'); };
+    const act = a => { sfx('ok'); if (a === 'next') { i++; render(); } else if (a === 'back') { if (i > 0) { i--; render(); } } else { endingHandler = null; res(a); if (kind !== 'none') finish(a); else $('#ending').classList.add('hidden'); } };
+    // 1 Dec: B or left goes back a page, right goes on, up and down scroll a long page (stick or d-pad)
+    endingHandler = b => { if (b === 'a') act(pages[i].last ? 'keep' : pages[i].cont ? 'keep' : 'next'); else if ((b === 'b' || b === 'left') && i > 0) act('back'); else if (b === 'right' && !pages[i].last && !pages[i].cont) act('next');
+      else if (b === 'up' || b === 'down') { const e = $('#ending'); e.scrollBy({ top:b === 'up' ? -90 : 90, behavior:'smooth' }); } };
     render();
   });
 }
@@ -19467,16 +19525,16 @@ function moreToDo(doom) {
     extra:L.map(([c, t]) => li(c, t)).join('') + '<p style="font-size:13px;color:var(--muted);margin-top:8px">The level cap is now 75. Wild Manifs everywhere have grown stronger.</p>' };
 }
 // Test build: no saves. Pick a checkpoint every time.
-// Test build: a new journey where, the moment your starter is yours, every Manif is at Lv 100 and every other Manif is in the Satchel.
+// Test build: a new journey where, the moment your starter is yours, every Manif is at Lv 200 and every other Manif is in the Satchel.
 let TEST_STOCK = false;
 // 30 Nov: tester saves carry one of every keepsake and a good stack of everything else in the game
 function testAllItems(T) { T.items = T.items || {}; for (const [k, v] of Object.entries(ITEMS)) T.items[k] = v.key ? 1 : Math.max(T.items[k] || 0, k === 'cake' ? 30 : k === 'tonic' ? 20 : 10); }
 function testStock(st) {
-  st.lvl = 100; st.moves = movesForSp(st.sp, 100); st.hp = maxHp(st);
+  st.lvl = 200; st.moves = movesForSp(st.sp, 200); st.hp = maxHp(st);
   const team = ['JUBILATION', 'FAITH', 'EQUANIMITY', 'VALOR', 'RAGE'].filter(sp => SPECIES[sp] && sp !== st.sp).slice(0, 5);
-  for (const sp of team) { const m = adopt(newManif(sp, 100)); m.hp = maxHp(m); S.party.push(m); }
+  for (const sp of team) { const m = adopt(newManif(sp, 200)); m.hp = maxHp(m); S.party.push(m); }
   const have = new Set(S.party.map(m => m.sp));
-  for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !have.has(sp)) { const m = adopt(newManif(sp, 100)); m.hp = maxHp(m); S.satchel.push(m); }
+  for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !have.has(sp)) { const m = adopt(newManif(sp, 200)); m.hp = maxHp(m); S.satchel.push(m); }
   for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special) { S.codex.seen[sp] = 1; S.codex.kept[sp] = 1; S.canon[sp] = 1; }
   testAllItems(S); S.marks = 9000;
   rebuildMinis();
@@ -19485,7 +19543,7 @@ async function testTitle() {
   S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
   titleComfort(); await fadeTo(0, 600); await titleGate();
-  const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 100' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 100' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 100' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 100' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
+  const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 200' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 200' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 200' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 200' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
   if (c > 2) $('#title').classList.add('hidden');
   if (c === 5) { await showCredits(); return testTitle(); }
   if (c === 3) { TEST_STOCK = true; return 'new'; }
