@@ -7462,6 +7462,8 @@ async function bindSettled(t) {
 // ============================================================ ENDGAME
 async function endGift(kind) {
   if (S.flags.gift) return; S.flags.gift = 1;
+  // 2 Dec: you really do climb out first: up the steps and into the Archive, beside the split floor
+  if (MAPS[S.map] && MAPS[S.map].kind === 'still') { await fadeTo(1, 800); const R = MAPS.vellum_room0.room.rift; S.map = 'vellum_room0'; S.x = R.x; S.y = R.y + 1; S.dir = 'down'; ENTC.t = 0; buildWorld(S.map); playMusic(themeFor(S.map)); await wait(300); await fadeTo(0, 800); }
   const pool = WHEEL.filter(t => kind === 'doom' ? bound()[t] : S.hearts[t]);
   await say(kind === 'doom' ? 'When you climb out of the Stillwell, the Hearts of the Welkin are waiting for you, kneeling. One of them will follow you. Choose.' : 'When you climb out of the Stillwell, one of the settled Hearts is waiting at the top of the steps, glowing softly. It wants to walk with you. Choose.');
   const c = await ask('Which Heart?', pool.map(t => ({ label:SPECIES[heartOf(t)].name, sub:TOWNS[t].name })));
@@ -8967,7 +8969,7 @@ function begLines() {
     Haunted:'I know you\'re frightened. I am too. Frightened people still get to be brave.', Wary:'You check every door. Check this one, and then go through it.', Frozen:'You\'re so scared you\'ve gone still. Take one step. Then the next. I\'ll be counting them.',
     Cornered:'You keep bracing like everyone\'s about to blame you. Nobody\'s blaming you. Go down.', Hiding:'You won\'t look at me. That\'s all right. Look at the stairs instead.', Small:'You try so hard to take up no room. Down there, take up all of it.',
     Sullen:'You\'ve gone cold and quiet on all of us. I don\'t need you warm. I need you to go down.', Dazzled:'Everything\'s new to you. This will be too. Go and see it.' }[z.name] || 'Please.';
-  return [open, `Wren: Orrin has held the Hush shut for two hundred years and his arms are failing. When he lets go, it takes everyone. ${lean}`, 'Wren: I can\'t go down there. It knows my face. It has to be you. Please. Please go down.'];
+  return [open, `Wren: Orrin has held the Hush shut for two hundred years and his arms are failing. When he lets go, it takes everyone. ${lean}`, 'Wren: It knows my face. I can\'t be the one who faces it. It has to be you. But I\'m coming down with you. You won\'t be on those steps alone.'];
 }
 async function wrenBeg() {
   if (TEST_BUILD) BEG_MEM = JSON.stringify(S, (k, v) => k.startsWith('_') ? undefined : v);
@@ -13353,7 +13355,12 @@ function ruinDoorEnts(map, base) {
 // =============================================================================
 const EPI = () => { S.epi = S.epi || { light:{}, grey:{} }; S.epi.light = S.epi.light || {}; S.epi.grey = S.epi.grey || {}; return S.epi; };
 const epiSide = () => S.flags.doom ? 'grey' : 'light';
-const epiCount = side => Object.keys(EPI()[side || epiSide()]).length;
+const epiCount = side => { side = side || epiSide(); return side === 'light' ? wellHelped().length : Object.keys(EPI()[side]).length; };
+// 2 Dec: on the light side, everyone whose city you set right counts as someone you helped (their epilogue, or the event's kind
+// outcome), and the good ending starts you with at least seven of them, so the deep stair is open as soon as Orrin can rest.
+function wellHelped() { const E = EPI().light || {}, ev = S.ev || {}, out = TOWN_ORDER.filter(t => E[t] || (ev[t] && ev[t].st === 9 && !ev[t].dark));
+  for (const t of TOWN_ORDER) { if (out.length >= EPI_NEED) break; if (!out.includes(t)) out.push(t); }
+  return TOWN_ORDER.filter(t => out.includes(t)); }
 const EPI_NEED = 7;   // epilogues to see before the last chapter opens
 const lightSide = () => postgame() && !S.flags.doom;
 
@@ -13569,7 +13576,7 @@ MAPS.wellfloor = { kind:'inside', tiles:WELL_ROWS.map(r => r.split('')), houses:
 MAPS.wellfloor.room.npcsFn = () => wellPeople();
 function wellPeople() {
   const out = [], E = EPI().light; let k = 0;
-  for (const t of TOWN_ORDER) { const D = EPI_DATA[t]; if (!E[t]) continue; const y = 30 - k * 3, x = k % 2 ? 11 : 1; k++;
+  const H = wellHelped(); for (const t of TOWN_ORDER) { const D = EPI_DATA[t]; if (!H.includes(t)) continue; const y = 30 - k * 3, x = k % 2 ? 11 : 1; k++;
     const useAlt = evAlt(t);
     out.push({ id:'wf_' + t.toLowerCase(), real:t === 'CONFIDENCE' && !useAlt, x, y, dir:k % 2 ? 'left' : 'right', name:useAlt ? D.alt : D.who, look:useAlt ? D.altLook() : D.look(), folk:false, noComp:true, talk:() => say(WELL_LINES[t]) }); }
   if (!S.flags.ashDone) out.push({ id:'wf_ash', x:6, y:2, dir:'down', manif:'ASH_X', big:true, folk:false, talk:finaleAsh });
@@ -13580,6 +13587,7 @@ const WELL_LINES = { JOY:'Hettie Brack: The children wanted to come. I said it w
   SADNESS:'Ewan: Aldous sent me with the bell rope. In case it needs ringing for someone.', FEAR:'Ossie Crane: I\'m not scared. Well. I am. But I came.', SHAME:'Tobias Fenn: I said my thing out loud in front of everyone. You can do yours.',
   DISGUST:'Wynn Ferrow: Gorse wanted to come too. I told him to mind the house. He cried. Good.', ANGER:'Corra Vane: Whatever it is, it was somebody\'s. Remember that.' };
 async function finaleDescend() {
+  if (!S.flags.superDone) return say('(A stair of pale stone winds down past the edge of the water, further than the Stillwell should go. Somewhere below, Orrin Vale is still holding on. You can\'t go down while he does.)');
   if (S.flags.finalDone) return say('(The well is closed. The water is clear all the way down, and at the bottom there is only sand.)');
   await say('At the edge of the clear water, the stones of the well go on down further than you ever saw. Orrin\'s spectacles are folded on the top step.');
   if (epiCount('light') < EPI_NEED) return say(`(You can\'t make yourself go down alone. Maybe if more of the people you helped were with you. You have ${epiCount('light')} of ${EPI_NEED}.)`);
@@ -13703,11 +13711,27 @@ const EPI_GIVERS = new Set(['ev_hettie', 'ev_orla', 'ev_lissa', 'ev_idris', 'ev_
 function lastEnts(map, taken) {
   const M = MAPS[map], out = []; if (!M || M.kind !== 'still' || !postgame()) return out;
   if (lightSide() && C2().beat && !C2().done) out.push(at2(map, taken, { id:'bellwater', note:true, talk:secondChord }, 10, 8));
-  else if (lightSide() && S.flags.superDone) out.push(at2(map, taken, { id:'deepstair', name:'The deep stair', model:() => SET.stairdown({}), mark:epiCount('light') >= EPI_NEED && !S.flags.finalDone, markH:1.6, talk:finaleDescend }, 6, 6));
+  else if (lightSide() && S.flags.hushDone) out.push(at2(map, taken, { id:'deepstair', name:'The deep stair', model:() => SET.wellstair({}), mark:!!S.flags.superDone && epiCount('light') >= EPI_NEED && !S.flags.finalDone, markH:1.6, talk:finaleDescend }, 6, 8));   // 2 Dec: there from the moment the Hush is faced
   if (S.flags.doom && S.flags.superDone && !S.flags.finalDone) out.push(at2(map, taken, { id:'greywater', note:true, mark:epiCount('grey') >= EPI_NEED, markH:1.2, talk:finaleSilence }, 10, 8));
   return out;
 }
 { const _cd = talkConductor; talkConductor = async function () { return postgame() && !S.flags.doom ? talkConductorAfter() : _cd(); }; }
+
+// 2 Dec: the deep stair, made for the Stillwell: a round well-mouth of pale weathered stone, a ring of ten coloured stones set in
+// its lip (one for each feeling, glowing softly and steadily), and steps that wind down and round into a faint warm light.
+SET.wellstair = p => { const g = new THREE.Group(), stone = c => toon(c, { surf:'stone' });
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(.4, 32), new THREE.MeshBasicMaterial({ color:'#f3e6c0', transparent:true, opacity:.55, depthWrite:false }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = -.5; g.add(glow);
+  const pit = new THREE.Mesh(new THREE.CylinderGeometry(.46, .4, .6, 32, 1, true), new THREE.MeshBasicMaterial({ color:'#1e2a33', side:THREE.BackSide })); pit.position.y = -.25; g.add(pit);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, b = new THREE.Mesh(new THREE.BoxGeometry(.24, .16, .17), stone(i % 2 ? '#c9c2b2' : '#b8b0a0'));   // the lip, block by block
+    b.position.set(Math.cos(a) * .55, .08, Math.sin(a) * .55); b.rotation.y = -a; g.add(b); }
+  WHEEL.forEach((t, i) => { const a = (i + .5) / 10 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(.035, 12, 8), new THREE.MeshBasicMaterial({ color:TYPES[t].c }));
+    s.position.set(Math.cos(a) * .55, .17, Math.sin(a) * .55); g.add(s); });
+  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + i * .62, r = .3, st = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .14), stone(['#bdb5a5', '#a8a090', '#958d7e', '#827a6c', '#6f685c', '#5c564c', '#4a453d'][i]));   // winding down into the light
+    st.position.set(Math.cos(a) * r, .02 - i * .075, Math.sin(a) * r); st.rotation.y = -a; g.add(st); }
+  for (const a of [Math.PI * .25, Math.PI * .75]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .5, 10), stone('#c9c2b2')); post.position.set(Math.cos(a) * .62, .25, Math.sin(a) * .62); g.add(post);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), new THREE.MeshBasicMaterial({ color:'#f3e6c0' })); cap.position.set(Math.cos(a) * .62, .53, Math.sin(a) * .62); g.add(cap); }
+  g.scale.setScalar(1.35); return g; };
 // =============================================================================
 //  FARTHER STILL (24 Nov) — five more places past the edges of the Welkin, each with its own piece of the story.
 //    Highcrest, west gate         → the Scholars' Way → QUILLSBY, the university city where Orrin taught
@@ -17540,6 +17564,8 @@ async function battle(foe, opt = {}) {
   undressField(); if (B.lightK) { battleLights.sun.intensity = B.lightK[0]; battleLights.hemi.intensity = B.lightK[1]; }
   for (const c of [...battleScene.children]) if (c !== arena && c !== battleSky && !c.isLight && c !== battleLights.sun.target) { battleScene.remove(c); disposeTree(c); }
   $('#bhud').classList.add('hidden'); $('#chorus').classList.add('hidden');
+  // 2 Dec: the Hush becomes its marble statue while the screen is still dark, so you never see it hang there for a moment
+  if (result === 'won' && B.final && !(B.opt && B.opt.mirror) && B.foe && B.foe.sp === 'HUSH' && W.heart && MAPS[S.map] && MAPS[S.map].kind === 'still') { world.remove(W.heart); W.heart = null; try { world.add(at(marbleHush(), 10.5, .85, 3.5)); } catch (_) {} }
   activeScene = worldScene; activeCam = camera; scene = 'world'; B = null; setTimeout(autosave, 800);
   rebuildMinis(); $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden');
   playMusic(themeFor(S.map));
@@ -17971,7 +17997,7 @@ async function talkHush() {
   SPECIES.HUSH.type = 'FEAR';
   const foe = { sp:'HUSH', lvl:48, xp:0, hp:1, moves:LEARN.FEAR.slice() };
   const r = await battle(foe, { final:true });
-  if (r === 'blackout') { await say('The silence swallows you. You wake on the Archive steps, Wren holding your hand.'); await fadeTo(1, 400); S.map = 'vellum'; S.x = 16; S.y = 16; S.dir = 'up'; healAll(); buildWorld('vellum'); playMusic(themeFor('vellum')); await fadeTo(0, 400); await say('Wren: You came back. That\'s what matters. It\'s still down there. Rest, and try again.'); return; }
+  if (r === 'blackout') { await say('(The silence swallows you. You wake on the Archive floor beside the split, Wren holding your hand. She carried you up the steps.)'); await fadeTo(1, 400); { const R = MAPS.vellum_room0.room.rift; S.flags.wrenDown = 0; S.map = 'vellum_room0'; S.x = R.x; S.y = R.y + 1; S.dir = 'left'; ENTC.t = 0; } healAll(); buildWorld(S.map); playMusic(themeFor(S.map)); await fadeTo(0, 400); await say('Wren: You came back. That\'s what matters. It\'s still down there. Rest, and try again.'); return; }
   if (r !== 'won') return;
   S.flags.hushDone = 1; S.flags.restored = 1; applyRestored(); if (W.heart) { world.remove(W.heart); W.heart = null; if (MAPS[S.map] && MAPS[S.map].kind === 'still') try { world.add(at(marbleHush(), 10.5, .85, 3.5)); } catch (_) {} }
   if (nBound()) { S.bound = {}; await say('The bound Hearts shudder in their cities, far away, and the Bell\'s grey falls off them like ash.'); }
