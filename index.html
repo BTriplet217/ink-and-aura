@@ -13613,7 +13613,7 @@ async function finaleAsh() {
   await say('At the very bottom of the well, something is sitting in a heap of grey. It is the oldest thing that nobody ever felt.');
   await say('Ash: (It has the voice of a whole city.) They burned us with everyone inside. And then they put the grief of it in a well, so nobody would have to carry it. Two hundred years. Nobody ever carried it.');
   await say('Ash: Are you going to hit me? Everyone who came down here before brought something to hit me with.');
-  const c = await ask('The grief of Ash, the burned capital. (You can\'t win this by hitting it. Reach Out until it\'s understood.)', ['Sit with it', 'Not yet']); if (c !== 0) return;
+  const c = await ask('The grief of Ash, the burned capital. (You can\'t win this by hitting it. It will show you its city; answer what each memory needs. Its grief will spread into your Chorus.)', ['Sit with it', 'Not yet']); if (c !== 0) return;
   const foe = adopt(newManif('ASH_X', 80)); foe.moves = (LEARN.ASH || LEARN.SADNESS).slice();
   const r = await battle(foe, { feelOnly:true });
   if (r === 'blackout') { await say('(You wake on the stair. The others are holding you up. Ash is still waiting. It isn\'t in a hurry. It never was.)'); healAll(); return; }
@@ -17629,7 +17629,7 @@ async function battleTurn() {
   for (const [m, n] of [...B.numb]) { if (n <= 0) B.numb.delete(m); }
   const active = chorusActive();   // numbed Manifs still get a turn, but all they can do is reach into the Bag (27 Nov)
   for (const m of active) if (B.numb.has(m)) { await say(`${nm(m)} is numb. It can't find a reason to act, but it can still reach into the Bag.`); B.numb.set(m, B.numb.get(m) - 1); }
-  if (!S.flags.basicsTaught && !B.final && !B.group) { S.flags.basicsTaught = 1; B.acting = active[0]; renderBHUD();   // T3 (30 Nov): the battle basics, once, in the first battle
+  if (!S.flags.basicsTaught && !B.final && !B.group && !B.opt.feelOnly) { S.flags.basicsTaught = 1; B.acting = active[0]; renderBHUD();   // T3 (30 Nov): the battle basics, once, in the first battle
     await say('(Each turn, you choose what every Manif in your Chorus does. Then the turn plays out.)');
     await say('(The top four are Expressions. Your Manif shows its feeling, and the other Manif\'s Health wears down. "strong" means it lands well here.)');
     await say(`(Reach Out builds Understanding, the bar on the other Manif's card. At 100% it settles and can stay with you. If its Health runs out first, you can still try to keep it: the card shows your chance.)`);
@@ -17640,13 +17640,14 @@ async function battleTurn() {
     //   rows 1-2: four attack slots · row 3: support move, Reach Out · row 4: Guard, Item · row 5: Step away
     // Each move has its own slot from the whole list it will ever learn; a move not learned yet is a blank, inert slot.
     const numb = B.numb.has(m), SL = battleSlots(m), opts = SL.map(k => k && m.moves.includes(k) ? (numb ? { ...moveOption(m, k, acts), sub:'numb', disabled:true } : moveOption(m, k, acts)) : { label:'—', sub:'', disabled:true });
-    opts.push({ label:'Reach Out', sub: numb ? 'numb' : B.final ? 'reach the person inside' : '+Understanding', disabled:numb }, { label:'Guard', sub: numb ? 'numb' : 'take half this turn', disabled:numb });
+    opts.push({ label:'Reach Out', sub: numb ? 'numb' : B.final ? 'reach the person inside' : B.opt.feelOnly ? 'answer the memory' : '+Understanding', disabled:numb }, B.opt.feelOnly ? { label:'Hold close', sub: numb ? 'numb' : 'take grey off another', disabled:numb } : { label:'Guard', sub: numb ? 'numb' : 'take half this turn', disabled:numb });
     const its = BATTLE_ITEMS.filter(k => (S.items[k] || 0) > 0);
     opts.push({ label:'Item', sub: its.length ? `${its.length} kinds` : 'none', disabled:!its.length });
     if (numb && !its.length) { acts.push({ m, kind:'pass' }); i++; continue; }   // numb and nothing in the Bag: it just stands there
-    opts.push(i > 0 ? { label:'← Back' } : { label:'Step away', sub: B.final ? 'no way back' : 'leave', disabled:B.final });
+    opts.push(i > 0 && !B.opt.feelOnly ? { label:'← Back' } : B.opt.feelOnly ? { label:'Call on…', sub:`${ashHelpers().filter(t => !B.ashUsed.has(t)).length} on the stair` } : { label:'Step away', sub: B.final ? 'no way back' : 'leave', disabled:B.final });   // 2 Dec: in the Ash battle, the people you helped
     if (numb) opts.push({ label:'Skip', sub:'let it stand this turn' });   // 29 Nov: a numb Manif can pass instead of using an item
     const c = await choose(opts, { layout:'grid', cancel: i > 0 }), nmv = SL.length;
+    if (B.opt.feelOnly && c === nmv + 3) { const t = await ashCallOn(); if (!t) continue; acts.push({ m, kind:'help', who:t }); i++; continue; }
     if (c === -1 || (c === nmv + 3 && i > 0)) { i--; acts.pop(); continue; }
     if (numb && c === nmv + 4) { acts.push({ m, kind:'pass' }); i++; continue; }
     if (c < nmv) { const key = SL[c]; if (!key || !m.moves.includes(key)) continue; const mv = MOVES[key]; let tgt = null; if (B.group && (mv.pow || mv.fx === 'foedef-')) { tgt = await chooseTarget(mv.name); if (!tgt) continue; } acts.push({ m, kind:'move', mv:key, tgt }); }
@@ -17689,7 +17690,8 @@ async function battleTurn() {
     else if (q.m.hp <= 0) continue;
     else if (q.kind === 'move') await doMove(q.m, q.mv);
     else if (q.kind === 'reach') await doReach(q.m);
-    else if (q.kind === 'guard') await say(`${nm(q.m)} braces itself.`);
+    else if (q.kind === 'guard') await (B.opt.feelOnly ? ashHold(q.m) : say(`${nm(q.m)} braces itself.`));
+    else if (q.kind === 'help') await ashHelp(q.who);
     else if (q.kind === 'item') await useItem(q.m, q.item, q.on);
     else if (q.kind === 'pass') await say(`${nm(q.m)} stands still, numb, and lets the turn go by.`);
     if (await understandCheck()) break;
@@ -19198,6 +19200,187 @@ const WREN_SORE = [
 { const _tw = talkWren; talkWren = async function (...a) {
     const F = S.flags; if (F.atoned && MAPS[S.map].kind === 'hub' && (F.wrenSore || 0) < WREN_SORE.length) { await say(WREN_SORE[F.wrenSore || 0]); F.wrenSore = (F.wrenSore || 0) + 1; }
     return _tw.apply(this, a); }; }
+// =============================================================================
+//  THE GRIEF OF ASH (2 Dec): the last battle on the light side, rebuilt.
+//  - Ash shows you its city one memory at a time. Each memory needs Listen, Validate or Encourage. The right answer
+//    turns that memory from grey to colour on the arena floor, and Understanding rises.
+//  - Its grief spreads into your Chorus: each turn one Manif goes greyer (1-3). At 3 it's numb until it's felt.
+//    A Manif that answers a memory rightly lets its own grey go. "Hold close" (the Guard slot) takes grey off another.
+//  - The people you helped are on the stair behind you, and each can step in once ("Call on…", the Step away slot).
+// =============================================================================
+const ASH_MEMS = [
+  { c:'JOY', want:'stay', see:'(The grey stirs, and for a moment there is a market: awnings, crates of pears, a woman shouting prices.)',
+    ash:'Ash: There was a market on the river square. Every fifth day. You could smell the oranges from the bridge.',
+    yes:'Ash: (The pears turn yellow, one by one.) Yes. Just like that. You can smell them too, can\'t you.', no:'Ash: ...It doesn\'t need fixing. It\'s gone. I only wanted someone to stand in it with me.' },
+  { c:'CALM', want:'stay', see:'(A river comes out of the ash, slow and wide, with boats tied along it.)',
+    ash:'Ash: The river was called the Lantle. It was so slow you could walk beside a boat and keep up.',
+    yes:'Ash: (The water goes blue, and very still.) Nobody\'s said its name in two hundred years. Thank you for letting it be slow.', no:'Ash: You\'re in a hurry. The river never was.' },
+  { c:'HOPE', want:'ahead', see:'(A schoolroom: ten small desks, a slate on the wall with half a sum on it.)',
+    ash:'Ash: Teacher Ottilie left that sum on the board for the morning. There wasn\'t a morning.',
+    yes:'Ash: (Chalk-white, then gold.) Finish it, then. Somebody should. ...Seven. It was seven.', no:'Ash: I know it was sad. I was there. I want somebody to finish the sum.' },
+  { c:'SADNESS', want:'stay', see:'(A kitchen. A bowl of soup on the table, still steaming, and a chair pushed back.)',
+    ash:'Ash: He got up to see what the noise was. The soup was still hot. It\'s always still hot, down here.',
+    yes:'Ash: (The steam turns pale blue and finally rises away.) You didn\'t tell me what it meant. You just sat at the table. That\'s right.', no:'Ash: Don\'t make it mean anything. It was soup.' },
+  { c:'ANGER', want:'release', see:'(Soldiers on the walls. Somebody is shouting an order, over and over.)',
+    ash:'Ash: They used our anger to hold the walls. Bottled it, poured it into the soldiers. And when it ran out, they left.',
+    yes:'Ash: (Red, at last, real red.) It IS fair to be angry. Two hundred years and nobody said that. Say it again.', no:'Ash: Don\'t tell me to let it go. I\'m made of letting go.' },
+  { c:'FEAR', want:'release', see:'(A cellar door, and many feet on the steps, and a child counting under her breath.)',
+    ash:'Ash: The children were sent to the cellars. They counted, to be brave. Up to a hundred, then start again.',
+    yes:'Ash: (The cellar door goes violet, then open.) You\'re right. They were frightened, and they had every reason. Somebody should have said so.', no:'Ash: Don\'t tell them it\'ll be all right. You don\'t know that. Nobody did.' },
+  { c:'SURPRISE', want:'ahead', see:'(A fair at the edge of town. A wheel of lanterns, half-built, waiting for the festival.)',
+    ash:'Ash: The Lantern Festival was nine days away. They built the wheel early that year. Nobody ever lit it.',
+    yes:'Ash: (One lantern lights. Then another.) Light it, then. You\'re here now. It can still be lit.', no:'Ash: Just listening won\'t light it.' },
+  { c:'SHAME', want:'stay', see:'(A man on his knees in the ash, scraping at it with his hands.)',
+    ash:'Ash: The mayor signed the surrender too late. He knew it. He\'s still down here, digging for the minute he wasted.',
+    yes:'Ash: (He stops digging, and looks up, and the grey falls off him.) You didn\'t forgive him. You didn\'t blame him. You stayed. He\'s never had that.', no:'Ash: Don\'t. He has heard every word there is. He needed quiet.' },
+  { c:'DISGUST', want:'release', see:'(A row of jars on a long shelf, labelled in a neat hand. Rage. Calm. Courage.)',
+    ash:'Ash: That\'s where they kept the feelings they took from us. Ours. Labelled and shelved, like jam.',
+    yes:'Ash: (The labels peel and the jars go green, and empty.) Yes. It\'s sickening. It was always sickening. Thank you for saying so.', no:'Ash: Don\'t look on the bright side of the jars.' },
+  { c:'CONFIDENCE', want:'ahead', see:'(A girl on a rooftop with a kite, the string running out across the river.)',
+    ash:'Ash: Mira had the best kite in the city. She was going to fly it over the walls, to show them we weren\'t afraid.',
+    yes:'Ash: (The kite turns orange and climbs, and climbs.) Fly it. Go on. Over the walls.', no:'Ash: She doesn\'t need you to be sad for her. She needs the wind.' },
+  { c:'JOY', want:'stay', see:'(A wedding in a courtyard. Somebody has dropped the ring, and everybody is laughing and looking for it.)',
+    ash:'Ash: They found the ring in the punch bowl. That was the last wedding. That was the last laugh in the whole city.',
+    yes:'Ash: (The courtyard fills with yellow light, and the laughing goes on, and on.) Stay for the dancing. Just a little.', no:'Ash: You don\'t have to say anything. Just laugh with them.' },
+  { c:'HOPE', want:'ahead', see:'(A letter on a doorstep, unopened, the address in a careful hand.)',
+    ash:'Ash: It came on the last post. A job, in the hill towns. A new start. Nobody opened it.',
+    yes:'Ash: (The envelope turns green-gold and opens by itself.) They got the job. Tell me they got the job. ...Thank you.', no:'Ash: I know what happened. I want to know what would have.' },
+  { c:'CALM', want:'stay', see:'(An old woman on a bench, feeding birds, as the smoke comes over the roofs.)',
+    ash:'Ash: Nan Tessaly didn\'t run. She said she\'d run enough for one life. She fed the pigeons until it was over.',
+    yes:'Ash: (The birds go white and blue, and lift, all together.) Sit with her. That\'s all she wanted. Somebody on the bench.', no:'Ash: She\'s not sad. Don\'t be sad at her.' },
+  { c:'SADNESS', want:'release', see:'(A boy holding a dog that won\'t wake up.)',
+    ash:'Ash: His name was Button. The dog. The boy\'s name I\'ve lost. I lost a lot of the names.',
+    yes:'Ash: (The boy\'s grey goes soft and blue, and he cries properly, out loud.) It\'s all right that he\'s crying. It was always all right.', no:'Ash: Don\'t tell him there\'ll be another dog.' },
+  { c:'FEAR', want:'ahead', see:'(A gate in the city wall, half open, and a crowd that hasn\'t decided to go through it.)',
+    ash:'Ash: Some of them could have run. The gate was open for an hour. Nobody told them which way was safe.',
+    yes:'Ash: (The gate swings wide, violet and silver.) That way. You\'d have told them that way. Some of them would have made it.', no:'Ash: Being sorry doesn\'t open the gate.' },
+  { c:'ANGER', want:'release', see:'(A woman standing in the street, shouting at the sky, at the smoke, at everyone.)',
+    ash:'Ash: That was me, I think. Or all of me. Shouting. Nobody came down to shout with us.',
+    yes:'Ash: (The shout turns red and gold and goes up like a flare.) Yes. Shout. Shout with me. ...There. That\'s been waiting a long time.', no:'Ash: I don\'t want calming. I\'ve been calm for two hundred years.' },
+];
+// when it has shown you everything, it goes back over what you coloured in
+const ASH_AFTER = ['Ash: (It turns the market over in its hands again.) The oranges. I keep coming back to the oranges.', 'Ash: There\'s the river again. Still slow. Still ours.', 'Ash: Say the names you\'ve heard. Ottilie. Mira. Nan Tessaly. Button. Say them back to me.', 'Ash: I have more, but they\'re smaller now. A spoon. A song somebody hummed. A door that stuck.', 'Ash: (Quietly.) I\'m nearly carried. I can feel it.'];
+const ASH_SPREAD = ['Ash breathes out, and grey settles on {m} like snow.', 'The grief of a whole city leans on {m}. It goes a shade greyer.', 'A cold wind full of ash wraps round {m}. It remembers a city it never saw.', '{m} catches a memory that isn\'t its own, and goes quiet and grey.', 'The ash rises and falls, and some of it stays on {m}.', 'Somewhere in the grey, somebody is still calling a name. {m} hears it, and greys.'];
+const ASH_NUMB = ['{m} has gone grey all through. It stands very still, holding the grief like a cup too full to move.', '{m} is all ash now. It can\'t act. Somebody has to feel this with it.'];
+
+// ---- who you helped, and what each of them does when you call on them (once each)
+const ASH_HELP = {
+  JOY:{ who:'Hettie Brack', label:'Hettie: the children\'s song', sub:'clears the grey from your Chorus', run:async () => {
+    await say('Hettie Brack: (She claps twice, the way she does in the schoolroom.) Right. The song. All of you, the way we practised.');
+    await say('(From somewhere up the stair, children\'s voices, a bit out of tune: the counting song from Larkhollow. The grey slides off your Chorus like rain off a window.)');
+    for (const m of chorusActive()) ashSet(m, 0); for (const m of chorusActive()) m.hp = Math.min(maxHp(m), m.hp + Math.ceil(maxHp(m) * .25)); } },
+  HOPE:{ who:'Orla Hollis', label:'Orla: the last train', sub:'shows what the next memory needs, and it counts double', run:async () => {
+    await say('Orla Hollis: (She holds her father\'s lamp up over the grey.) The last train waits for the last passenger. Let me see where it\'s going.');
+    B.ashOrla = 1; await say('(Orla\'s lamp finds the shape of the next memory before it comes. You\'ll know what it needs, and it will count twice.)'); } },
+  CALM:{ who:'Lissa Tull', label:'Lissa: a lullaby for a city', sub:'Ash rests: no grey for two turns', run:async () => {
+    await say('Lissa Tull: (Very softly.) Shh. Not the Hush\'s kind of shh. The other kind. The kind for sleeping.');
+    await say('Ash: (Its heap settles, the way a tired child settles.) ...Nobody sang to us. Not once.'); B.ashCalm = 2; } },
+  CONFIDENCE:{ who:'Evander', alt:'Herald', label:'Evander: stand in front', altLabel:'Herald: stand in front', sub:'the next two griefs land on them, not your Chorus', run:async () => {
+    if (evAlt('CONFIDENCE')) await say('Herald: (He plants his staff and steps in front of your Chorus.) By order of Highcrest, which is to say, by my own order: let it fall on me.');
+    else await say('Evander: (He steps in front of your Chorus and squares up to a heap of grief.) Give it here. I can carry a bit. That\'s what I train for.');
+    B.ashShield = 2; } },
+  SURPRISE:{ who:'Tibbs Pim', label:'Tibbs: "Boo!"', sub:'startles out a memory it was keeping, already in colour', run:async () => {
+    await say('Tibbs Pim: (He jumps out from behind you.) BOO!');
+    await say('Ash: (The whole heap jumps. Then, unbelievably, it laughs.) ...The fair. The ghost train at the fair. We used to scream on purpose. I\'d forgotten you could be frightened for fun.');
+    ashColour('SURPRISE'); await ashGain(9, 'A memory, already in colour'); } },
+  SADNESS:{ who:'Ewan', label:'Ewan: ring the bell rope', sub:'a toll for the city: Understanding rises', run:async () => {
+    await say('Ewan: (He takes the bell rope from his coat and pulls it once. Far above, in Sorrowmere, a bell rings.) That one\'s for Ash. Somebody should\'ve rung it two hundred years ago.');
+    await say('Ash: (It goes very still and listens to the bell the whole way to the end.)'); await ashGain(10, 'The bell for Ash'); } },
+  FEAR:{ who:'Ossie Crane', label:'Ossie: say he\'s scared', sub:'takes all the grey off your greyest Manif', run:async () => {
+    await say('Ossie Crane: (His voice wobbles.) I\'m scared. Of all of it. Of you, a bit. Sorry. But I came anyway.');
+    await say('Ash: (Gently.) The children in the cellars counted to a hundred. You can count too. ...We\'re not going to hurt you.');
+    const v = chorusActive().slice().sort((a, b) => ashOf(b) - ashOf(a))[0]; if (v) { ashSet(v, 0); await say(`(The grey lifts off ${nm(v)} all at once, as if somebody else had picked it up.)`); } await ashGain(4); } },
+  SHAME:{ who:'Tobias Fenn', label:'Tobias: say his thing out loud', sub:'Ash tells the memory it was ashamed of', run:async () => {
+    await say('Tobias Fenn: (He steps forward, red to the ears.) I kept a secret for years and it nearly ate my family. I said it out loud in the square. You can say yours.');
+    await say('Ash: (A long silence.) ...We didn\'t all fight. Some of us hid. Some of us hid and were glad it was somebody else\'s house. That\'s in me too.');
+    await say('(Something shifts deep in the grey, and goes the soft mauve of a curtain opened.)'); ashColour('SHAME'); await ashGain(9, 'The thing it was hiding'); } },
+  DISGUST:{ who:'Wynn Ferrow', label:'Wynn: don\'t look away', sub:'your next wrong answer counts as right', run:async () => {
+    await say('Wynn Ferrow: (He crouches down right next to the heap, close enough to touch it.) I know rot. I know what people look away from. I\'m not looking away.');
+    B.ashWynn = 1; await say('(While Wynn is looking, even a clumsy answer will be heard as the right one. Once.)'); } },
+  ANGER:{ who:'Corra Vane', label:'Corra: ask what it\'s for', sub:'Ash answers; its grief spreads half as often', run:async () => {
+    await say('Corra Vane: Grief\'s always for something. So. What\'s yours for?');
+    await say('Ash: (It has to think about that.) ...For them. So that somebody knows they were there. So that it MATTERED.');
+    await say('Corra Vane: Then it\'s not a weight. It\'s a job. We can share a job.'); B.ashCorra = 1; await ashGain(5); } },
+};
+
+// ---- state helpers
+const ashOf = m => (B.ash && B.ash.get(m)) || 0;
+function ashTint(m) {
+  const g = modelOf(m); if (!g) return; const k = ashOf(m) / 3, grey = new THREE.Color('#8a8790');
+  g.traverse(o => { if (!o.isMesh || !o.material || !o.material.color || o.material.side === THREE.BackSide) return;
+    if (!o.userData.ashC) { if (!o.userData.ashOwn) { o.material = o.material.clone(); o.userData.ashOwn = 1; } o.userData.ashC = o.material.color.clone(); }
+    o.material.color.copy(o.userData.ashC).lerp(grey, k * .85); }); }
+function ashSet(m, n) { B.ash = B.ash || new Map(); n = Math.max(0, Math.min(3, n)); B.ash.set(m, n);
+  if (n >= 3) B.numb.set(m, 99); else if (B.numb.get(m) >= 50) B.numb.delete(m);
+  ashTint(m); renderBHUD(); }
+function ashColour(t) { try { const r = 1.2 + Math.random() * 2.2, a = Math.random() * Math.PI * 2;   // a memory, in colour, stays on the arena floor
+  const d = new THREE.Mesh(SPLAT_GEO, new THREE.MeshBasicMaterial({ color:TYPES[t].c, map:splatTex(Math.floor(Math.random() * 8)), transparent:true, opacity:0, depthWrite:false, alphaTest:.05 }));
+  d.position.set(Math.cos(a) * r, INK_FLOOR + .012, Math.sin(a) * r - .5); d.scale.setScalar(.9 + Math.random() * .7); d.rotation.y = Math.random() * 6; d.renderOrder = 2; battleScene.add(d);
+  tween(1400, k => { d.material.opacity = .78 * k; }); } catch (e) {} }
+async function ashGain(n, label) { B.res = Math.min(100, B.res + n); renderBHUD(); floatText(FOE_POS.clone().add(V3(0, 1, 0)), '♡ +' + n, 'heal'); if (label) await say(`(${label}: Understanding +${n}.)`); }
+
+// ---- each turn: Ash shows the next memory
+async function ashRound() {
+  if (!B.ashInit) { B.ashInit = 1; B.ash = new Map(); B.ashI = -1; B.ashUsed = new Set();
+    await say('(Ash will show you its city, one memory at a time. Reach Out and answer what each memory needs: Listen, Validate or Encourage. The right answer brings the memory back into colour.)');
+    await say('(Its grief will spread into your Chorus. A Manif that answers rightly lets its own grey go. "Hold close" takes grey off another. At full grey, a Manif can\'t act.)');
+    if (ashHelpers().length) await say(`(The people you helped are on the stair behind you. "Call on…" lets each of them step in once. ${ashHelpers().length} of them came.)`); }
+  // a new memory every turn: all sixteen in order, then the ones still grey come round again, then it goes back over what you coloured
+  if (!B.ashQ) { B.ashQ = ASH_MEMS.map((_, i) => i); B.ashLit = new Set(); B.ashN = 0; }
+  if (!B.ashQ.length && !B.ashSecond) { B.ashSecond = 1; B.ashQ = ASH_MEMS.map((_, i) => i).filter(i => !B.ashLit.has(i)); if (B.ashQ.length) await say('Ash: (It turns back to the memories that are still grey.) These ones. Nobody has stood in these ones yet.'); }
+  B.ashDoneThis = 0; B.ashI = B.ashQ.length ? B.ashQ.shift() : 99;
+  const M = ASH_MEMS[B.ashI];
+  if (M) { await say(M.see); await say(M.ash);
+    if (B.ashOrla) await say(`(Orla's lamp: this one wants you to ${M.want === 'stay' ? 'Listen' : M.want === 'release' ? 'Validate' : 'Encourage'}.)`); }
+  else await say(ASH_AFTER[(B.ashN++) % ASH_AFTER.length]);
+}
+function ashHelpers() { try { return wellHelped().filter(t => ASH_HELP[t]); } catch (e) { return []; } }
+
+// ---- Reach Out, during the Ash battle
+async function ashReach(m) {
+  await say(`${nm(m)} reaches out to the grief of Ash...`); sfx('reach');
+  await orb(modelOf(m).position.clone(), FOE_POS, '#ffe08f', .14, .6, 700);
+  const M = ASH_MEMS[B.ashI];
+  const c = await choose(RESPONSES.map(r => ({ label:r.label, sub: r.k === 'stay' ? 'just be there with it' : r.k === 'release' ? 'say the feeling makes sense' : 'help it see a way forward' })), { cancel:false });
+  const r = RESPONSES[c]; await say(`You: ${r.say}`);
+  if (!M) { await ashGain(5); if (ashOf(m)) { ashSet(m, ashOf(m) - 1); await say(`(Some of the grey lifts off ${nm(m)}.)`); } return; }
+  let right = M.want === r.k; if (!right && B.ashWynn) { B.ashWynn = 0; right = true; await say('(Wynn doesn\'t look away, and somehow that makes it the right thing to have said.)'); }
+  if (B.ashDoneThis) { await ashGain(right ? 4 : 2); return say(right ? 'Ash: (It\'s still holding that memory, and lets you hold it too.)' : 'Ash: (It is still turning the same memory over.)'); }
+  if (right) { B.ashDoneThis = 1; B.ashLit.add(B.ashI); const n = B.ashOrla ? 18 : 9; B.ashOrla = 0; await say(M.yes); ashColour(M.c); await ashGain(n);
+    if (ashOf(m)) { ashSet(m, 0); await say(`(${nm(m)} felt it too. The grey goes out of it.)`); } }
+  else { await say(M.no); await ashGain(3); }
+}
+// ---- Hold close (the Guard slot): take grey off whoever has the most
+async function ashHold(m) {
+  const v = chorusActive().filter(x => x !== m && ashOf(x) > 0).sort((a, b) => ashOf(b) - ashOf(a))[0] || (ashOf(m) ? m : null);
+  if (!v) return say(`${nm(m)} stays close to the others. Nobody is grey yet.`);
+  ashSet(v, ashOf(v) - 2); return say(v === m ? `${nm(m)} holds itself together. Some of the grey lifts.` : `${nm(m)} stays close to ${nm(v)}, and some of the grey lifts off it.`);
+}
+// ---- Ash's turn: its grief spreads
+async function ashSpread() {
+  if (B.ashCalm > 0) { B.ashCalm--; return say('(Ash rests in the lullaby. Nothing spreads this turn.)'); }
+  if (B.ashCorra && B.turn % 2) return say('Ash: (It thinks about what its grief is for, and keeps it to itself a while.)');
+  if (B.ashShield > 0) { B.ashShield--; return say(evAlt('CONFIDENCE') ? '(The grey settles on the Herald\'s shoulders instead. He doesn\'t move.)' : '(The grey settles on Evander instead. He rolls his shoulders and stays put.)'); }
+  const pool = chorusActive().filter(m => ashOf(m) < 3 && !B.guard.has(m)); if (!pool.length) return say('Ash: (It looks at your Chorus, grey all through, and waits for somebody to feel it with them.)');
+  const v = pickA(pool), n = ashOf(v) + 1; hitFlash(v); sfx('debuff');
+  v.hp = Math.max(1, v.hp - Math.ceil(maxHp(v) * .08)); ashSet(v, n);
+  await say(pickA(ASH_SPREAD).replace('{m}', nm(v)) + ` (Grey ${n} of 3.)`);
+  if (n >= 3) await say(pickA(ASH_NUMB).replace('{m}', nm(v)));
+  if (!chorusActive().some(m => ashOf(m) < 3)) { await say('(Your whole Chorus has gone grey. The grief of Ash is too heavy to hold alone.)'); for (const m of chorusActive()) { m.hp = 0; await overwhelmed(m); } renderBHUD(); }
+}
+// ---- Call on…
+async function ashCallOn() {
+  const H = ashHelpers().filter(t => !B.ashUsed.has(t));
+  if (!H.length) { await say('(Everyone on the stair has already done what they can. They\'re still there.)'); return null; }
+  const i = await choose(H.map(t => { const h = ASH_HELP[t], alt = h.alt && evAlt(t); return { label:alt ? h.altLabel : h.label, sub:h.sub }; }).concat([{ label:'Back' }]), { cancel:true });
+  if (i < 0 || i >= H.length) return null; return H[i];
+}
+async function ashHelp(t) { B.ashUsed.add(t); const h = ASH_HELP[t]; sfx('settle'); await h.run(); renderBHUD(); }
+
+// ---- hooks into the battle
+{ const _bt = battleTurn; battleTurn = async function () { if (B && B.opt && B.opt.feelOnly) await ashRound(); return _bt(); }; }
+{ const _dr = doReach; doReach = async function (m) { if (B && B.opt && B.opt.feelOnly) return ashReach(m); return _dr(m); }; }
+{ const _fp = foePhase; foePhase = async function () { if (B && B.opt && B.opt.feelOnly) return ashSpread(); return _fp(); }; }
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
