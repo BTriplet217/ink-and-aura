@@ -320,7 +320,7 @@ const LEARN = {
 const LEARN_AT = [1, 1, 10, 22];
 const INTENSIFY_AT = [14, 28];      // mild → core at 14, core → intense at 28
 let MAX_LVL = 50;   // the main story's cap; after either ending it rises to 75 (Manifs grow stronger, held or trained)
-const MAXLV = () => window.IA_TEST ? 200 : (typeof S !== 'undefined' && S && S.flags && (S.flags.hushDone || S.flags.doom)) ? 75 : MAX_LVL;
+const MAXLV = () => window.IA_TEST ? 200 : (typeof S !== 'undefined' && S && S.flags && (S.flags.hushDone || S.flags.doom)) ? 100 : MAX_LVL;   // 2 Dec: 100 after an ending (was 75)
 
 // 13 per family: four intensify chains (line 0–3: mild → core → intense) and the family's Heart (line 4),
 // which lives at the city shrine and can't be found in the wild.
@@ -2952,6 +2952,8 @@ function buildFace(k, f, pos, sc, parent) {
 
 // Whole-body motion. Each gets (body, t, phase).
 const ANIM = {
+  turn:(b, t) => { b.rotation.y = Math.sin(t * .7) * .5; b.position.y = Math.sin(t * 1.6) * .04; },
+  dart:(b, t) => { b.position.x = Math.sin(t * 2.3) * .12; b.position.y = Math.abs(Math.sin(t * 4.6)) * .05; b.rotation.z = Math.sin(t * 2.3) * .1; },
   bob:(b, t) => { b.position.y = Math.sin(t * 2.2) * .05; b.rotation.y = Math.sin(t * .9) * .3; },
   drift:(b, t) => { b.position.y = .08 + Math.sin(t * 1.1) * .09; b.rotation.y = Math.sin(t * .35) * .6; b.rotation.z = Math.sin(t * .8) * .08; },
   breathe:(b, t) => { const s = Math.sin(t * 1.4) * .03; b.scale.set(1 - s * .5, 1 + s, 1 - s * .5); b.rotation.y = Math.sin(t * .5) * .15; },
@@ -2968,7 +2970,7 @@ const ANIM = {
   spin:(b, t) => { b.rotation.y = t * 1.4; b.position.y = Math.sin(t * 2) * .04; },
   float:(b, t) => { b.position.y = .14 + Math.sin(t * 1.2) * .12; b.rotation.z = Math.sin(t * .9) * .08; b.rotation.y = Math.sin(t * .4) * .3; },
   rock:(b, t) => { b.rotation.x = Math.sin(t * 1.6) * .14; },
-  still:(b, t) => { b.position.y = Math.sin(t * .5) * .01; b.rotation.y = Math.sin(t * .2) * .05; },
+  still:(b, t) => { const s = Math.sin(t * 1.1) * .025; b.scale.set(1 - s * .5, 1 + s, 1 - s * .5); b.position.y = Math.sin(t * 1.1) * .025; b.rotation.z = Math.sin(t * .6) * .045; b.rotation.y = Math.sin(t * .3) * .12; },   // 2 Dec: slow breathing and a lean, so a quiet Manif never looks frozen
   charge:(b, t) => { const k = (t * .9) % 1; b.position.z = k < .8 ? -k * .1 : (k - .8) * 1.5 - .08; b.position.y = Math.abs(Math.sin(t * 12)) * .03; b.rotation.x = .1; },
   stomp:(b, t) => { b.position.y = Math.max(0, Math.sin(t * 5)) * .08; b.rotation.z = Math.sin(t * 2.5) * .06; },
   loom:(b, t) => { b.rotation.x = .12 + Math.sin(t * .5) * .12; b.scale.y = 1 + Math.sin(t * .5) * .05; },
@@ -2979,7 +2981,7 @@ const ANIM = {
   zap:(b, t) => { const s = Math.floor(t * 2.5) % 4; b.position.x = [-.12, .1, 0, .14][s]; b.position.z = [0, .08, -.06, .02][s]; b.rotation.y = [.5, -.6, .2, -.2][s]; b.position.y = Math.abs(Math.sin(t * 30)) * .015; },
   flutter:(b, t) => { b.position.y = .14 + Math.sin(t * 3.1) * .1; b.position.x = Math.sin(t * 1.9) * .14; b.rotation.z = Math.sin(t * 4) * .12; b.rotation.y = Math.sin(t * 1.3) * .5; },
   spiral:(b, t) => { b.rotation.y = t * .8; b.position.y = .05 + Math.sin(t * 1.5) * .06; },
-  scramble:(b, t) => { b.rotation.y = Math.sin(t * 4.3) * 1.3; b.position.x = Math.sin(t * 6.7) * .06; b.position.y = Math.abs(Math.sin(t * 14)) * .04; },
+  scramble:(b, t) => { b.rotation.y = Math.sin(t * 4.3) * 1.3; b.rotation.z = Math.sin(t * 3.1) * .14; b.position.x = Math.sin(t * 2.7) * .16 + Math.sin(t * 9.7) * .03; b.position.y = Math.abs(Math.sin(t * 7)) * .07; },   // 2 Dec: darts side to side and leans, so you can see it panic
   huff:(b, t) => { const k = (t * .5) % 1, p = k < .15 ? Math.sin(k / .15 * Math.PI) : 0; b.scale.set(1 + p * .08, 1 + p * .04, 1 + p * .08); b.rotation.y = .5 + Math.sin(t * .4) * .15; },
   teeter:(b, t) => { b.rotation.x = .2 + Math.sin(t * 2.1) * .09; b.rotation.z = Math.sin(t * 1.3) * .05; },
   pace:(b, t) => { b.position.x = Math.sin(t * .8) * .14; b.rotation.y = Math.cos(t * .8) > 0 ? .9 : -.9; b.position.y = Math.abs(Math.sin(t * 5)) * .02; },
@@ -13578,14 +13580,25 @@ function wellPeople() {
   const out = [], E = EPI().light; let k = 0;
   const H = wellHelped(); for (const t of TOWN_ORDER) { const D = EPI_DATA[t]; if (!H.includes(t)) continue; const y = 30 - k * 3, x = k % 2 ? 11 : 1; k++;
     const useAlt = evAlt(t);
-    out.push({ id:'wf_' + t.toLowerCase(), real:t === 'CONFIDENCE' && !useAlt, x, y, dir:k % 2 ? 'left' : 'right', name:useAlt ? D.alt : D.who, look:useAlt ? D.altLook() : D.look(), folk:false, noComp:true, talk:() => say(WELL_LINES[t]) }); }
+    out.push({ id:'wf_' + t.toLowerCase(), real:t === 'CONFIDENCE' && !useAlt, x, y, dir:k % 2 ? 'left' : 'right', name:useAlt ? D.alt : D.who, look:useAlt ? D.altLook() : D.look(), folk:false, noComp:true, talk:() => wellTalk(t) }); }
   if (!S.flags.ashDone) out.push({ id:'wf_ash', x:6, y:2, dir:'down', manif:'ASH_X', big:true, folk:false, talk:finaleAsh });
   return out;
 }
-const WELL_LINES = { JOY:'Hettie Brack: The children wanted to come. I said it was past their bedtime. They said that\'s why they had to.', HOPE:'Orla Hollis: Dad says the last train always waits for the last passenger. We\'re waiting.',
-  CALM:'Lissa Tull: It\'s so quiet down here. Not the bad kind. Go on. We\'ll be right here.', CONFIDENCE:'Evander: Whatever\'s down there, it doesn\'t know you\'ll get back up. I do.', SURPRISE:'Tibbs Pim: It\'s dark, but it\'s a good dark. I can tell the difference now.',
-  SADNESS:'Ewan: Aldous sent me with the bell rope. In case it needs ringing for someone.', FEAR:'Ossie Crane: I\'m not scared. Well. I am. But I came.', SHAME:'Tobias Fenn: I said my thing out loud in front of everyone. You can do yours.',
-  DISGUST:'Wynn Ferrow: Gorse wanted to come too. I told him to mind the house. He cried. Good.', ANGER:'Corra Vane: Whatever it is, it was somebody\'s. Remember that.' };
+// 2 Dec: the people you helped have their own words for this, the last walk down: what you did for them, and why they came
+const WELL_LINES = {
+  JOY:['Hettie Brack: The children wanted to come. I said it was past their bedtime. They said that\'s why they had to.', 'Hettie Brack: You brought them back up out of the dark once. Pip says it\'s only fair somebody waits for you at the bottom of one.', '(She straightens your collar, the way she does for the children before school.)'],
+  HOPE:['Orla Hollis: Dad used to say the last train always waits for the last passenger.', 'Orla Hollis: You went into the signal box when nobody else would. So I\'m waiting. As long as it takes.'],
+  CALM:['Lissa Tull: It\'s so quiet down here. Not the bad kind. The kind after somebody finally sleeps.', 'Lissa Tull: You woke the whole of Moonmoss gently. Whatever\'s at the bottom, be gentle with it too.'],
+  CONFIDENCE:['Evander: Whatever\'s down there, it doesn\'t know you\'ll get back up. I do.', 'Evander: You stood in that ring next to me when it counted. I\'m standing here now. Go on.'],
+  CONFIDENCE_ALT:['Herald: Highcrest sent me, since its champion couldn\'t come. I\'m to say the whole city is behind you.', 'Herald: (Quietly.) That isn\'t in the proclamation. It\'s just true.'],
+  SURPRISE:['Tibbs Pim: It\'s dark, but it\'s a good dark. I can tell the difference now. You taught me that, behind the third mirror.', 'Tibbs Pim: If anything jumps out at you, I\'ll shout "boo" first. Fair\'s fair.'],
+  SADNESS:['Ewan: I brought the bell rope. In case something down here needs ringing for.', 'Ewan: Nobody rang anything for the people of Ash. Two hundred years. Maybe tonight somebody will.'],
+  FEAR:['Ossie Crane: I\'m not scared. Well. I am. But I came.', 'Ossie Crane: Somebody told me being scared and going anyway is the bravest kind. So I\'m doing the bravest kind. Look.'],
+  SHAME:['Tobias Fenn: I said my thing out loud in front of everyone, and the sky didn\'t fall.', 'Tobias Fenn: Whatever is at the bottom has been hiding longer than I ever did. Let it say its thing. Then you say yours.'],
+  DISGUST:['Wynn Ferrow: Gorse wanted to come too. I told him to mind the house. He cried. Good. He\'s allowed now.', 'Wynn Ferrow: You didn\'t look away from what was in my house. Don\'t look away from this either.'],
+  ANGER:['Corra Vane: Whatever it is, it was somebody\'s. Remember that.', 'Corra Vane: Anger\'s always for something. Grief too. Ask it what it\'s for.'],
+};
+async function wellTalk(t) { const L = (t === 'CONFIDENCE' && evAlt(t)) ? WELL_LINES.CONFIDENCE_ALT : WELL_LINES[t]; for (const l of L) await say(l); }
 async function finaleDescend() {
   if (!S.flags.superDone) return say('(A stair of pale stone winds down past the edge of the water, further than the Stillwell should go. Somewhere below, Orrin Vale is still holding on. You can\'t go down while he does.)');
   if (S.flags.finalDone) return say('(The well is closed. The water is clear all the way down, and at the bottom there is only sand.)');
@@ -13601,7 +13614,7 @@ async function finaleAsh() {
   await say('Ash: (It has the voice of a whole city.) They burned us with everyone inside. And then they put the grief of it in a well, so nobody would have to carry it. Two hundred years. Nobody ever carried it.');
   await say('Ash: Are you going to hit me? Everyone who came down here before brought something to hit me with.');
   const c = await ask('The grief of Ash, the burned capital. (You can\'t win this by hitting it. Reach Out until it\'s understood.)', ['Sit with it', 'Not yet']); if (c !== 0) return;
-  const foe = adopt(newManif('ASH_X', 75)); foe.moves = (LEARN.ASH || LEARN.SADNESS).slice();
+  const foe = adopt(newManif('ASH_X', 80)); foe.moves = (LEARN.ASH || LEARN.SADNESS).slice();
   const r = await battle(foe, { feelOnly:true });
   if (r === 'blackout') { await say('(You wake on the stair. The others are holding you up. Ash is still waiting. It isn\'t in a hurry. It never was.)'); healAll(); return; }
   if (r !== 'won') return;
@@ -13672,9 +13685,10 @@ async function theEnd(side) {
   await show(`<div style="font-size:16px;line-height:1.6">${grey ? 'The Welkin is quiet.' : 'The Welkin is loud, and it is its own.'}<br><br><span style="color:#c9a35a">Thank you for carrying them.</span></div>`, 5000);
   el.innerHTML = '';
   const c = await choose([{ label:'Keep walking', sub:'The story is over. The world is still here.' }, { label:'New Journey', sub:'Start again from the beginning' }], { cancel:false });
-  el.style.opacity = 0; await wait(1600); el.remove();
-  if (c === 1) { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} runScript(titleFlow); return; }
-  S.map = 'vellum'; S.x = 16; S.y = 18; S.dir = 'down'; healAll(); ENTC.t = 0; buildWorld('vellum'); playMusic(themeFor('vellum')); saveGame && saveGame();
+  if (c === 1) { el.style.opacity = 0; await wait(1600); el.remove(); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} runScript(titleFlow); return; }
+  // 2 Dec: move you home behind the black first, so the well floor never shows for a moment after the credits
+  await fadeTo(1, 10); S.map = 'vellum'; S.x = 16; S.y = 18; S.dir = 'down'; healAll(); ENTC.t = 0; buildWorld('vellum'); playMusic(themeFor('vellum'));
+  el.style.opacity = 0; await wait(1600); el.remove(); await fadeTo(0, 1000); saveGame && saveGame();
   toast('Ink & Aura', 'The end · keep walking');
 }
 // the credits on their own, from the title screen or the menu: B leaves, A skips a card
@@ -17975,6 +17989,8 @@ async function enterStillwell(fromRift, begged) {
   { const c = typeof choir === 'function' ? choir() : {};
     if (c.rank >= 5 && !c.codex && !S.flags.hushDone) { await say('(Wren is standing at the top of the steps with the Codex held to her chest. She isn\'t going to let you past.)'); return wrenConfront(); }
     if (c.rank >= 5 && c.codex) begged = true; }
+  // 2 Dec: once the Hush has been faced (either way), going down again is just going down: no telling, no asking
+  if (S.flags.hushDone || S.flags.doom) { await fadeTo(1, 600); S.map = 'stillwell'; S.x = 10; S.y = 23; S.dir = 'up'; ENTC.t = 0; buildWorld('stillwell'); playMusic(themeFor('stillwell')); await fadeTo(0, 600); toast('The Stillwell', 'Beneath Vellum'); return; }
   if (fromRift && Object.keys(S.hearts).length >= WN && !S.flags.hushDone && !S.flags.wardenGate && !(await wardenGate())) return;   // Warden Reyne at the edge (h19)
   if (!begged && Object.keys(S.hearts).length >= WN && !S.flags.hushDone && !S.flags.begDone) { if (!(await wrenBeg())) return; fromRift = true; }
   if (fromRift) { await say('(The floor of the Archive has split open. Stone steps lead down into dark, perfectly still water. Cold air rises out of it, and it smells of nothing at all.)'); }
@@ -19557,7 +19573,7 @@ function moreToDo(doom) {
     ['#c84a3a', 'The Hearts will face you again at their shrines, far stronger, and the notice boards have new bounties.'],
     ['#8a8680', 'Help enough of them, and the well goes deeper than anyone has seen. And the Conductor is still conducting, in the dark of the Hollow Way.'] ];
   return { k:'Not the end', h:'There\'s more out there', p:doom ? 'The Chord is sung. The Welkin is quiet. But the story isn\'t finished with you yet.' : 'The Welkin is awake, and loud, and its own again. But the story isn\'t finished yet.',
-    extra:L.map(([c, t]) => li(c, t)).join('') + '<p style="font-size:13px;color:var(--muted);margin-top:8px">The level cap is now 75. Wild Manifs everywhere have grown stronger.</p>' };
+    extra:L.map(([c, t]) => li(c, t)).join('') + '<p style="font-size:13px;color:var(--muted);margin-top:8px">The level cap is now 100. Wild Manifs everywhere have grown stronger.</p>' };
 }
 // Test build: no saves. Pick a checkpoint every time.
 // Test build: a new journey where, the moment your starter is yours, every Manif is at Lv 200 and every other Manif is in the Satchel.
