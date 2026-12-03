@@ -19319,7 +19319,7 @@ function ashColour(t) { try { const r = 1.2 + Math.random() * 2.2, a = Math.rand
   const d = new THREE.Mesh(SPLAT_GEO, new THREE.MeshBasicMaterial({ color:TYPES[t].c, map:splatTex(Math.floor(Math.random() * 8)), transparent:true, opacity:0, depthWrite:false, alphaTest:.05 }));
   d.position.set(Math.cos(a) * r, INK_FLOOR + .012, Math.sin(a) * r - .5); d.scale.setScalar(.9 + Math.random() * .7); d.rotation.y = Math.random() * 6; d.renderOrder = 2; battleScene.add(d);
   tween(1400, k => { d.material.opacity = .78 * k; }); } catch (e) {} }
-async function ashGain(n, label) { B.res = Math.min(100, B.res + n); renderBHUD(); floatText(FOE_POS.clone().add(V3(0, 1, 0)), '♡ +' + n, 'heal'); if (label) await say(`(${label}: Understanding +${n}.)`); }
+async function ashGain(n, label, right) { B.res = Math.min(right ? 100 : 99, B.res + n);   /* only a right answer can fill the last of it */ renderBHUD(); floatText(FOE_POS.clone().add(V3(0, 1, 0)), '♡ +' + n, 'heal'); if (label) await say(`(${label}: Understanding +${n}.)`); }
 
 // ---- each turn: Ash shows the next memory
 async function ashRound() {
@@ -19329,11 +19329,12 @@ async function ashRound() {
     if (ashHelpers().length) await say(`(The people you helped are on the stair behind you. "Call on…" lets each of them step in once. ${ashHelpers().length} of them came.)`); }
   // a new memory every turn: all sixteen in order, then the ones still grey come round again, then it goes back over what you coloured
   if (!B.ashQ) { B.ashQ = ASH_MEMS.map((_, i) => i); B.ashLit = new Set(); B.ashN = 0; }
-  if (!B.ashQ.length && !B.ashSecond) { B.ashSecond = 1; B.ashQ = ASH_MEMS.map((_, i) => i).filter(i => !B.ashLit.has(i)); if (B.ashQ.length) await say('Ash: (It turns back to the memories that are still grey.) These ones. Nobody has stood in these ones yet.'); }
-  B.ashDoneThis = 0; B.ashI = B.ashQ.length ? B.ashQ.shift() : 99;
+  if (!B.ashQ.length) { B.ashQ = ASH_MEMS.map((_, i) => i).filter(i => !B.ashLit.has(i));   /* the grey ones come round again, as often as it takes */
+    if (B.ashQ.length) await say('Ash: (It turns back to the memories that are still grey.) These ones. Nobody has stood in these ones yet.');
+    else { B.ashQ = ASH_MEMS.map((_, i) => i); await say(ASH_AFTER[(B.ashN++) % ASH_AFTER.length]); } }
+  B.ashDoneThis = 0; B.ashI = B.ashQ.shift();
   const M = ASH_MEMS[B.ashI];
-  if (M) await showAshMem(B.ashI); else hideAshMem();
-  if (M) { await say(M.see); await say(M.ash);
+  if (M) { const shown = await enterMem(B.ashI, false); await say(M.see); await say(M.ash); if (shown) await leaveMem();
     if (B.ashOrla) await say(`(Orla's lamp: this one wants you to ${M.want === 'stay' ? 'Listen' : M.want === 'release' ? 'Validate' : 'Encourage'}.)`); }
   else await say(ASH_AFTER[(B.ashN++) % ASH_AFTER.length]);
 }
@@ -19348,10 +19349,10 @@ async function ashReach(m) {
   const r = RESPONSES[c]; await say(`You: ${r.say}`);
   if (!M) { await ashGain(5); if (ashOf(m)) { ashSet(m, ashOf(m) - 1); await say(`(Some of the grey lifts off ${nm(m)}.)`); } return; }
   let right = M.want === r.k; if (!right && B.ashWynn) { B.ashWynn = 0; right = true; await say('(Wynn doesn\'t look away, and somehow that makes it the right thing to have said.)'); }
-  if (B.ashDoneThis) { await ashGain(right ? 4 : 2); return say(right ? 'Ash: (It\'s still holding that memory, and lets you hold it too.)' : 'Ash: (It is still turning the same memory over.)'); }
-  if (right) { B.ashDoneThis = 1; B.ashLit.add(B.ashI); const n = B.ashOrla ? 18 : 9; B.ashOrla = 0; sfx('settle'); litAshMem(); await say(M.yes); ashColour(M.c); await ashGain(n);
+  if (B.ashDoneThis) { if (!right) await ashUpset(); await ashGain(right ? 4 : 2, null, right); return say(right ? 'Ash: (It\'s still holding that memory, and lets you hold it too.)' : 'Ash: (It is still turning the same memory over.)'); }
+  if (right) { B.ashDoneThis = 1; B.ashLit.add(B.ashI); const n = B.ashOrla ? 18 : 9; B.ashOrla = 0; sfx('settle'); const shown = await enterMem(B.ashI, true); await say(M.yes); if (shown) await leaveMem(); ashColour(M.c); await ashGain(n, null, true);
     if (ashOf(m)) { ashSet(m, 0); await say(`(${nm(m)} felt it too. The grey goes out of it.)`); } }
-  else { await say(M.no); await ashGain(3); }
+  else { await ashUpset(); await say(M.no); await ashGain(3); }
 }
 // ---- Hold close (the Guard slot): take grey off whoever has the most
 async function ashHold(m) {
@@ -19489,6 +19490,141 @@ function hideAshMem(now) { const P = B && B.memP; if (!P) return; B.memP = null;
   const gone = () => { for (const m of [P.col, P.grey]) { battleScene.remove(m); m.material.map && m.material.map.dispose(); m.material.dispose(); m.geometry.dispose(); } };
   if (now) return gone(); const a = P.col.material.opacity, b = P.grey.material.opacity; tween(700, k => { P.col.material.opacity = a * (1 - k); P.grey.material.opacity = b * (1 - k); }).then(gone); }
 
+// =============================================================================
+//  ASH'S MEMORIES AS PLACES (2 Dec evening, third pass)
+//  Each memory is a small place built from the game's own pieces (people, houses, stalls, boats, trees), shown on the
+//  whole screen in grey while Ash tells it, with only the dialogue over it. Then back to the battle. Answer it rightly and
+//  the place comes back once more, and you watch its colour return. A wrong answer shakes the room and Ash's eyes flare red.
+//  A wrong answer (or a helper) can never fill the last of the bar: the last step has to be a right answer.
+// =============================================================================
+// eight more memories, so there's always another place to show
+ASH_MEMS.push(
+  { c:'JOY', want:'stay', see:'(A bakery at dawn. Loaves cooling on the sill, and the baker laughing at something in the street.)',
+    ash:'Ash: The baker gave the heel of every loaf to whoever was first in the queue. People got up early just for the heel.',
+    yes:'Ash: (The bread goes golden, the sill goes blue.) Stand in the queue with me. Just for the heel.', no:'Ash: It\'s only bread. That\'s why it matters.' },
+  { c:'HOPE', want:'ahead', see:'(Swings in a little park, still moving, as if someone has only just jumped off.)',
+    ash:'Ash: The children were going to have a new park. The swings went in the week before. They got to use them for six days.',
+    yes:'Ash: (The swings turn green and red and keep swinging.) Six days is still days. Somebody should build the rest of the park.', no:'Ash: Being sad about the swings doesn\'t push them.' },
+  { c:'CALM', want:'stay', see:'(A windmill on the hill above the city, turning very slowly.)',
+    ash:'Ash: You could see the mill from every street. When the sails turned slowly, everyone knew it was a calm day.',
+    yes:'Ash: (The sails go white against a blue sky, turning, turning.) A calm day. Stay and watch it turn.', no:'Ash: There\'s nothing to do about a windmill. You just watch it.' },
+  { c:'SURPRISE', want:'ahead', see:'(A little stage in the square, a striped booth, a puppet left hanging over the edge.)',
+    ash:'Ash: The puppet show was halfway through the story. Nobody ever found out how it ended.',
+    yes:'Ash: (The booth\'s stripes come back, red and yellow.) Then you end it. However you like. ...That\'s a good ending.', no:'Ash: I want to know what happens next.' },
+  { c:'SADNESS', want:'stay', see:'(A small graveyard behind a chapel, flowers left on every stone.)',
+    ash:'Ash: The ones who died before the fire had flowers. Everyone after it had nobody to bring them.',
+    yes:'Ash: (The flowers turn every colour at once.) Stand here a while. That\'s all a grave wants.', no:'Ash: Don\'t hurry me past them.' },
+  { c:'SHAME', want:'release', see:'(A library, shelves to the ceiling, and one book left open on a table.)',
+    ash:'Ash: The library burned first. The keeper had hidden some books from the soldiers, and not others. She chose. She never forgave herself.',
+    yes:'Ash: (The open page turns cream, the shelves warm brown.) It wasn\'t a wrong choice. There was no right one. Thank you for telling her.', no:'Ash: She doesn\'t need cheering up. She needs to hear it wasn\'t her fault.' },
+  { c:'DISGUST', want:'release', see:'(A tannery on the river, vats steaming, everybody holding their noses and laughing about it.)',
+    ash:'Ash: Everyone hated the tannery. It stank. It was ours. When it was gone we missed the stink, which is disgusting, and true.',
+    yes:'Ash: (The vats go brown and green, and somebody laughs out loud.) It\'s fine to miss a horrible thing. Say it\'s fine.', no:'Ash: Don\'t make it pretty. It was never pretty.' },
+  { c:'ANGER', want:'release', see:'(A smithy, the forge still glowing, a half-made gate on the anvil.)',
+    ash:'Ash: The smith was making a gate for the city. He was furious that he never got to hang it. He was furious about everything. We loved him.',
+    yes:'Ash: (The forge roars red and orange.) Be furious with him. He\'d like that.', no:'Ash: He doesn\'t want calming down. He wants his gate hung.' },
+);
+
+// ---- building a place out of the game's own pieces
+const MEMSC = { scene:null, cam:null, built:null, t0:0 };
+const msAt = (o, x, z, ry = 0, s = 1) => { o.position.set(x, 0, z); o.rotation.y = ry; if (s !== 1) o.scale.multiplyScalar(s); return o; };
+function msPerson(sc, x, z, ry, t, k, o = {}) { const g = buildPerson({ ...roomLook(t, k, o), pose:o.pose || 'idle' }); msAt(g, x, z, ry); if (o.kneel) { g.position.y = -.25; g.rotation.x = .35; } sc.add(g); return g; }
+function msHouse(sc, x, z, w, wall, roof, ry = 0) { const g = new THREE.Group();
+  g.add(at(inkBox(w, 1.5, 2, toon(wall, { surf:'plaster' }), .04), 0, .75, 0));
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, w + .2, 3), toon(roof, { surf:'roof' })); r.rotation.z = Math.PI / 2; r.scale.set(1, 1, .9); r.position.y = 1.9; g.add(r);
+  g.add(at(inkBox(.4, .8, .05, toon('#5a3a22'), .02), 0, .4, 1.01)); for (const sx of [-1, 1]) if (w > 1.6) g.add(at(inkBox(.35, .35, .05, toon('#bcd8ec'), .02), sx * w * .3, .95, 1.01));
+  msAt(g, x, z, ry); sc.add(g); return g; }
+function msTree(sc, x, z, c = '#4a8a3a', s = 1) { const g = new THREE.Group(); g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.09, .14, .9, 10), toon('#5d3c25')), 0, .45, 0));
+  for (const [dx, dy, r] of [[0, 1.2, .55], [.3, 1.0, .4], [-.3, 1.05, .42], [0, 1.55, .38]]) g.add(at(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), toon(c, { surf:'leaf' })), dx, dy, 0)); msAt(g, x, z, 0, s); sc.add(g); return g; }
+function msSet(sc, k, x, z, ry = 0, p = {}, s = 1) { try { const g = SET[k]({ x:3, y:5, c:p.c || '#8a6a4a', ...p }); msAt(g, x, z, ry, s); sc.add(g); return g; } catch (e) { return null; } }
+function msBox(sc, w, h, d, c, x, y, z, o = {}) { const m = at(inkBox(w, h, d, toon(c, o), .03), x, y, z); sc.add(m); return m; }
+function msGround(sc, c, surf = 'ground', w = 24) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w), toon(c, { surf })); m.rotation.x = -Math.PI / 2; sc.add(m); return m; }
+function msWater(sc, x, z, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), toon('#4a8ab8', { surf:'water' })); m.rotation.x = -Math.PI / 2; m.position.set(x, .02, z); sc.add(m); return m; }
+function msRoom(sc, floor, wall) { msGround(sc, floor, 'wood', 12); msBox(sc, 9, 3.2, .2, wall, 0, 1.6, -2.4, { surf:'plaster' }); msBox(sc, .2, 3.2, 6, wall, -4.4, 1.6, .5, { surf:'plaster' }); msBox(sc, .2, 3.2, 6, wall, 4.4, 1.6, .5, { surf:'plaster' }); }
+const MS_SCENES = [
+  sc => { msGround(sc, '#b8a888', 'stone'); for (const [x, c] of [[-2.6, '#d8443a'], [0, '#3a7ad8'], [2.6, '#e0a020']]) { msSet(sc, 'stand', x, -1.2, 0, { c }); msSet(sc, 'crates', x + .7, -.3); } msSet(sc, 'sacks', -1.3, .4);
+    msPerson(sc, -.8, 1, .4, 'JOY', 1); msPerson(sc, 1.2, .8, -.6, 'HOPE', 2); msPerson(sc, 2.4, 1.4, -1.8, null, 4, { small:true }); msTree(sc, -4, -2.4); msSet(sc, 'lamp', 3.8, 0); return { pos:[0, 3, 6.5], at:[0, .8, -.6], sky:'#f2d6a2' }; },
+  sc => { msGround(sc, '#6aa060'); msWater(sc, 0, -.6, 24, 3.6); msSet(sc, 'boat', -1.6, -.4, .3); msSet(sc, 'boat', 2, -1.2, -.2); msTree(sc, -4.2, 1.6, '#5a9a4a', 1.2); msTree(sc, 4, -3.4);
+    msPerson(sc, 1, 1.8, -1.5, 'CALM', 3); return { pos:[0, 3.2, 7], at:[0, .4, -.6], sky:'#cfe2f0' }; },
+  sc => { msRoom(sc, '#8a6a4a', '#d8c8a8'); msSet(sc, 'chalkboard', 0, -2.2); for (let i = 0; i < 4; i++) msSet(sc, 'desk', -2.4 + i * 1.6, .6, Math.PI); msSet(sc, 'bookpile', 3.4, -1.6);
+    return { pos:[0, 2.6, 6], at:[0, 1, -1], sky:'#3a2e24' }; },
+  sc => { msRoom(sc, '#7a5a3a', '#e8d8b8'); msSet(sc, 'table', 0, 0); msSet(sc, 'stove', -2.8, -1.8); msSet(sc, 'chair', 1.1, .3, -1.2);
+    const bowl = new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), toon('#f0f0e8')); bowl.position.set(-.1, .82, 0); sc.add(bowl); const soup = new THREE.Mesh(new THREE.CircleGeometry(.14, 16), toon('#e0a040')); soup.rotation.x = -Math.PI / 2; soup.position.set(-.1, .81, 0); sc.add(soup);
+    return { pos:[.8, 2.8, 5.6], at:[0, .6, -.4], sky:'#3a2e24' }; },
+  sc => { msGround(sc, '#8a7a6a', 'stone'); msBox(sc, 14, 2.2, 1.2, '#9a8a78', 0, 1.1, -1.4, { surf:'stone' }); for (let i = 0; i < 9; i++) msBox(sc, .7, .5, 1.2, '#9a8a78', -6 + i * 1.5, 2.45, -1.4, { surf:'stone' });
+    for (const x of [-3, -.5, 2, 4.5]) { const p = msPerson(sc, x, -1.4, 0, 'ANGER', x * 3 & 7, { dark:true }); p.position.y = 2.2; msBox(sc, .05, 1.2, .05, '#3a2a2a', x + .3, 3.4, -1.4); msBox(sc, .5, .35, .03, '#c8302a', x + .55, 3.8, -1.4); }
+    return { pos:[0, 3.4, 7], at:[0, 2, -1], sky:'#e8a070' }; },
+  sc => { msGround(sc, '#5a4c44', 'stone', 14); for (let i = 0; i < 6; i++) msBox(sc, 2, .3, .6, '#7a6a5a', 0, 2.1 - i * .35, -2.6 + i * .6, { surf:'stone' }); msBox(sc, 1.2, 2, .1, '#4a3022', 2.6, 1, -2.2);
+    for (let i = 0; i < 4; i++) msPerson(sc, -2.4 + i * .8, 1, .3, ['FEAR', 'HOPE', 'CALM', 'JOY'][i], i, { small:true }); msSet(sc, 'candle', 1.4, .4); return { pos:[0, 2.6, 5.6], at:[0, .9, -.6], sky:'#1e1814' }; },
+  sc => { msGround(sc, '#3a3a4a', 'ground'); msSet(sc, 'ferris', 0, -2.4, 0, {}, 1.2); msSet(sc, 'bunting', -2.6, 0); msSet(sc, 'bunting', 2.6, 0); msSet(sc, 'lamp', -3.6, .8); msSet(sc, 'lamp', 3.6, .8);
+    return { pos:[0, 3, 8], at:[0, 2, -2], sky:'#1e2a5a' }; },
+  sc => { msGround(sc, '#9a948c', 'stone'); msSet(sc, 'rubble', -2, -1.2); msSet(sc, 'rubble', 2.4, -.6); msSet(sc, 'junk', -3.4, .8); msPerson(sc, 0, 0, .2, null, 2, { kneel:true, dark:true });
+    return { pos:[0, 2.2, 4.4], at:[0, .5, 0], sky:'#9a948c' }; },
+  sc => { msRoom(sc, '#4a3a2e', '#6a5a4a'); for (const x of [-2, 2]) { msSet(sc, 'shelf', x, -2.1); for (let i = 0; i < 4; i++) for (const y of [.95, 1.55]) { const j = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .26, 12), toon(['#c8302a', '#4a8ab8', '#e0a020', '#4aa060', '#8a5ab8', '#d06a2a'][(i + (y > 1 ? 3 : 0) + (x > 0 ? 1 : 0)) % 6], { surf:'glass' })); j.position.set(x - .6 + i * .4, y, -2); sc.add(j); } }
+    return { pos:[0, 2.2, 5], at:[0, 1.2, -1.6], sky:'#241c16' }; },
+  sc => { msGround(sc, '#6a9a5a'); msHouse(sc, -2.2, -1, 3, '#d8c0a0', '#a0685a'); const g = msPerson(sc, -2.2, -.6, .6, 'CONFIDENCE', 5); g.position.y = 2.3; msWater(sc, 2, 1, 10, 3);
+    const kite = new THREE.Mesh(new THREE.PlaneGeometry(.6, .8), toon('#f08a30', { side:THREE.DoubleSide })); kite.position.set(2.6, 4.2, -2); kite.rotation.z = .785; sc.add(kite);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(-2, 3.2, -.6), V3(2.6, 4, -2)]), new THREE.LineBasicMaterial({ color:'#ffffff' })); sc.add(line);
+    return { pos:[0, 3.2, 7.5], at:[0, 2.4, -1], sky:'#9ac8ec' }; },
+  sc => { msGround(sc, '#c8b896', 'stone'); msSet(sc, 'gazebo', 0, -1.6); msSet(sc, 'bunting', -2.2, 0); msSet(sc, 'table', 2.6, .4); for (let i = 0; i < 5; i++) msPerson(sc, -3 + i * 1.5, 1.2 - (i % 2) * .5, 0, ['JOY', 'HOPE', 'CALM', 'JOY', 'SURPRISE'][i], i + 2); return { pos:[0, 3, 7], at:[0, 1, -.6], sky:'#f4e6c8' }; },
+  sc => { msGround(sc, '#8a7a6a', 'stone'); msHouse(sc, 0, -1.4, 3.4, '#cbbca0', '#7a4a3a'); msSet(sc, 'planter', -1.4, .2); const env = msBox(sc, .4, .02, .28, '#f4ecd8', .3, .06, .3); env.rotation.y = .3;
+    return { pos:[0, 2.2, 5], at:[0, .8, -.4], sky:'#d8e0e8' }; },
+  sc => { msGround(sc, '#9aa07a'); msSet(sc, 'bench', 0, 0); msPerson(sc, 0, .1, 0, null, 2, { accent:'#c8c0d0' }); for (let i = 0; i < 6; i++) { const b = CRIT.gull ? CRIT.gull({}) : null; if (b) { b.position.set(-2 + i * .8, 0, 1.2 + (i % 2) * .4); b.scale.multiplyScalar(.7); sc.add(b); } }
+    msTree(sc, -3.2, -1.6); msTree(sc, 3.4, -2); return { pos:[0, 2.4, 5.4], at:[0, .7, 0], sky:'#c8d4dc' }; },
+  sc => { msGround(sc, '#a09684', 'stone'); const boy = msPerson(sc, -.4, 0, .4, 'SADNESS', 3, { small:true }); boy.position.y = -.2; const d = CRIT.dog({ c:'#a0784a' }); d.position.set(.4, 0, .3); d.rotation.y = -1.2; sc.add(d);
+    msHouse(sc, 0, -3, 4, '#c8c0b0', '#6a5a5a'); return { pos:[0, 2, 4.6], at:[0, .6, 0], sky:'#c8c0b0' }; },
+  sc => { msGround(sc, '#8a7a6a', 'stone'); msBox(sc, 3, 3.4, 1.2, '#8a7a6a', -3, 1.7, -2, { surf:'stone' }); msBox(sc, 3, 3.4, 1.2, '#8a7a6a', 3, 1.7, -2, { surf:'stone' }); msBox(sc, 3, .8, 1.2, '#8a7a6a', 0, 3, -2, { surf:'stone' });
+    msBox(sc, 1.2, 2.4, .1, '#5a3a22', -1.4, 1.2, -1.3).rotation.y = .8; for (let i = 0; i < 7; i++) msPerson(sc, -2.4 + i * .8, .6 + (i % 2) * .7, Math.PI, null, i, { small:i % 3 === 0 });
+    return { pos:[0, 3, 7], at:[0, 1.4, -1.6], sky:'#e0b090' }; },
+  sc => { msGround(sc, '#7a5a4a', 'stone'); msSet(sc, 'rubble', -2.6, -1.4); msSet(sc, 'rubble', 2.6, -1); msPerson(sc, 0, 0, 0, 'ANGER', 1, { pose:'open' }); return { pos:[0, 2.2, 5], at:[0, 1.2, 0], sky:'#c06a4a' }; },
+  // the eight backups
+  sc => { msRoom(sc, '#8a6a4a', '#ead8b8'); msSet(sc, 'stove', -2.4, -1.9); msSet(sc, 'table', .4, -.4); for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.CapsuleGeometry(.1, .25, 4, 10), toon('#d8a050')); l.rotation.z = Math.PI / 2; l.position.set(-.2 + i * .3, .86, -.4); sc.add(l); } msPerson(sc, 1.8, -.8, -.6, 'JOY', 4, { accent:'#f4f0e8' });
+    return { pos:[0, 2.4, 5], at:[0, .9, -.6], sky:'#3a2e24' }; },
+  sc => { msGround(sc, '#6aa060'); msSet(sc, 'swings', 0, -1); msTree(sc, -3.2, -2); msTree(sc, 3.4, -1.6, '#5a9a4a'); msSet(sc, 'bench', 2.2, .8, -.4); return { pos:[0, 2.6, 6], at:[0, 1, -1], sky:'#cfe4f2' }; },
+  sc => { msGround(sc, '#7aa060'); msSet(sc, 'windmill', 0, -3, 0, {}, 1.1); msTree(sc, -3.4, -.4); msSet(sc, 'hay', 2.6, .4); return { pos:[0, 3.6, 10], at:[0, 3, -3], sky:'#b8d8f0' }; },
+  sc => { msGround(sc, '#b8a888', 'stone'); msSet(sc, 'booth', 0, -1.4, 0, { c:'#d8443a' }); for (let i = 0; i < 4; i++) msPerson(sc, -2 + i * 1.3, 1.4, Math.PI, null, i + 1, { small:i % 2 === 0 }); return { pos:[0, 2.6, 6.4], at:[0, 1, -1], sky:'#f0d6a8' }; },
+  sc => { msGround(sc, '#6a8a5a'); for (let i = 0; i < 6; i++) msSet(sc, 'grave', -2.6 + (i % 3) * 2.6, -1.6 + Math.floor(i / 3) * 1.6); msHouse(sc, 0, -4.4, 3, '#c8c0b0', '#5a5a6a'); msTree(sc, 4, -2.6, '#4a7a3a');
+    return { pos:[0, 2.8, 5.6], at:[0, .6, -1.4], sky:'#b8c4cc' }; },
+  sc => { msRoom(sc, '#6a4a32', '#c8b898'); for (const x of [-3, -1, 1, 3]) msSet(sc, 'bookcase', x, -2.1); msSet(sc, 'table', 0, .4); msSet(sc, 'bookpile', .3, .4); return { pos:[0, 2.4, 5.4], at:[0, 1.2, -1.2], sky:'#2a2018' }; },
+  sc => { msGround(sc, '#8a8a5a'); msWater(sc, 0, -2.4, 24, 2.4); for (const x of [-2.4, 0, 2.4]) { const v = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, .7, 16), toon('#7a5a3a', { surf:'wood' })); v.position.set(x, .35, -.2); sc.add(v); } for (const x of [-1.2, 1.4]) msPerson(sc, x, 1.2, Math.PI * .9, 'DISGUST', x > 0 ? 2 : 5);
+    return { pos:[0, 2.6, 6], at:[0, .6, -.8], sky:'#c8c8a0' }; },
+  sc => { msRoom(sc, '#4a3a32', '#5a4a42'); msBox(sc, 1.4, 1, 1, '#4a4448', -2.4, .5, -1.6, { surf:'stone' }); const fire = new THREE.Mesh(new THREE.SphereGeometry(.3, 12, 8), new THREE.MeshBasicMaterial({ color:'#f07a2a' })); fire.position.set(-2.4, 1.1, -1.6); sc.add(fire);
+    msBox(sc, .8, .6, .5, '#3a3a40', .4, .3, -.4, { surf:'metal' }); msBox(sc, 1.4, .06, .8, '#6a6a70', .4, .62, -.4, { surf:'metal' }); msPerson(sc, 1.6, 0, -.8, 'ANGER', 6); return { pos:[0, 2.4, 5], at:[0, .9, -.6], sky:'#1e1612' }; },
+];
+
+function buildMemScene(key) {
+  const sc = new THREE.Scene(), build = MS_SCENES[key]; if (!build) return null;
+  sc.add(new THREE.HemisphereLight('#fff6e8', '#6a5a4a', 1.1)); const sun = new THREE.DirectionalLight('#fff0d8', 1.5); sun.position.set(4, 8, 6); sc.add(sun);
+  let v; try { v = build(sc); } catch (e) { console.warn('memory scene', key, e); return null; }
+  sc.background = new THREE.Color(v.sky || '#cfc6b8'); sc.fog = new THREE.Fog(v.sky || '#cfc6b8', 9, 22);
+  const cam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, .1, 60); cam.position.set(...v.pos); cam.lookAt(...v.at);
+  return { sc, cam, v, key };
+}
+// show a place on the whole screen (everything but the dialogue), in grey, or fading into colour
+const memHud = on => { for (const id of ['#bhud', '#chorus', '#cho']) { const e = $(id); if (e) e.style.visibility = on ? 'hidden' : ''; } };
+async function enterMem(key, colour) {
+  const M = buildMemScene(key); if (!M || !B) return false;
+  const cv = renderer.domElement; await fadeTo(1, 380);
+  MEMSC.built = M; MEMSC.t0 = performance.now(); activeScene = M.sc; activeCam = M.cam; M.cam.aspect = innerWidth / innerHeight; M.cam.updateProjectionMatrix();
+  cv.style.transition = 'none'; cv.style.filter = 'grayscale(1) brightness(.8) contrast(.92)'; memHud(true);
+  await fadeTo(0, 420);
+  if (colour) { await wait(500); cv.style.transition = 'filter 2.2s ease'; cv.style.filter = 'none'; await wait(2300); }
+  return true; }
+async function leaveMem() {
+  if (!MEMSC.built) return; const cv = renderer.domElement; await fadeTo(1, 380);
+  activeScene = battleScene; activeCam = bcam; MEMSC.built = null; cv.style.transition = 'none'; cv.style.filter = 'none'; memHud(false); await fadeTo(0, 420); }
+// a slow drift of the camera while a place is shown
+{ const _ub = updateBattle; updateBattle = function (dt, t) { _ub(dt, t); const M = MEMSC.built; if (M) { const k = (performance.now() - MEMSC.t0) / 1000, [x, y, z] = M.v.pos; M.cam.position.set(x + Math.sin(k * .15) * .5, y, z - Math.min(k, 12) * .04); M.cam.lookAt(...M.v.at); } }; }
+{ const _bb = battle; battle = async function (...a) { try { return await _bb.apply(this, a); } finally { if (MEMSC.built) { activeScene = worldScene; MEMSC.built = null; } renderer.domElement.style.filter = 'none'; memHud(false); } }; }
+
+// ---- a wrong answer: the room shakes, and Ash's eyes flare red and wide
+async function ashUpset() {
+  const g = B.foeModel, P = g && g.userData.ashP; B.ashShakeT = performance.now() + 900; B.ashRedT = performance.now() + 2600; sfx('hurt');
+  if (P) for (const l of P.lights) if (l.eye) { l.o.material.color.set('#ff3020'); l.o.scale.setScalar(1.9); }
+  await wait(300); }
+{ const _ub = updateBattle; updateBattle = function (dt, t) { _ub(dt, t); if (!B || !B.opt || !B.opt.feelOnly || MEMSC.built) return; const now = performance.now();
+    if (B.ashShakeT > now) { const k = (B.ashShakeT - now) / 900; bcam.position.x += (Math.random() - .5) * .16 * k; bcam.position.y += (Math.random() - .5) * .1 * k; }
+    const P = B.foeModel && B.foeModel.userData.ashP; if (P && B.ashRedT && B.ashRedT < now) { B.ashRedT = 0; for (const l of P.lights) if (l.eye) { l.o.material.color.set('#f0e2c4'); l.o.scale.setScalar(1); } } }; }
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
