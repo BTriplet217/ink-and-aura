@@ -494,12 +494,12 @@ const TOWNS = {
     sky:'#fbeec6', fog:'#fff0c0', fogNear:16, fogFar:34, hemi:'#fff6d8', sun:1.8, ground:['#a9c86a','#9fc062','#b3d074'], tall:['#7aa84a','#86b552','#93c25c'],
     trees:'blossom', treeC:['#f2a7c0','#ffd36b','#f7c3d6'], roof:'#e8a83a', wall:'#fff3d6', prop:'lantern', parts:'petals', partC:['#f7b6cc','#ffe08f'], groundFog:'#fff6d0', fogOp:.18,
     keeper:{ name:'Bel', look:'joy', lines:['Bel: Welcome to Larkhollow! Rest here. Everyone does, eventually.'] },
-    local:{ name:'Pip', look:'joy2', kin:'Pip: You carry Joy too! Then you know: it\'s better shared. Take this.', not:'Pip: You look so serious! Smile. It\'s free here.' },
+    local:{ name:'Dimity', look:'joy2', kin:'Dimity: You carry Joy too! Then you know: it\'s better shared. Take this.', not:'Dimity: You look so serious! Smile. It\'s free here.' },
     heartIntro:'Radiance hangs above the shrine like a second sun. Larkhollow\'s happiness pours from it, and so does the reason nobody here ever sits with a sad thought.' },
   HOPE: { id:'trothaven', name:'Trothaven', lv:[6,10], heart:12, gate:'HOPE',
     sky:'#fbefd8', fog:'#f8e6c4', fogNear:15, fogFar:34, hemi:'#fff7e6', sun:1.7, ground:['#b8b880','#aeb078','#c2c08a'], tall:['#8e9a5a','#98a462','#849052'],
     trees:'oak', treeC:['#e8c98a','#f2dcae','#d6b070'], roof:'#c9a46a', wall:'#fff6e6', prop:'lantern', parts:'fireflies', partC:['#fff0c0','#ffd98a'], groundFog:'#fff2d8', fogOp:.2,
-    keeper:{ name:'Hale', look:'trust', lines:['Hale: Doors in Trothaven don\'t lock. Sit down. Whatever it is, it can wait till morning.'] },
+    keeper:{ name:'Brodie', look:'trust', lines:['Brodie: Doors in Trothaven don\'t lock. Sit down. Whatever it is, it can wait till morning.'] },
     local:{ name:'Rosamund', look:'trust2', kin:'Rosamund: You carry Hope. I can always tell. Here, for the road.', not:'Rosamund: We leave a lamp in every window here. One of them could be for you, if you let it.' },
     heartIntro:'Elevation glows above the shrine like the first light of morning. Trothaven believes in tomorrow so completely that nobody here has looked at today in years.' },
   CALM: { id:'moonmoss', name:'Moonmoss', lv:[8,12], heart:14, gate:'CALM',
@@ -512,7 +512,7 @@ const TOWNS = {
     sky:'#f8e2b2', fog:'#f2d490', fogNear:15, fogFar:34, hemi:'#fff0cc', sun:1.9, ground:['#b8a05a','#ae9650','#c2aa64'], tall:['#9a7f3a','#a88a42','#8e7434'],
     trees:'conifer', treeC:['#d8a040','#e8b858','#b88030'], roof:'#9a5a24', wall:'#f6e6c4', prop:'brazier', parts:'sparks', partC:['#ffe08a','#ffb84a'], groundFog:'#ffe6b0', fogOp:.16,
     keeper:{ name:'Tamsin', look:'antic', lines:['Tamsin: Rest up. Highcrest is a climb, and everybody here watches who makes it.'] },
-    local:{ name:'Orrin', look:'antic2', kin:'Orrin: You carry Confidence. You stand like you belong on the summit. Take these.', not:'Orrin: Chin up. Nobody gets anywhere in Highcrest looking at their boots.' },
+    local:{ name:'Dunstan', look:'antic2', kin:'Dunstan: You carry Confidence. You stand like you belong on the summit. Take these.', not:'Dunstan: Chin up. Nobody gets anywhere in Highcrest looking at their boots.' },
     heartIntro:'Conviction stands on the summit shrine, a wolf of white-gold fire. Highcrest is so certain of itself that nobody here has said "I was wrong" since the town was built.' },
   SHAME: { id:'veilham', name:'Veilham', lv:[19,23], heart:25, gate:'SHAME',
     sky:'#c9b0b8', fog:'#b89aa4', fogNear:9, fogFar:24, hemi:'#e6d4da', sun:.95, ground:['#7d6a6a','#756262','#867272'], tall:['#5e4a50','#665258','#564248'],
@@ -524,7 +524,7 @@ const TOWNS = {
     sky:'#d6f0f3', fog:'#d6f0f3', fogNear:15, fogFar:32, hemi:'#ecfbfd', sun:1.7, ground:['#8fc4a8','#86bca0','#99ccb0'], tall:['#5aa890','#66b49a','#4f9a84'],
     trees:'crystal', treeC:['#7fe0f0','#b6f2ff','#5ab8cc'], roof:'#3f8ea0', wall:'#f2fbfc', prop:'crystal', parts:'sparks', partC:['#ffffff','#8ff0ff'], groundFog:'#e0fbff', fogOp:.14,
     keeper:{ name:'Quill', look:'surp', lines:['Quill: Oh! A visitor! Sit, sit. Mind the chair, it moved yesterday.'] },
-    local:{ name:'Fen', look:'surp2', kin:'Fen: Ha! You carry Surprise. You get it. Here, catch!', not:'Fen: You flinched when the fountain changed colour. You\'ll get used to it. Or not!' },
+    local:{ name:'Rafe', look:'surp2', kin:'Rafe: Ha! You carry Surprise. You get it. Here, catch!', not:'Rafe: You flinched when the fountain changed colour. You\'ll get used to it. Or not!' },
     heartIntro:'Epiphany flickers over the shrine, too bright to look at for long. In Caprice nothing stays where you left it, and nobody can plan a single thing.' },
   FEAR: { id:'quailmoor', name:'Quailmoor', lv:[16,20], heart:22, gate:'FEAR',
     sky:'#7c958f', fog:'#6f8a84', fogNear:7, fogFar:21, hemi:'#c4d8d2', sun:.9, ground:['#5d7a62','#566f5a','#64826a'], tall:['#3f5e48','#46664e','#38553f'],
@@ -536,18 +536,18 @@ const TOWNS = {
     sky:'#9eafc2', fog:'#93a6bc', fogNear:9, fogFar:24, hemi:'#ccd8e6', sun:.9, ground:['#6d8a8a','#668282','#759292'], tall:['#4d6e76','#56787e','#46666e'],
     trees:'willow', treeC:['#5a7a9a','#4f6e8c','#6888a8'], roof:'#3f5878', wall:'#d6dce2', prop:'puddle', parts:'rain', partC:['#b8cce8','#9ab4d8'], groundFog:'#c2d2e4', fogOp:.24,
     keeper:{ name:'Odessa', look:'sad', lines:['Odessa: Stay as long as you need. Nobody here will ask you to cheer up.'] },
-    local:{ name:'Corwin', look:'sad2', kin:'Corwin: You carry Sadness. Then you understand why we don\'t rush. Here.', not:'Corwin: You don\'t have to pretend you\'re fine here. Most people find that harder than it sounds.' },
+    local:{ name:'Benno', look:'sad2', kin:'Benno: You carry Sadness. Then you understand why we don\'t rush. Here.', not:'Benno: You don\'t have to pretend you\'re fine here. Most people find that harder than it sounds.' },
     heartIntro:'Lament rests at the shrine like still water, humming something slow. The rain in Sorrowmere never stops, and nobody here has tried to make it.' },
   DISGUST: { id:'spurnhold', name:'Spurnhold', lv:[22,26], heart:28, gate:'DISGUST',
     sky:'#b5a4bb', fog:'#a896ae', fogNear:10, fogFar:26, hemi:'#ded0e2', sun:1.1, ground:['#7d7a5e','#757256','#868366'], tall:['#5e6a3e','#667246','#566238'],
     trees:'mushroom', treeC:['#9b70b6','#7f5a9a','#b48ac8'], roof:'#4f3a5a', wall:'#d8ccc0', prop:'shroom', parts:'bubbles', partC:['#c9a0e0','#a6d070'], groundFog:'#cdbad8', fogOp:.3,
-    keeper:{ name:'Vane', look:'disg', lines:['Vane: Wipe your boots. Fine. Rest, if you must.'] },
+    keeper:{ name:'Scrope', look:'disg', lines:['Scrope: Wipe your boots. Fine. Rest, if you must.'] },
     local:{ name:'Thessaly', look:'disg2', kin:'Thessaly: You carry Disgust. Finally, someone with standards. Take this.', not:'Thessaly: Ugh. You\'re so... agreeable. We\'ll see how long that lasts here.' },
     heartIntro:'Loathing squats in the shrine behind a ring of hardened walls. Spurnhold keeps out everything unworthy. It has been a very long time since anyone was let in.' },
   ANGER: { id:'emberwick', name:'Emberwick', lv:[25,29], heart:31, gate:'ANGER',
     sky:'#d49a86', fog:'#c47a66', fogNear:10, fogFar:26, hemi:'#ffd2bf', sun:1.5, ground:['#7a5a44','#6e503c','#86644c'], tall:['#8a4a30','#984f34','#7a4028'],
     trees:'charred', treeC:['#3a2622','#4a2e28','#2e1e1a'], roof:'#6e2418', wall:'#c8a890', prop:'brazier', parts:'embers', partC:['#ff7a3a','#ffbf5a'], groundFog:'#e0563c', fogOp:.34,
-    keeper:{ name:'Brann', look:'anger', lines:['Brann: What? You want to rest? ...Fine. Sit. Don\'t touch anything.'] },
+    keeper:{ name:'Dagan', look:'anger', lines:['Dagan: What? You want to rest? ...Fine. Sit. Don\'t touch anything.'] },
     local:{ name:'Kestrel', look:'anger2', kin:'Kestrel: You carry Anger. Good. You\'re not one of the quiet ones. Take it.', not:'Kestrel: Calm people make me nervous. What are you hiding?' },
     heartIntro:'Wrath burns on the shrine, white-hot at its core. Emberwick runs on its fury: forges never cool, arguments never end, and nobody ever forgives.' }
 };
@@ -571,30 +571,30 @@ const END = {
 // Small villages on each road out of Vellum. Low levels, mixed feelings: the road's own family
 // plus both neighbours on the wheel and a touch of its opposite, so any feeling can be found early.
 const WAYTOWNS = {
-  JOY:          { id:'brightmeadow', name:'Brightmeadow', lv:[3,6],  keeper:'Nell',   local:'Arlo',
+  JOY:          { id:'brightmeadow', name:'Brightmeadow', lv:[3,6],  keeper:'Bryher',   local:'Arlo',
     arrive:'Brightmeadow is a handful of cottages and a lot of wildflowers. Travellers stop here on the way to Larkhollow and somehow stay a week.',
     kin:'Arlo: You\'re carrying something sunny! Here, take a cake. Larkhollow\'s further up the road, if you want more of that.', not:'Arlo: Road\'s north to Larkhollow. They\'re happy up there. Too happy, some say.' },
-  HOPE:         { id:'handfast',     name:'Handfast',     lv:[4,7],  keeper:'Odo',    local:'Wynn',
+  HOPE:         { id:'handfast',     name:'Handfast',     lv:[4,7],  keeper:'Odo',    local:'Elowen',
     arrive:'Handfast is where people meet to shake on things. A lamp burns in every window, and a rope bridge creaks over the ditch that everyone trusts.',
-    kin:'Wynn: You carry Hope. I\'d shake your hand on anything. Take these.', not:'Wynn: Trothaven is past the bridge. They\'ll take you in, if you let them.' },
-  CALM:         { id:'driftfold',    name:'Driftfold',    lv:[5,8],  keeper:'Hesper', local:'Ottilie',
+    kin:'Elowen: You carry Hope. I\'d shake your hand on anything. Take these.', not:'Elowen: Trothaven is past the bridge. They\'ll take you in, if you let them.' },
+  CALM:         { id:'driftfold',    name:'Driftfold',    lv:[5,8],  keeper:'Hesper', local:'Isaura',
     arrive:'Driftfold is a scatter of reed houses on a slow river. Even the ducks seem to be in no particular hurry.',
-    kin:'Ottilie: You carry Calm. I could tell from how you walked in. Here, for the road.', not:'Ottilie: Moonmoss is upriver. Go slowly. It\'s the only way it lets you arrive.' },
-  CONFIDENCE:   { id:'ironstep',     name:'Ironstep',     lv:[5,9],  keeper:'Garrick', local:'Mae',
+    kin:'Isaura: You carry Calm. I could tell from how you walked in. Here, for the road.', not:'Isaura: Moonmoss is upriver. Go slowly. It\'s the only way it lets you arrive.' },
+  CONFIDENCE:   { id:'ironstep',     name:'Ironstep',     lv:[5,9],  keeper:'Garrick', local:'Clemency',
     arrive:'Ironstep is carved into the foot of the climb. Every step up to Highcrest has a name chiselled into it: someone who made it.',
-    kin:'Mae: You carry Confidence. You\'ll make the climb. Take these for it.', not:'Mae: Highcrest is up the steps. They\'ll test you. Stand up straight.' },
-  SHAME:        { id:'hidebury',     name:'Hidebury',     lv:[8,11], keeper:'Wenna',  local:'Aldous',
+    kin:'Clemency: You carry Confidence. You\'ll make the climb. Take these for it.', not:'Clemency: Highcrest is up the steps. They\'ll test you. Stand up straight.' },
+  SHAME:        { id:'hidebury',     name:'Hidebury',     lv:[8,11], keeper:'Wenna',  local:'Gethin',
     arrive:'Hidebury\'s houses all have their backs to the road. Somebody has painted over every mirror in the village.',
-    kin:'Aldous: You carry Shame. You don\'t have to say anything. Here. Please take these.', not:'Aldous: Veilham is down the road. Knock softly. Nobody there will want you to see them.' },
-  SURPRISE:     { id:'wickerturn',   name:'Wickerturn',   lv:[6,9],  keeper:'Tansy',  local:'Bram',
+    kin:'Gethin: You carry Shame. You don\'t have to say anything. Here. Please take these.', not:'Gethin: Veilham is down the road. Knock softly. Nobody there will want you to see them.' },
+  SURPRISE:     { id:'wickerturn',   name:'Wickerturn',   lv:[6,9],  keeper:'Pernel',  local:'Bram',
     arrive:'Wickerturn\'s weathervanes all point different ways. The locals say the wind can\'t make up its mind.',
     kin:'Bram: Oh! You surprised me. In a good way. Here!', not:'Bram: Caprice is that way. Probably. It moves.' },
   FEAR:         { id:'hushwood',     name:'Hushwood',     lv:[6,10], keeper:'Greer',  local:'Brin',
     arrive:'Hushwood sits under old trees that creak when nobody\'s looking. People here speak softly, just in case.',
     kin:'Brin: You carry Fear. Good. You\'ll be careful, then. Take these.', not:'Brin: Quailmoor\'s past the trees. Don\'t go at night. Don\'t go at all, really.' },
-  SADNESS:      { id:'lowmere',      name:'Lowmere',      lv:[7,10], keeper:'Agnes',  local:'Tobiah',
+  SADNESS:      { id:'lowmere',      name:'Lowmere',      lv:[7,10], keeper:'Sibbet',  local:'Emlyn',
     arrive:'Lowmere is quiet and grey-green, with a pond that\'s always a little too still. The first drops of Sorrowmere\'s rain reach here.',
-    kin:'Tobiah: You carry Sadness. Sit, if you like. Here, for the walk.', not:'Tobiah: Sorrowmere\'s down the road. Bring something warm.' },
+    kin:'Emlyn: You carry Sadness. Sit, if you like. Here, for the walk.', not:'Emlyn: Sorrowmere\'s down the road. Bring something warm.' },
   DISGUST:      { id:'sourbrook',    name:'Sourbrook',    lv:[8,11], keeper:'Mabry', local:'Nettie',
     arrive:'Sourbrook smells faintly of vinegar. A sign at the well reads: NO LOITERING, NO SINGING, NO.',
     kin:'Nettie: You carry Disgust. Finally, someone with taste. Have these.', not:'Nettie: Spurnhold is up the road. They won\'t like you. They don\'t like anyone.' },
@@ -807,7 +807,7 @@ const CITIZENS = {
   way: { bright:'{name}: You\'ve got a good feel about you. Mind the road up to {city}.', plain:'{name}: Feelings blow in from all over, out here. Never sure what you\'ll meet on the road.', dark:'{name}: Keep your hands where I can see them, traveller.' }
 };
 const CITIZEN_SPOTS = { city:[[19,16],[16,20]], way:[[10,9]] };
-const CITIZEN_NAMES = ['Cass','Edda','Fenn','Gilly','Harrow','Isolde','Jory','Kit','Lune','Mags','Nico','Oona','Perrin','Quin','Rhea','Sol'];
+const CITIZEN_NAMES = ['Abra','Boaz','Cressy','Dunny','Eppie','Faro','Ginny','Rilla','Ivy','Joby','Kezzy','Lenny','Sukey','Noll','Orvy','Patch'];
 
 // ---------------------------------------------------------------- jobs -------
 // bright jobs need Warm+, dark jobs need Shadowed−, plain jobs are open to anyone.
@@ -819,7 +819,7 @@ const JOBS = {
     { tier:'dark',   kind:'give', type:'JOY', giver:'Choir buyer', ask:'Choir buyer: Pure Larkhollow Joy fetches a fortune bottled. Rich folk in Highcrest pay to feel happy for an hour. Bring me one.', done:'Choir buyer: Lovely. They\'ll never know it was someone\'s wedding day. Pleasure doing business.' }
   ],
   HOPE: [
-    { tier:'bright', kind:'give', type:'FEAR', giver:'Widow Hale', ask:'Widow Hale: A man conned us out of our savings and I thanked him for it. I keep hoping he\'ll come back and make it right. Bring me some Fear. I need to be afraid of being fooled again.', done:'Hale turns the Fear over in her hands. "No," she says, testing it. "No more." She laughs until she cries.' },
+    { tier:'bright', kind:'give', type:'FEAR', giver:'Widow Lusk', ask:'Widow Lusk: A man conned us out of our savings and I thanked him for it. I keep hoping he\'ll come back and make it right. Bring me some Fear. I need to be afraid of being fooled again.', done:'Lusk turns the Fear over in her hands. "No," she says, testing it. "No more." She laughs until she cries.' },
     { tier:'plain',  kind:'deliver', to:'handfast', giver:'Courier Tibb', ask:'Courier Tibb: Letter for the keeper at Handfast. Nobody here thinks to check the post. Would you?', done:'The keeper reads the letter twice and pays you from a tin.' },
     { tier:'dark',   kind:'settle', n:3, giver:'Choir collector', ask:'Choir collector: Trothaven owes us. They\'ll pay if their pets get roughed up. Go put three of the wild ones down.', done:'Choir collector: They\'ll pay now. They always believe it\'ll be the last time.' }
   ],
@@ -830,11 +830,11 @@ const JOBS = {
   ],
   CONFIDENCE: [
     { tier:'bright', kind:'give', type:'SHAME', giver:'Captain Roe', ask:'Captain Roe: I led six climbers up the north face because I was sure. Three came down. I\'ve never once said I was wrong. Bring me some Shame. I owe them that.', done:'Roe kneels at the cairn of names and says them, one by one, and says sorry after each.' },
-    { tier:'plain',  kind:'deliver', to:'ironstep', giver:'Stonecutter Vell', ask:'Stonecutter Vell: Names for the Ironstep stairs. New ones who made the climb. Carry them down, would you?', done:'Ironstep\'s keeper runs a thumb over each name before paying you.' },
+    { tier:'plain',  kind:'deliver', to:'ironstep', giver:'Stonecutter Hamm', ask:'Stonecutter Hamm: Names for the Ironstep stairs. New ones who made the climb. Carry them down, would you?', done:'Ironstep\'s keeper runs a thumb over each name before paying you.' },
     { tier:'dark',   kind:'give', type:'CONFIDENCE', giver:'Choir recruiter', ask:'Choir recruiter: Bottled Confidence makes a coward march at the front. The Conductor needs more front. Bring me some.', done:'Choir recruiter: Another brave lad for the line. Brave right up until the end.' }
   ],
   SHAME: [
-    { tier:'bright', kind:'give', type:'CONFIDENCE', giver:'Seamstress Wenna', ask:'Wenna: I\'ve worn this veil eleven years for something my husband did. I want to take it off. Bring me some Confidence.', done:'Wenna lifts the veil, blinks at the daylight, and doesn\'t put it back.' },
+    { tier:'bright', kind:'give', type:'CONFIDENCE', giver:'Seamstress Avis', ask:'Avis: I\'ve worn this veil eleven years for something my husband did. I want to take it off. Bring me some Confidence.', done:'Avis lifts the veil, blinks at the daylight, and doesn\'t put it back.' },
     { tier:'plain',  kind:'settle', n:3, giver:'Curtain-maker Oro', ask:'Oro: Wild Shame keeps crawling under doors and making people hide. Settle three so folk can open their shutters.', done:'Oro: A shutter opened on Lantern Row this morning. First in years.' },
     { tier:'dark',   kind:'give', type:'SHAME', giver:'Choir buyer', ask:'Choir buyer: Bottled Shame keeps a rival from ever speaking up again. Very popular with magistrates. Bring me one.', done:'Choir buyer: Someone will never hold their head up again. Business is business.' }
   ],
@@ -844,7 +844,7 @@ const JOBS = {
     { tier:'dark',   kind:'settle', n:3, giver:'Choir runner', ask:'Choir runner: We need the streets confused tonight for a little job. Stir up the wild Surprise. Settle three and their mates will scatter.', done:'Choir runner: Perfect chaos. Nobody saw a thing.' }
   ],
   FEAR: [
-    { tier:'bright', kind:'give', type:'ANGER', giver:'Shut-in Moll', ask:'Moll: The Choir took my brother into their clinic and I didn\'t even shout. Give me some Anger. I want to be able to shout.', done:'Moll stands up. Her hands are shaking. "Where is the clinic," she says, and it isn\'t a question.' },
+    { tier:'bright', kind:'give', type:'ANGER', giver:'Shut-in Gwen', ask:'Gwen: The Choir took my brother into their clinic and I didn\'t even shout. Give me some Anger. I want to be able to shout.', done:'Gwen stands up. Her hands are shaking. "Where is the clinic," she says, and it isn\'t a question.' },
     { tier:'plain',  kind:'settle', n:3, giver:'Lamplighter Dunn', ask:'Dunn: Wild Fear\'s been putting the lamps out. Settle three and I\'ll get the lights back.', done:'Dunn: Lamps are lit. First time in weeks the children slept.' },
     { tier:'dark',   kind:'give', type:'FEAR', giver:'Clinic orderly', ask:'Clinic orderly: The clinic runs on bottled Fear. We\'re short. Bring us one and don\'t ask what it\'s for.', done:'Orderly: Good. Someone upstairs will stop crying now. Or start. Not my department.' }
   ],
@@ -888,12 +888,10 @@ ECHOES.HUSH = ['...shh. It\'s better this way. Nobody gets hurt if nobody feels.
 //  Tokens: {Them} the person it was about · {their} that person's pronoun · {who} relationship
 //          {home} {place} towns · {n} years · {job} the feeler's trade · [a|b|c] one picked per Manif.
 // =============================================================================
-const P_FEM = ['Ada','Cora','Edith','Greta','Ines','Kasia','Maud','Odile','Rosalind','Thea','Vesna','Wynne','Zora','Bea','Fenna','Hester','Juno','Lorna','Mirela','Nell','Pia','Rhosyn','Sabine','Una','Wilhelmina','Yara','Agnes','Clem','Delphine','Imke',
-  'Aurelie','Brigid','Celandine','Dagny','Elspeth','Fern','Gwenllian','Hedda','Isolde','Jessamy','Katrin','Liesl','Magda','Nerys','Oona','Petra','Quilla','Ragna','Sunniva','Tamsin','Ulla','Verity','Winnifred','Ysolde','Zilla','Annick','Berit','Constance','Dorota','Eira','Freya','Gisela','Honor','Ilka','Jolene','Kerensa','Leocadia','Morwenna','Noor','Orla','Philippa','Romilly','Saoirse','Tove','Vashti','Adaeze','Bryony','Clio','Dilys','Esme'];
-const P_MASC = ['Bram','Finn','Hollis','Jem','Lev','Niall','Piers','Silas','Ulric','Yusuf','Cillian','Emrys','Gideon','Ivo','Kester','Osric','Quentin','Tobiah','Amos','Bastian','Corwin','Duncan','Hamid','Matthias',
-  'Alaric','Benedek','Caspian','Dmitri','Florian','Gareth','Horatio','Idris','Jago','Kazimir','Leofric','Magnus','Nikolai','Oswin','Peregrine','Radomir','Stellan','Tiernan','Urban','Valentin','Wystan','Xavier','Yorick','Zeno','Anselm','Barnaby','Cormac','Dorian','Ewan','Fergus','Godric','Hugo','Ignatius','Jasper','Konrad','Lucan','Mordecai','Nestor','Obadiah','Percival','Rufus','Sebastien','Thaddeus','Uriah','Vaughn','Wendel','Aurek','Bors','Crispin'];
-const P_NEUT = ['Dell','Alder','Dara','Vale','Sol','Rowan','Ash','Kit','Sage','Lark','Reed','Ember','Fallow','Hazel','Indigo','Jory','Kestrel','Linden','Merritt','Onyx','Perry','Quinn','Rue','Sparrow','Teague','Umber','Vesper','Wilder','Yew','Zephyr','Ellis','Marlow','Nico','Oakley','Robin','Shay','Tarn','Briar'];
-const P_LAST = ['Quell','Ashby','Marrow','Penhallow','Vane','Thistle','Corbel','Hartwell','Graves','Lindqvist','Okafor','Saltmarsh','Brennick','Fairweather','Dunmore','Halloran','Iskander','Mbeki','Crane','Whitlock','Ostrander','Velasquez','Blackwood','Coldharbour','Dray','Esterhazy','Furnival','Gallowglass','Hawthorne','Ironside','Jessop','Kettlewell','Lockhart','Mossop','Nightingale','Oakenshaw','Pellow','Ravensworth','Sallow','Tinderley','Underhill','Vexley','Wormald','Yarrow'];
+const P_FEM = ['Cora','Edith','Greta','Kasia','Maud','Rosalind','Vesna','Wynne','Zora','Fenna','Juno','Mirela','Pia','Rhosyn','Sabine','Una','Wilhelmina','Yara','Clem','Imke','Aurelie','Brigid','Celandine','Dagny','Elspeth','Fern','Gwenllian','Hedda','Jessamy','Katrin','Liesl','Nerys','Oona','Petra','Quilla','Ragna','Sunniva','Ulla','Verity','Winnifred','Zilla','Annick','Berit','Constance','Dorota','Eira','Freya','Gisela','Honor','Jolene','Kerensa','Leocadia','Morwenna','Noor','Philippa','Romilly','Saoirse','Tove','Adaeze','Bryony','Clio','Esme'];
+const P_MASC = ['Finn','Jem','Lev','Niall','Piers','Ulric','Yusuf','Cillian','Emrys','Gideon','Kester','Osric','Quentin','Amos','Bastian','Duncan','Hamid','Matthias','Alaric','Benedek','Caspian','Dmitri','Florian','Gareth','Horatio','Idris','Jago','Kazimir','Leofric','Magnus','Nikolai','Oswin','Peregrine','Radomir','Stellan','Tiernan','Urban','Valentin','Wystan','Xavier','Yorick','Zeno','Barnaby','Cormac','Dorian','Fergus','Godric','Hugo','Ignatius','Jasper','Konrad','Lucan','Mordecai','Nestor','Obadiah','Rufus','Sebastien','Thaddeus','Uriah','Vaughn','Aurek','Bors','Crispin'];
+const P_NEUT = ['Dell','Alder','Dara','Sol','Rowan','Sage','Reed','Fallow','Hazel','Indigo','Merritt','Onyx','Perry','Quinn','Rue','Sparrow','Umber','Wilder','Yew','Zephyr','Ellis','Nico','Oakley','Robin','Shay','Tarn','Briar'];
+const P_LAST = ['Thistle','Corbel','Hartwell','Graves','Okafor','Saltmarsh','Brennick','Halloran','Iskander','Mbeki','Whitlock','Ostrander','Velasquez','Blackwood','Coldharbour','Dray','Esterhazy','Furnival','Gallowglass','Hawthorne','Ironside','Jessop','Kettlewell','Lockhart','Mossop','Nightingale','Oakenshaw','Ravensworth','Tinderley','Underhill','Vexley','Wormald','Yarrow'];
 const P_JOB = ['baker','miller','smith','midwife','ferryman','schoolteacher','gravedigger','soldier','weaver','lamplighter','fisher','bookbinder','nurse','shepherd','glassblower','tanner','priest','cartwright','bell-ringer','apothecary','stonemason','seamstress','beekeeper','clockmaker','butcher','chandler','cooper','dyer','farrier','hangman\'s clerk','innkeeper','jailer','knife-grinder','mapmaker','net-mender','orchard-keeper','printer','quarryman','rat-catcher','surgeon'];
 const P_WHO = [['sister','f'],['brother','m'],['wife','f'],['husband','m'],['mother','f'],['father','m'],['son','m'],['daughter','f'],['best friend','x'],['grandmother','f'],['grandfather','m'],['partner','x'],['oldest friend','x'],['teacher','x'],['captain','x'],['neighbour','x'],['first love','x'],['twin','x'],['apprentice','x'],['landlord','x']];
 const POS = { f:'her', m:'his', n:'their' }, OBJ = { f:'her', m:'him', n:'them' }, THEYRE = { f:'She\'s', m:'He\'s', n:'They\'re' };
@@ -1370,7 +1368,7 @@ const ECHO_MORE = {
       r:[`The spring pageant in {home}. I was the dawn. I had a gold sash and one line.`, `I tripped on the hem and went face-first into the front row. Into {Them}'s lap, actually.`, `Everyone laughed. I said my line from the floor. Nobody heard it. People still call me "the dawn" and grin.`],
       hurt:`Oh, please, don't look at me.`, low:`Everyone saw. EVERYONE.`, plea:`Keep me where nobody can see. Please.` },
     { id:'sh_name', rel:[['neighbour','x']], t:0, meet:`I called {Them} by the wrong name. For {n} years.`,
-      r:[`My neighbour in {home}. Lovely. Waves every morning. I'd said "morning, Ada" since the day I moved in.`, `Yesterday the post came for {Them}. Not Ada. Not even close.`, `{Them} never once corrected me. Just smiled and waved. For {n} years. I want to move to {place} and change my own name.`],
+      r:[`My neighbour in {home}. Lovely. Waves every morning. I'd said "morning, Winsome" since the day I moved in.`, `Yesterday the post came for {Them}. Not Winsome. Not even close.`, `{Them} never once corrected me. Just smiled and waved. For {n} years. I want to move to {place} and change my own name.`],
       hurt:`I deserve that. I really do.`, low:`{n} YEARS. Every morning.`, plea:`Keep me. I'll never call anyone the wrong name again.` },
     { id:'sh_broke', t:0, meet:`I broke the vase. The good one. And I let the cat take the blame.`,
       r:[`It was {their} mother's vase, on the shelf in {home}. My {who} {Them} loved it more than me, I sometimes thought.`, `I knocked it with my elbow reaching for a cup. It went everywhere.`, `When {Them} came in I said "that cat." There were tears, and the cat was shut out for a week. The cat looked at me through the window. The cat knew.`],
@@ -4479,8 +4477,8 @@ function routeLayout(t) {
       for (const [x, y] of [[10, 31], [11, 16], [14, 6], [14, 28]]) lamp(x, y, false);
       R.npcs = [
         { id:'ada', x:6, y:24, dir:'down', role:'favor', name:'Ada', look:rLook('#3a4a5a', '#b08a3a', '#c79a78', '#8a8078', { hat:'#2a2a2a' }), trust:trustIs.any },
-        { id:'hollis', moral:'kind', temper:'kind', x:16, y:19, dir:'left', role:'talk', name:'Hollis', look:rLook('#6a5a7a', '#d9c6a0', '#d7a985', '#c8c0b8', { hat:'#3a3040' }), trust:trustIs.any,
-          lines:{ bright:'Hollis: My daughter is on the 4:10. She wrote that she\'d be on it. That was eleven years ago, but trains run late, you know.', plain:'Hollis: You\'re not from the railway, are you? No. Nobody is, any more.', dark:'Hollis: Don\'t say it. Whatever you\'re about to say about the train. Don\'t.' } },
+        { id:'hollis', moral:'kind', temper:'kind', x:16, y:19, dir:'left', role:'talk', name:'Amias', look:rLook('#6a5a7a', '#d9c6a0', '#d7a985', '#c8c0b8', { hat:'#3a3040' }), trust:trustIs.any,
+          lines:{ bright:'Amias: My daughter is on the 4:10. She wrote that she\'d be on it. That was eleven years ago, but trains run late, you know.', plain:'Amias: You\'re not from the railway, are you? No. Nobody is, any more.', dark:'Amias: Don\'t say it. Whatever you\'re about to say about the train. Don\'t.' } },
         { id:'teo', x:14, y:30, dir:'down', role:'guard', name:'Signalman Teo', look:rLook('#4f5f80', '#e8c060', '#d9a882', '#2a2a2a', { hat:'#2a3448' }), team:[['HOPE', 1], ['CALM', 1]], reward:['iron', 2], trust:trustIs.notDark,
           intro:'Signalman Teo: I keep the signals lit. No trains, but people walk the line at night, and the line is where things come out of the woods.', ask:'Signalman Teo: Run a drill with me? My Manifs need a partner who isn\'t a moth.', decline:'Teo: Green light whenever you\'re ready.',
           win:'Teo: Clear line. You\'d make a good signalman. Have some tea; it keeps you steady.', lose:'Teo: Red light. Rest, and try again.', after:'Teo: Signal\'s green. It\'s always green. I just like seeing it.',
@@ -4555,7 +4553,7 @@ function routeLayout(t) {
         note:{ x:2, y:4, text:'(Scrawled on a mirror in greasepaint.) "Every mirror in here lies, and every one of them lies differently. Stand in front of the third one long enough and you\'ll find out what you\'re afraid you look like."' },
         item:{ x:4, y:3, id:'tk3', quest:'a red ticket' } });
       R.npcs = [
-        { id:'pim', x:14, y:37, dir:'left', role:'favor', name:'Barker Pim', look:rLook('#c0503a', '#f4cf5e', '#f0caa6', '#24160e', { hat:'#2a1e2e' }), trust:trustIs.any },
+        { id:'pim', x:14, y:37, dir:'left', role:'favor', name:'Barker Quigg', look:rLook('#c0503a', '#f4cf5e', '#f0caa6', '#24160e', { hat:'#2a1e2e' }), trust:trustIs.any },
         { id:'juniper', x:20, y:27, dir:'left', role:'guard', name:'Juniper', look:rLook('#4f8a8a', '#f4cf5e', '#c98d62', '#a8452f'), team:[['SURPRISE', 1], ['JOY', 1]], reward:['salts', 2], trust:trustIs.any,
           intro:'Juniper: I was an acrobat. Now I keep the fair from falling down on the people who still come. Mine know how to catch, not throw.', ask:'Juniper: Wanna see if you can catch?', decline:'Juniper: Ta-da anyway!',
           win:'Juniper: Caught! Here, for the next time somebody falls.', lose:'Juniper: You fell. Everyone falls. Get up and bow.', after:'Juniper: The wheel turned again last night, all by itself. Isn\'t that wonderful?', distrust:'' },
@@ -4807,9 +4805,9 @@ const FAVORS = {
     if (c !== 0) return say('Dov: No, you\'re right. I\'m fine.');
     S.items.tonic--; f.dovDone = 1; await say('Dov: (He drinks it in one go and winces.) That\'s… that\'s better. Here. These are better than tea.'); await giveItem('iron', 2); pay(120); await say('(+120 Marks)'); },
   async pim(R) { const f = S.flags, have = ['tk1', 'tk2', 'tk3'].filter(pickedUp).length;
-    if (f.pimDone) return say('Barker Pim: Step right up! Ride\'s on the house, for you. (There is no ride.)');
-    if (have === 3) { f.pimDone = 1; await say('Barker Pim: All three tickets! Red, blue and yellow! You know what that means?'); await say('Barker Pim: Neither do I. Nobody\'s ever brought all three back before. Here! Prizes! Every prize!'); await giveItem('salts', 2); await giveItem('charm', 2); pay(100); return say('(+100 Marks)'); }
-    await say('Barker Pim: Roll up, roll up! Find all three tickets — red, blue and yellow — and win a FABULOUS PRIZE!'); await say(`Barker Pim: I dropped them all over the fair. One might be in the Funhouse. Don\'t look in the third mirror. (Tickets found: ${have} of 3.)`); },
+    if (f.pimDone) return say('Barker Quigg: Step right up! Ride\'s on the house, for you. (There is no ride.)');
+    if (have === 3) { f.pimDone = 1; await say('Barker Quigg: All three tickets! Red, blue and yellow! You know what that means?'); await say('Barker Quigg: Neither do I. Nobody\'s ever brought all three back before. Here! Prizes! Every prize!'); await giveItem('salts', 2); await giveItem('charm', 2); pay(100); return say('(+100 Marks)'); }
+    await say('Barker Quigg: Roll up, roll up! Find all three tickets — red, blue and yellow — and win a FABULOUS PRIZE!'); await say(`Barker Quigg: I dropped them all over the fair. One might be in the Funhouse. Don\'t look in the third mirror. (Tickets found: ${have} of 3.)`); },
   async hale(R) { const f = S.flags;
     if (f.haleDone) return say('Mrs Hale: (She is holding the photograph against her chest, and doesn\'t look up.)');
     if (pickedUp('photo')) { f.haleDone = 1; await say('Mrs Hale: Oh. Oh, that\'s us at the seaside. Look at his hat. He hated that hat.'); await say('Mrs Hale: Thank you, {name}. I couldn\'t go in. Everything in there is waiting for him to come home.'); await giveItem('hearth', 1); return giveItem('cake', 3); }
@@ -4877,7 +4875,7 @@ const ROOM_TXT = {
   HOPE:{ diary:'"Roof still leaks. It\'ll be fixed next week. It\'s been next week for six years."',
     heart:'"Elevation lifts everyone a little off the ground. People have stopped planting. Why plant, when tomorrow will be better on its own?"',
     res:'Everything will work out. It has to. Doesn\'t it?', calm:'I fixed the roof this morning. Myself. Didn\'t wait for anybody. Feels better than hoping did.' },
-  CALM:{ diary:'"Someone broke into the Ashbys\' and took everything. Nobody minded. That\'s what frightens me. Nobody minded."',
+  CALM:{ diary:'"Someone broke into the Pennocks\' and took everything. Nobody minded. That\'s what frightens me. Nobody minded."',
     heart:'"Serenity settles over the town like fog. Arguments end before they begin. So do most conversations."',
     res:'It\'s fine. It\'s all fine. (They say it so evenly it makes your skin crawl.)', calm:'I shouted at my brother today. Then we hugged. I\'d forgotten you were allowed to do both.' },
   CONFIDENCE:{ diary:'"Father fell from the wall and said he meant to. The doctor agreed with him. Nobody in Highcrest has admitted a mistake in a hundred years."',
@@ -4938,8 +4936,8 @@ addRooms('vellum', [
     furn:[['stove', 1, 1, { lit:true }], ['stove', 2, 1, { lit:true }], ['desk', 5, 3, { use:'shop', shop:'bakery' }], ['table', 6, 1], ['shelf', 7, 1], ['table', 2, 4]],
     item:{ x:7, y:5, id:'bake_cake', key:'cake', n:2 },
     note:{ x:3, y:5, text:'(A recipe card in flour-dusted handwriting.) "Honey Cake: honey, oats, and something warm said to whoever eats it. If you forget the last part, it\'s just a biscuit."' },
-    npcs:[{ id:'res_pip', moral:'kind', x:4, y:2, dir:'down', look:roomLook('JOY', 1, { small:true }), name:'Pip',
-      talk:async () => { await say(auraAtMost('shadowed') ? 'Pip: Maribel says I\'m not to serve you. …I\'ll serve you if you\'re quick.' : 'Pip: I\'m Maribel\'s apprentice! The counter\'s over there if you want to buy something. The cakes on the shelf are for whoever needs one.'); } }] }
+    npcs:[{ id:'res_pip', moral:'kind', x:4, y:2, dir:'down', look:roomLook('JOY', 1, { small:true }), name:'Tuck',
+      talk:async () => { await say(auraAtMost('shadowed') ? 'Tuck: Maribel says I\'m not to serve you. …I\'ll serve you if you\'re quick.' : 'Tuck: I\'m Maribel\'s apprentice! The counter\'s over there if you want to buy something. The cakes on the shelf are for whoever needs one.'); } }] }
   ,{ name:'Inkgutter Black Market', w:11, h:8, floor:['#3a3238', '#332c31'], wall:'#4a4048',
     furn:[['bookcase', 1, 1, { short:1 }], ['bookcase', 2, 1, { short:1 }], ['counter', 5, 1], ['crates', 8, 1], ['crates', 9, 1], ['crates', 9, 2], ['sacks', 1, 4], ['junkpile', 9, 6], ['candle', 3, 1, { lc:'#9ad0a8' }], ['table', 2, 6], ['basket', 3, 6, { c:'#6a2a3a' }]],
     note:{ x:7, y:6, text:'(A ledger left open on a crate. Names, amounts, and a column headed "OWED (TEETH)". You close it.)' } }
@@ -5077,18 +5075,18 @@ function varyRoom(id) {
 }
 // ---------------------------------------------------------------- extra homes ---
 // Every extra house in a town or city has a resident with something they want.
-const HOME_NAMES = ['Agatha Moore', 'Benedikt Rask', 'Corliss Vane', 'Dorrie Fenn', 'Eamon Pike', 'Fallon Greaves', 'Gus Tallow', 'Hattie Bloom', 'Ingram Holt', 'Jutta Weir', 'Kip Marlowe', 'Lettie Sand', 'Mungo Ferris', 'Nessa Crow', 'Otto Brine', 'Prue Ashdown', 'Quincy Doyle', 'Rosamund Teague', 'Saul Underwood', 'Tilde Harrow', 'Ulf Brennan', 'Vera Lockwood', 'Walt Pennick', 'Xanthe Rue', 'Yorrick Bell', 'Zelda Marsh', 'Abel Crane', 'Bettina Hale', 'Cuthbert Ames', 'Della Frost', 'Edmund Rook', 'Flossie Wren', 'Gideon Pratt', 'Honora Lyle', 'Ivor Graff', 'Jessamine Tull', 'Kenrick Moss', 'Liddy Parr', 'Morton Shay', 'Nan Fairley', 'Orla Penn', 'Percy Stroud', 'Queenie Dunn', 'Ruben Hask', 'Sybil Orme', 'Thaddeus Kemp', 'Una Burke', 'Vince Halloran', 'Winnie Gale', 'Yusuf Arden', 'Zinnia Croft', 'Amos Reddle', 'Birdie Pell', 'Cosmo Fane', 'Dulcie Marr', 'Ewan Thatch', 'Fern Oakes', 'Gilbert Nye', 'Hester Vale', 'Ignatius Pym', 'Joss Carver', 'Kitty Rennard', 'Lucan Hobb', 'Mabel Stokes', 'Ned Cassidy', 'Opal Grieve', 'Piers Lowell', 'Rhoda Finch', 'Silas Moon', 'Tess Ingle', 'Vida Ross', 'Wilf Barrow', 'Agnes Tumble', 'Bram Ledger', 'Clara Pitt', 'Dickon Shaw', 'Elsie Varr', 'Fitz Common', 'Greta Sowle', 'Hob Linley'];
+const HOME_NAMES = ['Alwyn Ambrey', 'Berengar Blythe', 'Calla Corder', 'Dimmock Dewhurst', 'Eudora Elmsley', 'Florence Fothergill', 'Gaius Gotobed', 'Hepsie Hesketh', 'Isembard Inchbald', 'Jocasta Jagger', 'Kenelm Kitchener', 'Lavinia Larkspur', 'Mungo Mapple', 'Nesta Nutbrown', 'Oriel Ormerod', 'Pelham Pockley', 'Quenby Quarrie', 'Roswitha Raikes', 'Sigrid Scattergood', 'Tancred Tunnicliffe', 'Ursula Upjohn', 'Vashti Venables', 'Wolstan Wigmore', 'Xenia Yelland', 'Yolande Ashplant', 'Zillah Birtwhistle', 'Algar Cragg', 'Blodwen Dimbleby', 'Cuddy Eastwick', 'Delyth Furze', 'Eldric Gisburn', 'Fenella Halfpenny', 'Griff Ibbotson', 'Hywel Jowett', 'Ianthe Kettleby', 'Jethro Lumb', 'Kerra Mellor', 'Lemuel Nethercott', 'Mallory Oddie', 'Norrie Pargeter', 'Oriana Quaile', 'Percival Rushworth', 'Rhiannon Sowerby', 'Seward Thackray', 'Thirza Uttley', 'Ulick Varley', 'Vivien Wadsworth', 'Wenlock Yeadon', 'Ysbel Applegarth', 'Zuriel Bunting', 'Aubrey Catterall', 'Bethan Dobbin', 'Caradoc Entwistle', 'Dilys Fawcett', 'Eustace Greenhalgh', 'Fflur Holroyd', 'Gwilym Illingworth', 'Hebe Judkins', 'Ithel Kilner', 'Jenet Lister', 'Kendrick Moxon', 'Lowri Normington', 'Malachy Ogden', 'Nonie Pickles', 'Ottwell Ramsden', 'Pegeen Sugden', 'Rowley Tetley', 'Senga Uppleby', 'Tegid Whitworth', 'Unity Ackroyd', 'Varian Bairstow', 'Wilmot Clegg', 'Ambrin Drabble', 'Bertha Exley', 'Cadell Firth', 'Drusilla Gaukroger', 'Elidir Haigh', 'Fanny Ingham', 'Gethryn Jessup', 'Hughie Kershaw', 'Isobel Lofthouse', 'Jolyon Midgley', 'Mehala Brackenridge', 'Tobit Scargill'];
 const HOME_WANTS = [
-  { k:'item', item:'tonic', ask:'My husband\'s Manif got into the gin and now it won\'t stop crying. Have you a Bitter Tonic? I\'ll make it worth your while.', thanks:'Oh, thank Christ. Quiet at last.' },
+  { k:'item', item:'tonic', ask:'My husband\'s Manif got into the gin and now it won\'t stop crying. Have you a Bitter Tonic? I\'ll make it worth your while.', thanks:'Oh, thank the stars. Quiet at last.' },
   { k:'item', item:'iron', ask:'I\'ve got a fight at the pit on Saturday and my nerve\'s shot. An Iron Tea would see me right.', thanks:'Ha! Now I\'ll give that bastard a piece of my mind. Here, take this.' },
   { k:'item', item:'cake', ask:'I haven\'t eaten in two days. Don\'t look at me like that. A Honey Cake. Please.', thanks:'(They eat it in four bites, crying a bit.) Thank you. Take this. I\'ve got nothing else worth giving.' },
   { k:'item', item:'salts', ask:'My daughter\'s Manif got hurt in a scrap and it won\'t wake up. Smelling Salts? Anything?', thanks:'It\'s moving! It\'s moving. Oh, you darling. Here.' },
   { k:'item', item:'ember', ask:'The landlord\'s coming Friday with his two big lads. I need an Ember Draught for my Manif. Don\'t ask.', thanks:'Right. Let him come. Here, for your trouble.' },
   { k:'show', fam:'JOY', ask:'Nobody\'s laughed in this house since Da died. Have you got any Joy on you? Just let me look at it a while.', thanks:'(They watch your Manif for a long time, and smile for the first time in months.) Take this.' },
-  { k:'show', fam:'CALM', ask:'My nerves are wrecked. If you\'re carrying anything Calm, let me sit near it. Please.', thanks:'(Their hands stop shaking.) God, that\'s better. Here.' },
+  { k:'show', fam:'CALM', ask:'My nerves are wrecked. If you\'re carrying anything Calm, let me sit near it. Please.', thanks:'(Their hands stop shaking.) Oh, that\'s better. Here.' },
   { k:'show', fam:'ANGER', ask:'I want to feel angry about what they did to my brother. I can\'t. I just feel nothing. Show me some Anger. Let me borrow it.', thanks:'(Their jaw sets. Their eyes go wet and hard.) Yes. YES. That\'s it. Thank you. Take this.' },
   { k:'show', fam:'HOPE', ask:'They say Hope looks like a little lantern. I\'ve never seen one. Have you got one?', thanks:'(They reach out a finger and nearly touch it.) It\'s warm. I didn\'t know it\'d be warm. Here.' },
-  { k:'show', fam:'FEAR', ask:'I can\'t feel scared anymore. Not since the clinic. I walked in front of a cart last week and didn\'t care. Show me some Fear. I need to remember.', thanks:'(They flinch. Then they laugh, shakily.) There it is. Christ. Thank you. Here.' },
+  { k:'show', fam:'FEAR', ask:'I can\'t feel scared anymore. Not since the clinic. I walked in front of a cart last week and didn\'t care. Show me some Fear. I need to remember.', thanks:'(They flinch. Then they laugh, shakily.) There it is. Oh, stars. Thank you. Here.' },
   { k:'fight', fam:'ANGER', ask:'Something\'s in the cellar. My old man\'s Rage, the night he died. It never left. It\'s been breaking things down there for a month. Get rid of it and I\'ll pay you.', thanks:'(The house goes quiet for the first time in weeks.) Oh. Oh, thank you. Here.' },
   { k:'fight', fam:'FEAR', ask:'There\'s a Fear living in my child\'s wardrobe. A real one. It frightens her every night. Settle it. Whatever you lot do.', thanks:'She slept through. First time in a month. Take this, please, take it.' },
   { k:'fight', fam:'DISGUST', ask:'My sister\'s Disgust got loose and it\'s rotting the whole kitchen. You can smell it from the street. Deal with it?', thanks:'(The smell lifts all at once.) Thank fuck. Sorry. Thank you. Here.' },
@@ -7098,7 +7096,7 @@ const MISSING = {
   SADNESS:{ who:'Widow Carrow', room:5, find:'Carrow: I came to tidy his grave. Then I came to sit by it. Then I came to stay. (She is thin as paper.) He liked it when I stayed.' },
   FEAR:{ who:'Doss the lamp-boy', room:5, find:'Doss: (He\'s wedged behind the wardrobe, shaking.) Is it gone? The thing with no face? It took Ma. It took her in the night. It asked her if she was tired.' },
   SHAME:{ who:'Brother Anselm Pike', room:5, find:'Anselm: Don\'t look at me. I did something at the clinic. I held them down. I held them down while they took it out of them. Don\'t take me back. Don\'t make them look at me.' },
-  DISGUST:{ who:'Mags Pellow', room:5, find:'Mags: I won\'t go back up there. Not with those people. (She has scrubbed her forearms raw to the meat.) Not until they\'re clean. Not until the whole town is clean.' },
+  DISGUST:{ who:'Hennie Strake', room:5, find:'Hennie: I won\'t go back up there. Not with those people. (She has scrubbed her forearms raw to the meat.) Not until they\'re clean. Not until the whole town is clean.' },
   ANGER:{ who:'Jory Flint', room:5, find:'Jory: I\'m going to kill him. The foreman. I\'ve got the hammer, I\'ve got the night, I\'ve just been working up to it. (His knuckles are split and scabbed black.) Five days I\'ve been working up to it.' }
 };
 const ROGUE_BLURB = {
@@ -7708,14 +7706,14 @@ async function evSurpDot() { const s = evS('SURPRISE');
 const EWAN = pLook('#3a4a6a', '#6a6a6a', SKINS[1], ['hood', 'longcoat'], { accent:'#a8b8d0' });
 async function evSadEwan() { const s = evS('SADNESS');
   if (s.st === 0) {
-    await say('Ewan: I dig the graves here. The bell hasn\'t rung in a month. Brother Aldous rings it for every death, and he\'s up in the tower and won\'t come down. Can\'t, I think.');
-    await say('Ewan: There are people in grey at every funeral now. Standing at the back with their jars open. Maren Ashby threw one in the river. They followed her home.');
+    await say('Ewan: I dig the graves here. The bell hasn\'t rung in a month. Brother Osmund rings it for every death, and he\'s up in the tower and won\'t come down. Can\'t, I think.');
+    await say('Ewan: There are people in grey at every funeral now. Standing at the back with their jars open. Maren Thrale threw one in the river. They followed her home.');
     await say('Ewan: She passed that winter. And her grief stayed behind on the tower stair, like spilled ink. Nobody can get past it. It cries like her.');
     const c = await ask('Help Ewan?', ['I\'ll go up the tower', 'Not now']); if (c !== 0) return;
     s.st = 1; return say('Ewan: Be gentle with her, whatever she is now. She was kind to everybody.');
   }
   if (s.st === 1) return say('Ewan: The tower. Be gentle with her.');
-  return say(s.dark ? 'Ewan: Funny. Nobody cries at funerals anymore. We just stand there. (He keeps digging.)' : 'Ewan: Aldous rang it for Maren first. Then for everyone else they\'d missed. It took all night.');
+  return say(s.dark ? 'Ewan: Funny. Nobody cries at funerals anymore. We just stand there. (He keeps digging.)' : 'Ewan: Osmund rang it for Maren first. Then for everyone else they\'d missed. It took all night.');
 }
 // ---------------------------------------------------------------- 7. FEAR — Taken (Quailmoor / Hushwood)
 const DELPHINE = pLook('#4a3a6a', '#1a1218', SKINS[5], ['scarf', 'lantern'], { accent:'#b8a8d8' });
@@ -8342,7 +8340,7 @@ defScene('CONFIDENCE', { name:'The Proving Ring', sub:'Highcrest', start:[8, 12]
     ...[[2, 3], [2, 6], [2, 9], [14, 3], [14, 6], [14, 9], [4, 12], [12, 12], [5, 2], [11, 2]].map(([x, y], i) => ({ key:'crowd' + i, look:folkLook('CONFIDENCE', i), x, y, dir:x < 8 ? 'right' : x > 8 ? 'left' : 'down', name:'Spectator', talk:() => say(['Spectator: Go on! Go on!', 'Spectator: Evander has never lost. Never!', 'Spectator: I\'ve got two Marks on you. Don\'t you dare.', 'Spectator: (Chanting.) PROVE IT! PROVE IT!', 'Spectator: My grandad fought in the Proving. Lost every year. Proudest man in Highcrest.', 'Spectator: (Waving a paper flag with Evander\'s face on it.) EVANDER! EVANDER!', 'Spectator: Roasted nuts! Two for a Mark! (She isn\'t watching the fight at all.)', 'Spectator: Keep your guard up. No, higher. Oh, I can\'t look.', 'Spectator: Whoever wins, I\'m buying them a drink. Whoever loses, I\'m buying two.', 'Spectator: (A small girl on her father\'s shoulders.) Is that the challenger? They look tired.'][i % 10]) })),
     { key:'herald', look:HERALD, x:6, y:3, dir:'down', name:'Herald', talk:() => evConfRound() },
     s.sc === 0 && { key:'dace', look:pLook('#8a6a3a', '#3a2a1a', SKINS[1], ['stout', 'beard']), x:1, y:7, dir:'right', name:'Dace Morrow', talk:() => evConfRound() },
-    s.sc === 1 && { key:'hilde', look:pLook('#c8a03a', '#d8c060', SKINS[0], ['longcoat']), x:15, y:7, dir:'left', name:'Hilde Brannock', talk:() => evConfRound() },
+    s.sc === 1 && { key:'hilde', look:pLook('#c8a03a', '#d8c060', SKINS[0], ['longcoat']), x:15, y:7, dir:'left', name:'Hilde Garrow', talk:() => evConfRound() },
     !s.idrisDead && s.st < 9 && { key:'idris', look:IDRIS, real:true, x:10, y:3, dir:'down', name:'Evander', talk:() => evConfRound() },
     s.sc >= 2 && s.st < 9 && { key:'marro', look:{ ...CHOIR(2), coat:'#5a5a62', gear:['longcoat', 'tall'] }, x:12, y:11, dir:'up', name:'Marro', talk:() => evConfRound() },
     ...(s.guards ? [0, 1].map(i => ({ key:'guard' + i, look:pLook('#3a4a6a', i ? '#2a1a10' : '#6a4a2a', SKINS[i ? 3 : 1], ['cap', 'stout']), x:7 + i * 2, y:13, dir:'up', name:'Highcrest guard', talk:() => say('Highcrest guard: Move along, please. Nothing to see.') })) : [])
@@ -8363,9 +8361,9 @@ async function evConfRound() { const s = evS('CONFIDENCE'); if (s.st >= 9) retur
     if (!await evFight('Dace Morrow', [[spAt('CONFIDENCE', 1, 0), evLv('CONFIDENCE', -3)]])) return;
     s.sc = 1; await say('Dace Morrow: (Rubbing his shoulder, grinning.) Fair. Fair! Go get \'em.'); evRedraw(); }
   if (s.sc === 1) {
-    await say('Herald: Second bout! Hilde Brannock, who has never apologised for anything!'); await Promise.all([evHeroTo(8, 9, 'up'), evWalk('CONFIDENCE', [['hilde', 8, 5, 'down']], 1500)]);
-    if (!await evFight('Hilde Brannock', [[spAt('CONFIDENCE', 1, 1), evLv('CONFIDENCE', -2)], [spAt('CONFIDENCE', 1, 2), evLv('CONFIDENCE', -2)]])) return;
-    s.sc = 2; await say('Hilde Brannock: (She doesn\'t apologise. She does shake your hand.)'); evRedraw();
+    await say('Herald: Second bout! Hilde Garrow, who has never apologised for anything!'); await Promise.all([evHeroTo(8, 9, 'up'), evWalk('CONFIDENCE', [['hilde', 8, 5, 'down']], 1500)]);
+    if (!await evFight('Hilde Garrow', [[spAt('CONFIDENCE', 1, 1), evLv('CONFIDENCE', -2)], [spAt('CONFIDENCE', 1, 2), evLv('CONFIDENCE', -2)]])) return;
+    s.sc = 2; await say('Hilde Garrow: (She doesn\'t apologise. She does shake your hand.)'); evRedraw();
     await say('(Between bouts, a soft-voiced man in a good grey coat comes and stands beside you.)'); await evWalk('CONFIDENCE', [['marro', 9, 9, 'left']], 1300);
     await say('Marro: Lovely work. A word. When Evander is crowned on the high stair, I\'ll be standing close, and I\'ll take what he has. All of it. Twenty years of never doubting himself. Do you know what that\'s worth?');
     await say('Marro: You\'ll win the final either way. Just don\'t look round when he\'s on the stair.'); await evHoldUp(EV_HELD.purse(), '(A purse, heavy, presses into your hand.)');
@@ -8453,7 +8451,7 @@ defScene('SADNESS', { name:'The Bell Tower', sub:'Sorrowmere', start:[5, 15], V:
   rows:['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '####...####', '####...####', '####...####', '####...####', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#####.#####'],
   ents:s => [
     { key:'bell', model:() => { EV_PROP.ringing = !!s.ringing; const g = EV_PROP.bellframe(); EV_PROP.ringing = false; return g; }, x:5, y:1, talk:() => evSadAldous() },
-    { key:'aldous', look:pLook('#3a3a4a', '#d8d4cc', SKINS[0], ['hood', 'beard']), x:7, y:2, dir:s.ringing ? 'left' : 'down', name:'Brother Aldous', talk:() => evSadAldous() },
+    { key:'aldous', look:pLook('#3a3a4a', '#d8d4cc', SKINS[0], ['hood', 'beard']), x:7, y:2, dir:s.ringing ? 'left' : 'down', name:'Brother Osmund', talk:() => evSadAldous() },
     s.sc < 1 && { key:'maren', manif:spAt('SADNESS', 2, 2), odd:true, x:5, y:8, talk:() => evSadMaren() },
     s.sc < 2 && { key:'m1', look:CHOIR(1), x:3, y:3, dir:'down', name:'Choir mourner', talk:() => evSadMourners() },
     s.sc < 2 && { key:'m2', look:CHOIR(4), x:7, y:4, dir:'down', name:'Choir mourner', talk:() => evSadMourners() },
@@ -8464,7 +8462,7 @@ defScene('SADNESS', { name:'The Bell Tower', sub:'Sorrowmere', start:[5, 15], V:
 async function evSadTower() { const s = evS('SADNESS'); if (s.st < 1) return say('(The bell tower. The door is open. The stair goes up into the dark.)'); if (s.st >= 9) return say('(The bell tower. The rope moves a little in the draught.)');
   await evEnter('SADNESS', '(You push the tower door open.)'); }
 async function evSadMaren() { const s = evS('SADNESS'); if (s.sc >= 1) return;
-  await say('(It turns to you. Maren Ashby\'s grief: everything she felt about this town and everyone in it, still here, with nowhere to go.)');
+  await say('(It turns to you. Maren Thrale\'s grief: everything she felt about this town and everyone in it, still here, with nowhere to go.)');
   const r = await battle(newManif(spAt('SADNESS', 2, 2), evLv('SADNESS', -1)), {}); if (r === 'blackout') return blackout(); if (r === 'fled') return say('(You back down the stair. She is still there, weeping.)');
   s.sc = 1; evRedraw(); await say('(What was left of Maren settles, very quietly, like someone finally sitting down after a long day. The stair is clear. Above you, two people in grey are holding open jars over the stairwell.)');
   await evWalk('SADNESS', [['m1', 4, 7, 'down'], ['m2', 6, 7, 'down']], 1400); await evSadMourners(); }
@@ -8472,14 +8470,14 @@ async function evSadMourners() { const s = evS('SADNESS'); if (s.sc >= 2 || s.sc
   await say('Choir mourner: You\'re interrupting a service.');
   if (!await evFight('Choir mourners', [[spAt('SADNESS', 1, 0), evLv('SADNESS', -2)], [spAt('SADNESS', 1, 1), evLv('SADNESS', -2)], [spAt('SADNESS', 2, 0), evLv('SADNESS', -1)]])) return;
   await say('(They run past you down the stair.)'); await evExit('SADNESS', ['m1', 'm2'], 5, 15, 1600); s.sc = 2; evRedraw(); await say('(At the top, an old monk is tied to the bell frame.)'); }
-async function evSadAldous() { const s = evS('SADNESS'); if (s.sc < 2) return say('Brother Aldous: (Tied to the frame. He shakes his head at you: not yet. Behind you.)'); if (s.sc >= 3) return say('Brother Aldous: Go on. I\'ll be ringing all night.');
-  await say('Brother Aldous: They let me ring nothing. Every death in a month, and I couldn\'t ring for one of them. And that crate. That\'s everybody\'s crying. Every funeral.');
-  const c = await ask('The crate of grief', ['Untie Aldous. Let him ring', 'Take the crate. It\'ll sell']);
+async function evSadAldous() { const s = evS('SADNESS'); if (s.sc < 2) return say('Brother Osmund: (Tied to the frame. He shakes his head at you: not yet. Behind you.)'); if (s.sc >= 3) return say('Brother Osmund: Go on. I\'ll be ringing all night.');
+  await say('Brother Osmund: They let me ring nothing. Every death in a month, and I couldn\'t ring for one of them. And that crate. That\'s everybody\'s crying. Every funeral.');
+  const c = await ask('The crate of grief', ['Untie Osmund. Let him ring', 'Take the crate. It\'ll sell']);
   s.sc = 3; s.st = 9;
-  if (c === 0) { await say('(You work the knots loose. Aldous rubs his wrists, and goes to the bell.)'); await evWalk('SADNESS', [['aldous', 6, 2, 'left']], 900);
+  if (c === 0) { await say('(You work the knots loose. Osmund rubs his wrists, and goes to the bell.)'); await evWalk('SADNESS', [['aldous', 6, 2, 'left']], 900);
     s.ringing = 1; evRedrawOne('bell', 'aldous'); evRedrawOne('crate'); evMist(2, 1, '#b8c8e0', 14, 3.5, 3200);
-    await say('(Aldous takes the rope in both hands. The bell rings out over Sorrowmere, once for Maren, and then for each name he says aloud. Down in the streets, people stop where they are and cry, properly, at last.)'); await evReward(500, [['hearth', 2], ['tonic', 2]]); }
-  else { s.dark = 1; evSin(3); s.crateTaken = 1; evRedrawOne('crate'); await evHoldUp(EV_HELD.crate()); await say('(You take the crate and leave Aldous where he is. The bell stays silent. Sorrowmere goes very flat.)'); await evDark('SADNESS', 1000); }
+    await say('(Osmund takes the rope in both hands. The bell rings out over Sorrowmere, once for Maren, and then for each name he says aloud. Down in the streets, people stop where they are and cry, properly, at last.)'); await evReward(500, [['hearth', 2], ['tonic', 2]]); }
+  else { s.dark = 1; evSin(3); s.crateTaken = 1; evRedrawOne('crate'); await evHoldUp(EV_HELD.crate()); await say('(You take the crate and leave Osmund where he is. The bell stays silent. Sorrowmere goes very flat.)'); await evDark('SADNESS', 1000); }
   await evLeave('SADNESS'); }
 
 // ---------------------------------------------------------------- 7. FEAR — the farm in the Hushwood
@@ -8692,7 +8690,7 @@ const REACT = {
         cruel:['Must be fucking nice. Some of us have to work for a living.', 'Smile at me like that again and I\'ll knock it off your face.', 'Happy people\'s pockets are always so full. And so loose.'] },
   HOPE:{ kind:['You\'ve got that look. Like tomorrow owes you something good. I hope it pays.', 'Keep hoping. One of us should.', 'I used to look like you. Before the Heart.'],
          fair:['Hope\'s cheap. Let\'s see what you do with it.', 'Wishing won\'t mend a damn roof, you know.', 'You think things are getting better? Hm. Maybe.'],
-         cruel:['A dreamer. Christ. Dreamers believe any shit you tell them.', 'I could sell you a bridge with that stupid face.', 'Hope\'s the easiest thing in the world to take off a fool.'] },
+         cruel:['A dreamer. Honestly. Dreamers believe any shit you tell them.', 'I could sell you a bridge with that stupid face.', 'Hope\'s the easiest thing in the world to take off a fool.'] },
   CALM:{ kind:['Being near you is like sitting by a still pond. Thank you.', 'You make the whole street slow down. Stay a while.', 'I haven\'t breathed out properly in a year. There. That.'],
          fair:['You\'re very calm. Suspiciously calm.', 'Nothing gets to you, does it? Must be bloody handy.', 'Calm\'s fine until something\'s on fire.'],
          cruel:['Too calm to make a fuss, I\'d bet. Too calm to notice a hand in your bag.', 'You wouldn\'t even shout if I took something, would you? Pathetic.', 'Still waters. Easy as shit to push.'] },
@@ -8701,7 +8699,7 @@ const REACT = {
          cruel:['Look at you, strutting like your shit doesn\'t stink.', 'Proud ones always fall the hardest. I fucking love to watch.', '(They spit near your boots.) Who the hell do you think you are?'] },
   SURPRISE:{ kind:['You\'re so jumpy! It\'s all right. Nothing\'s going to leap out.', 'You keep looking round like the world just changed. Maybe it did.', 'Wide eyes like that. You must be new to all this.'],
          fair:['Can\'t keep still, can you?', 'You startle at every damn thing. It\'s catching.', 'Make up your mind which way you\'re going.'],
-         cruel:['BOO. (They laugh as you flinch.) Jesus, look at you.', 'Easy to rattle. I\'ll remember that, you twitchy little shit.', 'Someone like you never sees the knife coming.'] },
+         cruel:['BOO. (They laugh as you flinch.) Ha. Look at you.', 'Easy to rattle. I\'ll remember that, you twitchy little shit.', 'Someone like you never sees the knife coming.'] },
   SADNESS:{ kind:['Oh, love. You look like you\'re carrying a coffin on your back. Sit down a moment.', 'I know that face. I wore it for two years after my Elsie. It does lift. Slowly.', 'Here. It\'s not much. Eat something.'],
          fair:['Cheer up. Or don\'t. Your business.', 'Grief\'s heavy. Everyone\'s got some.', 'You look like hell. Funeral?'],
          cruel:['Sad little bastard. Bet you\'d hand over anything to anyone who was nice to you.', 'Grieving people pay whatever you ask. Never haggle.', 'Crying in my street? That\'ll fucking cost you.'] },
@@ -8719,7 +8717,7 @@ const REACT = {
          cruel:['Too good for us, are you? Let\'s see how you like the gutter, you stuck-up prick.', 'Sneer at me again and I\'ll give you something to be disgusted about.', 'Oh, I know your type. Nose in the air, purse in the hand.'] }
 };
 // Bitter, cruel people can't stand someone glowing at them.
-const HATE_LIGHT = ['Fuck off with your sunshine. Some of us are trying to be miserable in peace.', 'Get that glow out of my face before I put my fist through it.', 'Oh, look. Saint bloody Whoever. Piss off.', 'You think you\'re better than us? Fuck you. Walk.', 'Smile at me one more time. Go on. I fucking dare you.', 'Take your happy shit somewhere it\'s wanted. It isn\'t wanted here.', 'Christ, you\'re like staring at the sun. Go away.'];
+const HATE_LIGHT = ['Fuck off with your sunshine. Some of us are trying to be miserable in peace.', 'Get that glow out of my face before I put my fist through it.', 'Oh, look. Little Miss Bloody Sunshine. Piss off.', 'You think you\'re better than us? Fuck you. Walk.', 'Smile at me one more time. Go on. I fucking dare you.', 'Take your happy shit somewhere it\'s wanted. It isn\'t wanted here.', 'Ugh, you\'re like staring at the sun. Go away.'];
 const FLEE_LINES = ['(They take one look at you and run. They don\'t look back.)', '(They grab their bag and bolt for the nearest door.)', '(They back away, hands up, then turn and sprint.)', '(They make a small sound and run, leaving a shoe behind.)'];
 const PROTECT_LINES = ['Get the fuck away from her. Now.', 'Touch that kid and I\'ll break your arms. Both of them.', 'Back off. I don\'t care what you\'re carrying. Back. Off.', 'Go on, run along, sweetheart. Go home. (They step between you and the child.) You. Stay right there.'];
 const KID_LINES = ['Are you a Manif-catcher? Can I see one? Can I? Please?', 'My mum says don\'t talk to people with dark auras. Yours is all right though.', 'I found a beetle. Do you want to see the beetle?', 'When I grow up I\'m going to settle a Heart. A big one.', 'Why do grown-ups go grey? Will I go grey?', 'I can whistle. Listen. (They can\'t whistle.)'];
@@ -8777,7 +8775,7 @@ const ZONE_MEETS = {
   Bitter:{ who:'Old Crake, who sells secrets', look:{ gear:['glasses','beard','satchel'], coat:'#4a5a3a', accent:'#8a9a5a', skin:'#c8a888', hair:'#6a6a6a', legs:'#2a2a24', hat:'#3a4030' }, maps:['sourbrook', 'spurnhold', 'cinderford', 'quailmoor'], run:meetCrake },
   Volatile:{ who:'Dice-Mother Ysolde', look:{ gear:['earrings','bandana','braids'], coat:'#6a2a5a', accent:'#f4cf5e', skin:'#b88468', hair:'#141014', legs:'#2a1424', hat:'#4a1a3a' }, maps:['wickerturn', 'caprice', 'handfast', 'emberwick'], run:meetYsolde },
   Muted:{ who:'A Numbed girl who follows you', look:{ coat:'#c07a8a', accent:'#f3e7c9', skin:'#e0b48a', hair:'#7a3e1e', legs:'#4a3a4a', small:true, gear:['braids'] }, maps:['driftfold', 'moonmoss', 'hushwood', 'sorrowmere'], run:meetNumbGirl, numbLook:true },
-  Serene:{ who:'Brother Calloway, who wants to confess', look:{ gear:['hood','book'], coat:'#d8d0c0', accent:'#8a7a5a', skin:'#d9a882', hair:'#e2ddd4', legs:'#4a4038' }, maps:['moonmoss', 'driftfold', 'trothaven', 'larkhollow'], run:meetCalloway },
+  Serene:{ who:'Brother Cuthred, who wants to confess', look:{ gear:['hood','book'], coat:'#d8d0c0', accent:'#8a7a5a', skin:'#d9a882', hair:'#e2ddd4', legs:'#4a4038' }, maps:['moonmoss', 'driftfold', 'trothaven', 'larkhollow'], run:meetCalloway },
   Warm:{ who:'Nan Pellow, who needs a hand', look:{ gear:['bun','apron'], coat:'#a8452f', accent:'#f3e7c9', skin:'#e0b48a', hair:'#e2ddd4', legs:'#3a2a1e' }, maps:['handfast', 'trothaven', 'brightmeadow', 'larkhollow'], run:meetNan },
   Unread:{ who:'A stranger at the crossroads', look:{ gear:['tophat','longcoat','tall'], coat:'#3a3540', accent:'#d8c27a', skin:'#c79a78', hair:'#141014', legs:'#141014', hat:'#2a2530' }, maps:['vellum'], run:meetStranger }
 };
@@ -8843,8 +8841,8 @@ async function meetNumbGirl(z) {
   zdone(z, '(You take a Bitter Tonic, Smelling Salts, a Mending Light and 120 Marks. The girl watches you without blinking. She doesn\'t mind. She doesn\'t mind anything.)');
 }
 async function meetCalloway(z) {
-  await say('Brother Calloway: Forgive me. You have a face people tell things to. I have to tell someone before the Heart takes me too.');
-  await say('Calloway: During the hungry winter I kept the temple\'s grain locked away "for the faithful". Eleven children in the lower town starved. I could hear them through the wall. I prayed louder.');
+  await say('Brother Cuthred: Forgive me. You have a face people tell things to. I have to tell someone before the Heart takes me too.');
+  await say('Cuthred: During the hungry winter I kept the temple\'s grain locked away "for the faithful". Eleven children in the lower town starved. I could hear them through the wall. I prayed louder.');
   const c = await ask('He waits for your judgement.', ['Forgive him', 'Condemn him']);
   if (c === 0) { await say('He weeps for a long time. Then he stands, and goes to the lower town with the temple\'s keys, and doesn\'t come back.'); await giveItem('hearth'); }
   else { await say('He nods as if he expected it. That night he leaves the temple, and nobody in the lower town ever sees him again.'); S.sins = (S.sins || 0) + 1; }
@@ -8900,7 +8898,7 @@ const VIBE_STEP_IN = {
 };
 const DARK_STEP_IN = { kind:['(They\'re shaking, but they step in front of the child anyway.) No. Not this one. You go through me first.', 'I\'m scared of you. I don\'t care. Get away from my little one.'],
   fair:['(They plant themselves between you.) That\'s enough. Whatever you\'re carrying, you\'re not carrying it near him.', 'Twice now. I saw. Go on, walk away.'],
-  cruel:['Get the fuck away from my kid or I swear to God you\'ll regret it.', 'Talk to her one more time. One more. See what happens to you.'] };
+  cruel:['Get the fuck away from my kid or I swear you\'ll regret it.', 'Talk to her one more time. One more. See what happens to you.'] };
 // The grown-up walks over and plants themselves in front of the child; the child tucks in behind them.
 async function stepIn(adult, kid) {
   if (!adult || Math.abs(adult.x - kid.x) + Math.abs(adult.y - kid.y) > 9) return;   // too far to walk over convincingly
@@ -9890,9 +9888,9 @@ const SALT_V = REGION_VIBE({ sky:'#bfe0ea', fog:'#d0e8ee', fogNear:22, fogFar:58
     if ((S.marks || 0) < 30) return say('Night clerk: Thirty. Not twenty-nine.'); S.marks -= 30; await fadeTo(1, 500); healAll(); await fadeTo(0, 500); await say('You sleep to the sound of the sea, far off and patient. Your Chorus is rested.'); })];
   MAPS.r_coast_in1.room.npcs = [npc('baitman', 7, 5, 'down', 'Gus', lk('#6a5a3a', '#e8a83a', SK[3], '#8a8078', ['cap', 'beard']), async () => {
     await sayAs('Gus', sideLine({ light:'Bait, fuel, snacks. You look like you\'re headed to the sea. Everybody who looks like that is.', even:'Help yourself. Worms are in the fridge. Don\'t confuse the fridges.', shadow:'(He keeps one hand under the counter the whole time.) What do you want.' })); return openShop('fuelbait'); })];
-  MAPS.r_coast_in2.room.npcs = [npc('pell', 5, 5, 'down', 'Nan Hobb', lk('#5f8a3e', '#f3e7c9', SK[1], '#d8d0c0', ['apron', 'bun']), async () => {
-    if (auraSide() === 'shadow') return sayAs('Nan Hobb', 'Farmstand\'s closed. (The sign says OPEN. She turns it round while looking at you.)');
-    await sayAs('Nan Hobb', 'Strawberries, early. First ones since the grey years. Take a punnet, love, on the house. People ought to taste things again.');
+  MAPS.r_coast_in2.room.npcs = [npc('pell', 5, 5, 'down', 'Maudie Hobb', lk('#5f8a3e', '#f3e7c9', SK[1], '#d8d0c0', ['apron', 'bun']), async () => {
+    if (auraSide() === 'shadow') return sayAs('Maudie Hobb', 'Farmstand\'s closed. (The sign says OPEN. She turns it round while looking at you.)');
+    await sayAs('Maudie Hobb', 'Strawberries, early. First ones since the grey years. Take a punnet, love, on the house. People ought to taste things again.');
     if (once('pellBerries')) { S.items.cake = (S.items.cake || 0) + 2; await say('(You get 2 Honey Cakes\' worth of strawberries. They are better than Honey Cakes.)'); } })];
   REGION_NPCS.r_coast = () => [ ...cloverOnCoast(),
     npc('hiker', 41, 11, 'left', 'Hitchhiker', lk('#8a5a3a', '#e8a83a', SK[1], '#7a3e1e', ['satchel', 'bandana']), async () => {
@@ -10178,15 +10176,15 @@ const CLOVER_FURN = [...[1, 2, 3, 4, 8, 9, 10, 11].map(x => ['bookcase', x, 1]),
     npc('backdoor', 11, 2, 'up', 'Back room', null, async () => {
       if (!S.flags.deepOk) { await say('A stairwell in the stockroom floor, railed off in yellow. A stencilled sign on the rail: STAFF ONLY. The steps go down further than the lamp reaches.'); return sayAs('Earl', sideLine({ light:'That\'s just the cellar. (He doesn\'t look at it. He very carefully doesn\'t look at it.) Talk to Elder Vosk in the Meeting Hall if you want to know more. I didn\'t say that.', even:'Staff only.', shadow:'Touch that rail and you\'ll be eating through a straw.' })); }
       await say('You unhook the chain across the rail and start down. The stairs turn, and turn, and keep turning. Three hundred steps, and the air gets cool and still and smells of earth.'); await changeMap({ map:'holdfast_deep', x:20, y:3, dir:'down' }); }, { invisible:true })];
-  IN(1).npcs = [npc('fen_h', 4, 4, 'up', 'Fen', lk('#3a4a5a', '#8a8a6a', SK[0], '#e2c070', ['glasses']), () => sayAs('Fen', sideLine({ light:'I listen to the static for voices. Last week I heard one. Saltmere. A whole city on the coast, with a lighthouse. People are just... living there. In the open.', even:'Shh. I\'m listening.', shadow:'You\'re on the band, you know. People talk about you. Up and down the Welkin, people talk.' })))];
+  IN(1).npcs = [npc('fen_h', 4, 4, 'up', 'Radley', lk('#3a4a5a', '#8a8a6a', SK[0], '#e2c070', ['glasses']), () => sayAs('Radley', sideLine({ light:'I listen to the static for voices. Last week I heard one. Saltmere. A whole city on the coast, with a lighthouse. People are just... living there. In the open.', even:'Shh. I\'m listening.', shadow:'You\'re on the band, you know. People talk about you. Up and down the Welkin, people talk.' })))];
   IN(2).npcs = [npc('vosk_h', 6, 2, 'down', 'Elder Vosk', lk('#5a3a2a', '#c8b898', SK[4], '#d8d0c0', ['longcoat', 'beard', 'staff']), talkVosk)];
   IN(2).note = { x:9, y:1, text:'(A board on the wall with thirty-one names burned into it, under the words GONE GREY · THE WINTER OF THE CASKS. Beneath them, a thirty-second name was burned in and then scraped out with a knife, until only the S is left.)' };
   IN(3).note = { x:3, y:2, text:'(A checklist, nailed to the bench.) "WHEN IT ENDS: 1. Doors. 2. Water. 3. Count everyone. 4. Count everyone again. 5. Don\'t open the doors for anyone who isn\'t counted."' };
   const DOREEN = [npc('doreen_in', 27, 19, 'down', 'Doreen', lk('#5f8a3e', '#f3e7c9', SK[1], '#d8d0c0', ['apron', 'bun']), talkDoreen)];
   REGION_NPCS.holdfast = () => [ ...DOREEN,
     npc('tower_h', 31, 13, 'up', 'Water tower', null, () => say('(The water tower. The ladder is chained, and the chain has rusted shut. Someone painted across the tank a long time ago: WE DON\'T DRINK FROM HERE.)'), { invisible:true }),
-    npc('marsh_h', 4, 14, 'right', 'Marsh', lk('#3a4a2a', '#8a7a5a', SK[3], '#3a2414', ['cap', 'stout']), talkMarsh),
-    npc('mags_h', 28, 11, 'down', 'Mags', lk('#5a5a3a', '#e8a83a', SK[0], '#7a3e1e', ['bandana']), () => sayAs('Mags', sideLine({ light:'Sandbags. Four hundred so far. You can help if you like, but you\'ll be doing it wrong.', even:'Bags won\'t fill themselves.', shadow:'(She keeps filling sandbags and does not take her eyes off you once.)' }))),
+    npc('marsh_h', 4, 14, 'right', 'Corrigan', lk('#3a4a2a', '#8a7a5a', SK[3], '#3a2414', ['cap', 'stout']), talkMarsh),
+    npc('mags_h', 28, 11, 'down', 'Dilly', lk('#5a5a3a', '#e8a83a', SK[0], '#7a3e1e', ['bandana']), () => sayAs('Dilly', sideLine({ light:'Sandbags. Four hundred so far. You can help if you like, but you\'ll be doing it wrong.', even:'Bags won\'t fill themselves.', shadow:'(She keeps filling sandbags and does not take her eyes off you once.)' }))),
     npc('cole_h', 12, 13, 'right', 'Cole', lk('#6a3a2a', '#8a7a5a', SK[2], '#141014', ['beard', 'hammer']), () => sayAs('Cole', sideLine({ light:'Firewood for two winters. You can\'t have too much firewood. You can, actually. I have.', even:'Stand back from the axe.', shadow:'(He stops chopping. He holds the axe the other way now.) Help you?' }))),
     npc('ruth_h', 22, 13, 'left', 'Harriet', lk('#5a4a6a', '#f3e7c9', SK[1], '#3a2414', ['scarf']), () => sayAs('Harriet', sideLine({ light:'Posy\'s been dying to meet someone new. Say hi, she\'ll talk your ear off about canned peaches.', even:'We don\'t get many visitors.', shadow:'Posy. Inside. Now.' }))),
     npc('pip_h', 20, 12, 'down', 'Posy', lk('#e8a83a', '#fff3d6', SK[1], '#3a2414', ['bun'], { small:true }), () => sayAs('Posy', 'We have four hundred cans of peaches. Four hundred and two. I counted twice like the list says.')),
@@ -10196,13 +10194,13 @@ const CLOVER_FURN = [...[1, 2, 3, 4, 8, 9, 10, 11].map(x => ['bookcase', x, 1]),
 })();
 async function talkMarsh() {
   const s = auraSide();
-  if (s === 'shadow') { await sayAs('Marsh', 'Stop. Right there. (He has a rifle, and it\'s pointed at the ground near your feet.)');
-    return sayAs('Marsh', 'You can walk around. You can buy what Earl sells you. You go near our kids and I will put you in the ground and plant tomatoes on you.'); }
-  if (s === 'even') return sayAs('Marsh', 'Visitor. Fine. Stay where people can see you and we\'ll get along.');
-  if (s === 'hurt') { await sayAs('Marsh', 'You look like the grey years. (He lowers the rifle all the way.) Go and see Lottie at the diner. Tell her Marsh said you need feeding.');
-    if (!S.flags.silasMarsh) { S.flags.silasMarsh = 1; await sayAs('Marsh', 'Don\'t mind the rifle. The last man who walked in here quiet was one of ours, and we let him in. Ask the Elder. I won\'t tell it.'); } return; }
-  await sayAs('Marsh', 'You said hello loud. Good. People who say hello loud aren\'t sneaking. Welcome to Holdfast.');
-  if (!S.flags.silasMarsh) { S.flags.silasMarsh = 1; await sayAs('Marsh', 'The last man who walked in here quiet was one of ours. Silas Vosk. Ask the Elder about him if you\'ve got the stomach for it. I haven\'t.'); }
+  if (s === 'shadow') { await sayAs('Corrigan', 'Stop. Right there. (He has a rifle, and it\'s pointed at the ground near your feet.)');
+    return sayAs('Corrigan', 'You can walk around. You can buy what Earl sells you. You go near our kids and I will put you in the ground and plant tomatoes on you.'); }
+  if (s === 'even') return sayAs('Corrigan', 'Visitor. Fine. Stay where people can see you and we\'ll get along.');
+  if (s === 'hurt') { await sayAs('Corrigan', 'You look like the grey years. (He lowers the rifle all the way.) Go and see Lottie at the diner. Tell her Corrigan said you need feeding.');
+    if (!S.flags.silasMarsh) { S.flags.silasMarsh = 1; await sayAs('Corrigan', 'Don\'t mind the rifle. The last man who walked in here quiet was one of ours, and we let him in. Ask the Elder. I won\'t tell it.'); } return; }
+  await sayAs('Corrigan', 'You said hello loud. Good. People who say hello loud aren\'t sneaking. Welcome to Holdfast.');
+  if (!S.flags.silasMarsh) { S.flags.silasMarsh = 1; await sayAs('Corrigan', 'The last man who walked in here quiet was one of ours. Silas Vosk. Ask the Elder about him if you\'ve got the stomach for it. I haven\'t.'); }
 }
 async function talkHoldSupply() {
   const s = auraSide();
@@ -10356,7 +10354,7 @@ const COBB_V = REGION_VIBE({ sky:'#e4d8c0', fog:'#e0d4bc', fogNear:20, fogFar:52
   REGION_NPCS.r_dustline = () => [
     npc('farmer_d', 32, 11, 'left', 'Hank Hadley', lk('#4a6a8a', '#e8dcc0', SK[2], '#8a8078', ['cap']), judged('Hank', ['light', 'even'], () => sayAs('Hank Hadley', 'Tractor\'s older than me and more reliable. Cobb Hollow\'s up the road. Nice folks. Mostly. Some of them decide about you awful quick.'),
       () => sayAs('Hank Hadley', '(He doesn\'t climb down off the tractor.) Road\'s that way. Keep on it.'))),
-    npc('preacher', 15, 11, 'down', 'Roadside preacher', lk('#1a1a1a', '#f3e7c9', SK[4], '#d8d0c0', ['tophat', 'book']), () => sayAs('Roadside preacher', sideLine({ light:'Bless you, traveller. You carry something good. Don\'t let the Hollow take it off you.', even:'The road\'s long and the Lord\'s longer. Mind the potholes.', shadow:'(He stops mid-sermon. He holds up the book between you, like a shield.)' }))),
+    npc('preacher', 15, 11, 'down', 'Roadside preacher', lk('#1a1a1a', '#f3e7c9', SK[4], '#d8d0c0', ['tophat', 'book']), () => sayAs('Roadside preacher', sideLine({ light:'Bless you, traveller. You carry something good. Don\'t let the Hollow take it off you.', even:'The road\'s long and the night\'s longer. Mind the potholes.', shadow:'(He stops mid-sermon. He holds up the book between you, like a shield.)' }))),
     npc('lemon_d', 51, 12, 'down', 'Lemonade girl', lk('#f4cf5e', '#fff3d6', SK[1], '#e2c070', ['bun'], { small:true }), async () => { if ((S.marks || 0) < 5) return sayAs('Lemonade girl', 'It\'s five Marks. That\'s the price. Daddy said hold firm.');
       const c = await ask('Lemonade girl: Lemonade! Five Marks! Real lemons! One real lemon.', ['Buy one (5 Marks)', 'No thanks']); if (c === 0) { S.marks -= 5; S.items.cake = (S.items.cake || 0) + 1; await say('It\'s very sour and very sweet and she watches you drink every drop. (+1 Honey Cake\'s worth.)'); } }),
     npc('lemon_dad', 53, 13, 'left', 'Her dad', lk('#5a6a3a', '#e8dcc0', SK[2], '#7a3e1e', ['cap', 'beard']), () => sayAs('Her dad', 'She\'s saving for a horse. She has eleven Marks. The horse costs four thousand. Don\'t tell her.')),
@@ -10417,7 +10415,7 @@ const COBB_V = REGION_VIBE({ sky:'#e4d8c0', fog:'#e0d4bc', fogNear:20, fogFar:52
       () => sayAs('Jo\'s dad', '(He stands up off the step without a word and stays between you and his girl the whole time you\'re in sight.)'))),
     npc('mech2', 15, 13, 'left', 'Mechanic under the truck', lk('#3a4a5a', '#c0503a', SK[4], '#141014', ['cap']), judged('Rudy', ['even', 'shadow'], () => sayAs('Rudy', 'Hand me the nine-sixteenths. No, the other nine-sixteenths. Head gasket\'s blown on this old girl. She\'ll run again. Everything runs again, eventually.'),
       () => sayAs('Rudy', 'Busy.'))),
-    npc('signcem', 35, 18, 'up', 'Sign', null, () => say('COBB HOLLOW CEMETERY · EST. 1871. Walk soft. Close the gate behind you. (Somebody has added, in pencil: "Walter Ames, front row, just right of the path. Say hi.")'), { invisible:true }),
+    npc('signcem', 35, 18, 'up', 'Sign', null, () => say('COBB HOLLOW CEMETERY. Walk soft. Close the gate behind you. (Somebody has added, in pencil: "Walter Ames, front row, just right of the path. Say hi.")'), { invisible:true }),
     npc('mourner', 38, 25, 'left', 'Caretaker', lk('#3a3a3a', '#8a8a8a', SK[5], '#d8d0c0', ['tophat']), () => sayAs('Caretaker', 'Sixty-one living in Cobb Hollow. Three hundred and nine in here. They\'re better company. Mostly.')),
     npc('walter', 34, 21, 'up', 'Walter Ames\' grave', null, async () => { await say('WALTER AMES. "He always had a chair for one more."'); if (S.flags.maeAsked && !S.flags.walterFlower) { const c = await ask('Mae asked you to leave a flower.', ['Leave a wildflower', 'Kick the headstone over', 'Leave']);
       if (c === 0) { S.flags.walterFlower = 1; await say('You lay a wildflower from the roadside on the grass. It looks very small and very right.'); }
@@ -10450,7 +10448,7 @@ async function talkLottie() {
 // ---------------------------------------------------------------- people who know the way
 // In the main places, someone has heard of each far place. If they like you, they tell you how to get there.
 const HINTS = {
-  moonmoss:{ id:'hint_mm', x:6, y:5, name:'Sailor Bram', look:lk('#2a3448', '#f3e7c9', SK[3], '#8a8078', ['cap', 'beard']), place:'Saltmere',
+  moonmoss:{ id:'hint_mm', x:6, y:5, name:'Sailor Pollard', look:lk('#2a3448', '#f3e7c9', SK[3], '#8a8078', ['cap', 'beard']), place:'Saltmere',
     yes:'There\'s a city on the sea. Saltmere. Lighthouse, casino, the lot. Back-left corner of Moonmoss, past the plaza, there\'s an old gate in the wall. Coast Road starts there. Follow your nose; the sea\'s the thing you can smell.', no:'There\'s nothing past the wall. Nothing for you, anyhow.' },
   r_gutterlight:{ id:'hint_gl', x:22, y:13, name:'Courier Neve', look:lk('#4a5a3a', '#e8a83a', SK[1], '#3a2414', ['satchel', 'cap']), place:'Holdfast',
     yes:'I run post out to Holdfast. Prepper town in the woods east of here: see where the lane runs out on the right, by the third house? Path goes into the pines. Say hello loud at their gate or they\'ll shoot you a bit.', no:'East of here? Just woods. Nothing in the woods. Go home.' },
@@ -10504,7 +10502,7 @@ function worldMapSheet() {
 }
 function mapLine() { const n = mapNodes().N.find(x => x.id === hereId()); return n ? `You are in ${n.name}.` : `You are somewhere the map doesn\'t reach.`; }
 
-// 30 Nov: Marsh doesn't wait to be approached. When you come in from the Pinewind he steps out to meet you at the gate
+// 30 Nov: Corrigan doesn't wait to be approached. When you come in from the Pinewind he steps out to meet you at the gate
 // and says his piece: always the first time, and every time after that if you look like trouble.
 { const _cm = changeMap; changeMap = async function (ex) { const from = S.map; await _cm.apply(this, arguments);
     if (S.map !== 'holdfast' || from !== 'r_pinewind') return;
@@ -10556,7 +10554,7 @@ const DND_NAME = { morwen:'Morwen', saffi:'Saffi', lio:'Lio', brand:'Brand', tam
 const DND_SEAT = { morwen:[3, 2, 'down'], saffi:[5, 4, 'left'], lio:[5, 5, 'left'], brand:[3, 6, 'up'], tam:[1, 4, 'right'] };
 const DND_HIDE = [5, 3, 'left'];          // tucked in between Morwen and Saffi, half behind them
 // Tam's character is a cop in the campaign (an artificer in the city watch), not a troublemaker.
-// Lio doesn't play: he's there because his mum and dad are.
+// Lio doesn't play: he's there because his mom and dad are.
 // What they talk about at the table: only what's happening in the campaign, never who they're playing.
 // A plain string is that person's own line; a list of [who, line] pairs is a little exchange round the table.
 // A string is that person's own line. A list of [who, line] pairs is a moment at the table, and it always starts with whoever speaks
@@ -11455,7 +11453,7 @@ const TENDER = {
   way:'{name}: You look worn through. The road up to {city} is long. Rest here first.',
   numbed:['...You hurt. I remember hurting. I\'d give anything to hurt.', '...You\'re heavy. Like rain. I used to like rain.'],
   recovered:['I can feel things again. Including sorry for you. Sit with me a minute, {name}.', 'You look like I felt the day I woke up. It gets better. Then worse. Then better.'],
-  route:{ lark:'Lark: You look sad. My mum says sad people should smile. I think sad people should have cake. Here.', hollis:'Hollis: You\'re waiting for someone too, aren\'t you? Sit. The bench is long.', ferry:'Old Pell: Sit a spell. The water doesn\'t need anything from you.', carver:'Etta: I carve names. If there\'s a name you\'d like carved, I\'ll do it for nothing.',
+  route:{ lark:'Lark: You look sad. My mum says sad people should smile. I think sad people should have cake. Here.', hollis:'Amias: You\'re waiting for someone too, aren\'t you? Sit. The bench is long.', ferry:'Old Ruddock: Sit a spell. The water doesn\'t need anything from you.', carver:'Etta: I carve names. If there\'s a name you\'d like carved, I\'ll do it for nothing.',
     ys:'Madame Ys: Your fortune: the heavy thing you carry is lighter than it was yesterday. I don\'t need cards for that one.', busker:'Sal: This one\'s for you. (She plays something slow and kind.)', hob:'Hob: Sorry. Sorry you\'re sad. Sorry. That one I mean.', widow:'Bettany: I know that look. Sit. I\'ll sharpen while you breathe.' }
 };
 function tenderCitizen(c, i, M) { const f = hurtFam();
@@ -12221,12 +12219,7 @@ for (const ln of TELLS_SRC.trim().split('\n')) { const [id, a, b, c] = ln.split(
 //  Manif they notice decides what they say. Talk to them again and they say the next one.
 //  Real people (real:true) and children get lives that suit them.
 // =============================================================================
-const V_NAMES = ['Halloran', 'Ottilie', 'Bertram', 'Wilhelmina', 'Corrin', 'Petra', 'Ansel', 'Maude', 'Lorcan', 'Ysolde', 'Tobiah', 'Gwenna', 'Rowan', 'Delphine', 'Barnaby', 'Isolde',
-  'Fenwick', 'Marigold', 'Osric', 'Clementine', 'Hollis', 'Rosalind', 'Jasper', 'Edda', 'Linus', 'Philippa', 'Cormac', 'Henrietta', 'Ambrose', 'Sorrel', 'Quentin', 'Imelda',
-  'Rafferty', 'Winifred', 'Leopold', 'Agatha', 'Emrys', 'Beatrix', 'Florian', 'Hester', 'Lucius', 'Nell', 'Caspian', 'Theodora', 'Wystan', 'Briony', 'Oswin', 'Millicent',
-  'Peregrine', 'Tamsin', 'Godfrey', 'Juniper', 'Alaric', 'Esme', 'Horatio', 'Primrose', 'Ignatius', 'Rosamund', 'Benedick', 'Lettice', 'Crispin', 'Ione', 'Ellery', 'Mathilde',
-  'Hamish', 'Cordelia', 'Ulric', 'Bryony', 'Lysander', 'Constance', 'Emmerich', 'Dorcas', 'Tristram', 'Elspeth', 'Gareth', 'Philomena', 'Hugo', 'Ottoline', 'Silas', 'Verity',
-  'Mordecai', 'Araminta', 'Wendel', 'Perpetua', 'Lambert', 'Cressida', 'Anselm', 'Iolanthe', 'Barnabas', 'Thomasina'];
+const V_NAMES = ['Halloran','Bertram','Wilhelmina','Corrin','Petra','Maude','Lorcan','Gwenna','Rowan','Barnaby','Fenwick','Marigold','Osric','Clementine','Rosalind','Jasper','Linus','Philippa','Cormac','Henrietta','Ambrose','Sorrel','Quentin','Imelda','Rafferty','Winifred','Leopold','Agatha','Emrys','Beatrix','Florian','Lucius','Caspian','Theodora','Wystan','Briony','Oswin','Millicent','Peregrine','Godfrey','Alaric','Esme','Horatio','Primrose','Ignatius','Benedick','Lettice','Crispin','Ione','Ellery','Mathilde','Hamish','Cordelia','Ulric','Bryony','Lysander','Constance','Emmerich','Dorcas','Tristram','Elspeth','Gareth','Philomena','Hugo','Ottoline','Verity','Mordecai','Araminta','Perpetua','Lambert','Cressida','Iolanthe','Barnabas','Thomasina'];
 const V_KIN = ['brother', 'sister', 'grandmother', 'grandfather', 'aunt', 'uncle', 'cousin', 'oldest friend', 'neighbour', 'son', 'daughter', 'old teacher'];
 const V_ANIMALS = ['goat', 'tabby', 'lurcher', 'hen', 'donkey', 'tortoise', 'jackdaw', 'ferret', 'old hound', 'canary', 'pony', 'rabbit', 'carp', 'sheepdog', 'mule', 'barn owl', 'piglet', 'one-eyed cat'];
 const V_PETNAMES = ['Parsnip', 'Biscuit', 'Mustard', 'Duchess', 'Pudding', 'Bramble', 'Turnip', 'Captain', 'Nettle', 'Sixpence', 'Crumpet', 'Bishop', 'Marmalade', 'Wellington', 'Thimble', 'Gristle',
@@ -12242,7 +12235,7 @@ const V_STREETS = ['Tallow Lane', 'Gull Steps', 'Pennywhistle Row', 'Ash Yard', 
 const V_WHENS = ['the winter', 'the spring', 'the summer', 'the autumn', 'the year', 'the week', 'the night', 'the morning', 'the day', 'the month', 'the fortnight', 'the harvest', 'the evening', 'the Midsummer', 'the Twelfth Night', 'the wet season', 'the long dry', 'the feast week'];
 const V_EVENTS = ['the canal froze solid', 'the bell tower fell', 'the circus came through', 'my first boots wore out', 'the mill burned', 'the river flooded the square', 'the comet came',
   'the bridge washed out', 'I learned to read', 'the Constable lost his hat in the well', 'the fair had an elephant', 'the bakery ran out of flour', 'the lamps all went out at once',
-  'the ferry sank with the mail', 'it snowed in June', 'the orchard gave twice', 'the whole street had the coughs', 'the old Heart flickered', 'I nearly married a sailor', 'the trains first came',
+  'the ferry sank with the mail', 'it snowed at midsummer', 'the orchard gave twice', 'the whole street had the coughs', 'the old Heart flickered', 'I nearly married a sailor', 'the trains first came',
   'the gulls stole the Mayor\'s pie', 'the fog didn\'t lift for nine days', 'the choir won the cup', 'the school roof blew off', 'the herring came in silver', 'the road to Vellum closed',
   'the clocks all stopped', 'the pond turned pink', 'the travelling dentist came', 'the cows got into the chapel', 'the well ran sweet', 'the lighthouse keeper retired', 'the new bridge opened',
   'a whale washed up at Saltmere', 'the brewery caught fire', 'the hospital got its new wing', 'we buried the time-box', 'the Archive opened its doors to everyone', 'the post came by balloon', 'the twins were born',
@@ -12374,7 +12367,7 @@ Object.assign(VT, {
     ['{T1}! YES! Okay, new plan: we charge in, I set something on fire, and you bring your {M}.', 'Your {M} {act}, and I am FULLY on board with whatever it\'s planning.', 'Is that {t2}? Come here. I\'m hugging you. It\'s happening. Brace.'],
     ['I swore an oath to protect the weak, the lost, and anyone with {t1}. I added that last one just now.', 'Your {M} {act}! I once did that in a tavern and they banned me. Worth it.', 'Hold this torch. No, the other end. NO, THE OTHER END. Okay, we\'re fine. Hi! {T2}!'],
     ['{T1}? Easy fix: second breakfast. I\'ve got bacon. It\'s mostly bacon. Some of it might be on fire.', 'If anyone gives you trouble for {t2}, I will politely explode at them. Politely.', 'Your {M} {act}. I\'d like to make it an honorary paladin. I don\'t think I\'m allowed. I\'m doing it anyway.'],
-    ['Look at you, with {t1}. I\'m not crying, my eyes are just literally on fire. It\'s a fire thing.', 'Your {M} {act}, and honestly that\'s the best thing that\'s happened all session. Including when I fell down the well.', 'Whatever you\'re feeling, {feel} or otherwise, you\'re on my side of the table. That\'s the rule. I just made it.'],
+    ['Look at you, with {t1}. I\'m not crying. There\'s just smoke in here. From me. Somehow.', 'Your {M} {act}, and honestly that\'s the best thing that\'s happened all session. Including when I fell down the well.', 'Whatever you\'re feeling, {feel} or otherwise, you\'re on my side of the table. That\'s the rule. I just made it.'],
     ['Everybody roll! No, wait, wrong thing. Roll... a hug. {T2}. Come here.', 'Your {M} {act}. If it wants, I\'ll carry it on my shoulders. I carry everyone eventually.', '{T1}! I have a great idea and a terrible plan, and they\'re the same thing. You in?'] ],
   tam:[
     ['{T1}. Noted. Let\'s establish what happened before anyone panics.', 'Your {M} {act}. That\'s not random behaviour. Something set it off. What was it?', 'Okay, straight talk: {t2}. It\'s fine to feel it. Just don\'t make decisions in it.'],
@@ -12385,21 +12378,21 @@ Object.assign(VT, {
   saffi:[
     ['Oh, sweetheart. {T1}. Come here, sit by me. Lio, baby, get them a cookie.', 'Your {M} {act}, and I love it. I love it so much. Do you want a blanket? I have three.', '{T2}. Whatever you need, you just say. I\'ve got snacks, I\'ve got tea, and I\'ve got all night.'],
     ['Honey, {t1} is nothing to hide. Everyone\'s welcome at this table. Everyone. Even Brand.', 'Your {M} {act}! Look at it! Lio, look! Isn\'t that the sweetest thing?', 'You look {feel}. That\'s okay. Here, I saved you the good chair and the corner piece of the brownies.'],
-    ['I packed extra sandwiches because I had a feeling someone would need one. {T2}. It was you.', 'Your {M} can curl up on my tail if it wants. It\'s warm. Ask Lio. He naps on it constantly.', '{T1}. Oh, I want to wrap you in a quilt and never let anything bad happen to you.'],
+    ['I packed extra sandwiches because I had a feeling someone would need one. {T2}. It was you.', 'Your {M} can curl up on my lap if it wants. It\'s warm. Ask Lio. He naps on it constantly.', '{T1}. Oh, I want to wrap you in a quilt and never let anything bad happen to you.'],
     ['You know, Lio had {t2} last week and we made pancakes shaped like dragons. It helped. I\'ll make you some.', 'Your {M} {act}. That\'s just the bravest little thing. You\'re both doing so well.', 'Whatever today\'s been, honey, it isn\'t the whole story. Sit. Eat. Breathe. I\'ve got you.'],
-    ['{T1}. Can I give you a hug? A big one? Dragon hugs are the best hugs, it\'s a known fact.', 'Your {M} {act}, and you\'re here, and you\'re okay. That\'s all that matters to me.', 'You\'re always welcome in our house. You don\'t even have to knock. Lio will let you in. Lio lets everyone in.'] ],
+    ['{T1}. Can I give you a hug? A big one? Mom hugs are the best hugs, it\'s a known fact.', 'Your {M} {act}, and you\'re here, and you\'re okay. That\'s all that matters to me.', 'You\'re always welcome in our house. You don\'t even have to knock. Lio will let you in. Lio lets everyone in.'] ],
   saffi_guard:[
     ['That {M} {act}. It\'s a long way from my son. Let\'s keep it that way. (Her voice is very soft and very calm. Her hand is resting near something sharp.)', '{T1}. You\'re welcome here, honey. That thing stays on the far side of the table, away from Lio. I won\'t ask twice.', 'Lio, sweetheart, come stand behind Mommy. (She smiles at you. Her eyes do not.)'],
     ['I\'m the nicest person you will ever meet. And if that {M} goes near my boy, I will be the last person it ever meets.', '{T2}. I understand. I do. Now take three steps back from my child.', 'Your {M} {act}. Interesting. I\'ve put down dire wolves for less. Gently, though. I\'m not a monster.'],
     ['(Saffi is suddenly between you and Lio. Nobody saw her move.) Sorry, honey. Reflex. What were you saying?', 'You can bring whatever you like into my house. It answers to me if it frightens him.', '{T1}. I\'m going to make you some tea, and you\'re going to keep that {M} on a very short leash.'],
-    ['I don\'t mind {t2}. I mind anything that might frighten my son. And right now, I mind a little.', 'Lio, baby, why don\'t you show Brand your egg? Over there. Far over there. (To you, sweetly:) We\'re fine. We\'re all fine.', 'You know what dragon moms do to things that threaten their young? No? Good. Let\'s keep it that way.'],
-    ['Your {M} {act}. Keep it calm and we\'ll have the loveliest afternoon. Cookies?', '{T2}. I\'ve got you. And I\'ve got him. Don\'t make me choose. You wouldn\'t like it.', '(Her tail curls round Lio, very gently, very completely.) Go on, honey. I\'m listening.'] ],
+    ['I don\'t mind {t2}. I mind anything that might frighten my son. And right now, I mind a little.', 'Lio, baby, why don\'t you show Brand your egg? Over there. Far over there. (To you, sweetly:) We\'re fine. We\'re all fine.', 'You know what moms do to things that threaten their kids? No? Good. Let\'s keep it that way.'],
+    ['Your {M} {act}. Keep it calm and we\'ll have the loveliest afternoon. Cookies?', '{T2}. I\'ve got you. And I\'ve got him. Don\'t make me choose. You wouldn\'t like it.', '(Her arm goes round Lio, very gently, very completely.) Go on, honey. I\'m listening.'] ],
   lio:[
     ['Your {M} {act}! My egg does that! Well, it wiggles. It\'s basically the same.', '{T1}! Are you a wizard? Mom says I can\'t be a wizard till I\'m eleven.', 'Can your {M} fight a dragon? I have a dragon. In an egg. It doesn\'t count yet.'],
     ['Uncle Brand says your {M} is an honorary paladin. I\'m an honorary paladin too. We\'re a club.', '{T2}. I\'ll draw you a picture. It\'ll be a dragon. Everything I draw is a dragon.', 'Your {M} {act}! I\'m gonna put that in our campaign. Aunt Morwen says I can\'t. I\'m gonna anyway.'],
     ['When my egg hatches, it\'s gonna be best friends with your {M}. I already decided.', 'You look {feel}. I get like that when Dad won\'t let me roll the big dice.', 'Your {M} {act}. Can I hold it? I\'ll be gentle. I\'m always gentle. Mostly.'],
     ['Mom says {feel} is okay, and you just have to have a snack. Do you want half my snack?', '{T1}! That\'s like when I rolled a twenty! I rolled a twenty ONE time.', 'I\'m gonna be a ranger like Mom when I grow up. Your {M} can be my animal friend. It {act}, that\'s perfect.'],
-    ['Your {M} {act}. That\'s so cool. That\'s SO cool. Mom! MOM! Look!', '{T2}. Want to see my horns? They\'re small now but they\'ll be huge.', 'If anything scary comes, my mom will get it. She got a bear once. With a spoon.'] ],
+    ['Your {M} {act}. That\'s so cool. That\'s SO cool. Mom! MOM! Look!', '{T2}. Want to see my egg? It\'s small now but it\'ll be huge.', 'If anything scary comes, my mom will get it. She got a bear once. With a spoon.'] ],
 });
 const DND_KEY = e => { const m = /^dndo?_(\w+)$/.exec(e.id || ''); return m && VT[m[1]] ? m[1] : null; };
 
@@ -12629,9 +12622,9 @@ function openSpot(map, x, y, taken) { const M = MAPS[map], T = M.tiles, ok = (a,
 // and they know whose voice it was. Talk to anyone out there and that's the first thing on their mind.
 const CHORD_FAR = {
   saltmere:['The whole boardwalk stopped. Every radio, every gull, every kid. For about a minute. Then the sea came back. Was that you?', 'We\'ve got boats out past the point with families on them, waiting to see if it\'s safe to come in. Is it? Don\'t answer that.', 'Ardis put the lighthouse out the night the Chord went over. Said he wasn\'t going to light the way for anything coming from inland.', 'My sister lives in Moonmoss. She hasn\'t written. She always writes.', 'The casino\'s still open. Of course it is. Dex says the end of the world is good for business.', 'I felt it in my teeth. Like a note held too long. I keep humming it without meaning to. Make it stop.'],
-  holdfast:['We built this town for exactly this, and it still wasn\'t enough. The gate stays shut. You\'re only in because Vosk can\'t decide what you are.', 'The radio picked it up from every city at once. One note. Then nothing. Not static. Nothing.', 'Marsh hasn\'t put the rifle down since. Don\'t give him a reason.', 'We\'ve sealed the Deep. Eighty people under our feet and we\'re not letting the grey anywhere near them.', 'You carry it on you. The quiet. The dogs won\'t go near you.', 'Prepared for the end of the world, they called us. Nobody prepared for it being polite.'],
+  holdfast:['We built this town for exactly this, and it still wasn\'t enough. The gate stays shut. You\'re only in because Vosk can\'t decide what you are.', 'The radio picked it up from every city at once. One note. Then nothing. Not static. Nothing.', 'Corrigan hasn\'t put the rifle down since. Don\'t give him a reason.', 'We\'ve sealed the Deep. Eighty people under our feet and we\'re not letting the grey anywhere near them.', 'You carry it on you. The quiet. The dogs won\'t go near you.', 'Prepared for the end of the world, they called us. Nobody prepared for it being polite.'],
   holdfast_deep:['We felt it come down through three hundred feet of rock. Every child in the Deep started crying at once.', 'Saul counted everyone four times that night. Still eighty. He sat down and didn\'t speak till morning.', 'The pumps skipped a beat. Corla says pumps don\'t do that.', 'Up top it\'s gone grey, they say. Down here we kept the lamps on. Out of spite.', 'Don\'t sing down here. Not even humming. Please.', 'Miss Fairweather is teaching Sky again. She says somebody has to remember what it looked like.'],
-  cobb_hollow:['Church bell rang on its own, one long note, right when it happened. Pastor took the rope down after.', 'Sheriff\'s got everyone staying in after dark. Not that the dark\'s the problem. You are.', 'Folk from Veilham came through on foot. Didn\'t speak. Just walked till they couldn\'t, and sat down on the road.', 'Mae says Walter would\'ve known what to do. Walter\'s been dead six years. Nobody knows what to do.', 'The diner\'s still serving. Coffee\'s the only thing that tastes like anything.', 'I\'ve got a shotgun and a long memory, friend. Keep walking.'],
+  cobb_hollow:['Chapel bell rang on its own, one long note, right when it happened. The minister took the rope down after.', 'Sheriff\'s got everyone staying in after dark. Not that the dark\'s the problem. You are.', 'Folk from Veilham came through on foot. Didn\'t speak. Just walked till they couldn\'t, and sat down on the road.', 'Mae says Walter would\'ve known what to do. Walter\'s been dead six years. Nobody knows what to do.', 'The diner\'s still serving. Coffee\'s the only thing that tastes like anything.', 'I\'ve got a shotgun and a long memory, friend. Keep walking.'],
   road:['Everyone on this road\'s going one way: away from the cities. You\'re the only one walking toward them.', 'I heard it go by over the trees like a wind with a voice in it. Then the birds stopped.', 'Is it true? Are they all just standing there?', 'Don\'t come any closer. Please. I\'ve got children in the cart.', 'I used to think the Choir were the worst thing in the Welkin.', 'Whatever you did back there, it\'s quiet now. Too quiet. Even the wind sounds careful.'] };
 function farRoot(map) { const M = MAPS[map]; if (!M) return null; const id = M.region && M.kind !== 'inside' ? map : (M.kind === 'inside' && MAPS[M.route] && MAPS[M.route].region ? M.route : null);
   return id ? (CHORD_FAR[id] ? id : /^r_/.test(id) ? 'road' : null) : null; }
@@ -13162,7 +13155,7 @@ function auraRemark(moral) { const A = auraStory(), b = A.bits, t = A.title.toLo
   const insight = b.oppKey ? PAIR_STORY[b.oppKey] : b.dy && DYAD_STORY[b.dy] ? DYAD_STORY[b.dy] : lead;
   const K = { kind:[`You've a ${t} look about you. ${cap1(insight)}. Go gently.`, `I can see it on you: ${insight}. You don't have to carry it all at once.`, b.longest ? `That ${nm(b.longest)} of yours has been with you a while, hasn't it? It's in your walk.` : `There's ${lead} on you. It suits you, mostly.`],
     fair:[`${cap1(t)}. That's what you look like. ${cap1(insight)}.`, `Funny mix you've got on you. ${cap1(insight)}.`, `You wear ${lead} like other people wear a hat.`],
-    cruel:[`Look at you. ${cap1(insight)}. Pathetic.`, `${cap1(t)}, is it? I've seen how that ends.`, `Walking about with ${lead} like it's a medal. Christ.`] };
+    cruel:[`Look at you. ${cap1(insight)}. Pathetic.`, `${cap1(t)}, is it? I've seen how that ends.`, `Walking about with ${lead} like it's a medal. Honestly.`] };
   return pickA(K[moral] || K.fair); }
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -13422,8 +13415,8 @@ const EPI_DATA = {
     resist:['Tibbs Pim: (In the dark of the Funhouse, with Dot.) We hid behind the third mirror. The Chord came round and couldn\'t find us. Nothing can find you behind there. Please don\'t look.'],
     join:['Dot Pim: (Grey ribbon.) The fair\'s so calm now. Nobody jumps. The startle-box sold for a fortune. They said to give you your share.'], joinGift:[['charm', 3], ['salts', 3]] },
   SADNESS:{ who:'Ewan', look:() => EWAN, ks:'ks_rope',
-    light:['Ewan: Brother Aldous rings the bell every evening now, one ring for everyone we lost while it was silent. Tonight\'s the last of them. He\'d like you there.', 'Ewan: There\'s something in the tower, though. The last of the grief the Choir bottled got loose when the crate broke. It won\'t let him up the stair.'],
-    lightDone:['(The bell rings out over Sorrowmere. Down in the street people stop and cry and hold on to each other, and then go home and eat supper, which is how it should be.)', 'Ewan: Aldous cut this off the rope for you. He says you rang it too, in a way.'],
+    light:['Ewan: Brother Osmund rings the bell every evening now, one ring for everyone we lost while it was silent. Tonight\'s the last of them. He\'d like you there.', 'Ewan: There\'s something in the tower, though. The last of the grief the Choir bottled got loose when the crate broke. It won\'t let him up the stair.'],
+    lightDone:['(The bell rings out over Sorrowmere. Down in the street people stop and cry and hold on to each other, and then go home and eat supper, which is how it should be.)', 'Ewan: Osmund cut this off the rope for you. He says you rang it too, in a way.'],
     lightDark:['Ewan: The bell rings. Nobody cries at it. They stand there, flat, and go home.', 'Ewan: I\'d like to put up a stone for Maren, at least. Somebody should remember properly.'],
     resist:['Ewan: (Digging, in the rain, in the dark.) I bury them. The ones who stopped and didn\'t start again. Somebody has to cry for them, so I do. Every one.', 'Ewan: You can stop me. I\'ll still have cried.'],
     join:['Ewan: (Grey armband.) Funerals are so quick now. No crying. Just the spade. The Choir sends me a little for every one. You should have it.'], joinGift:[['tonic', 3], ['hearth', 2]] },
@@ -13665,7 +13658,7 @@ const EPI_FATE = {
   CALM:['Moonmoss holds a horn-blowing at dusk every spring, for Gaffer Tull.', 'They dredged the Moonmoss pond at last. Some people still sleep too much.', 'Moonmoss slept on.', 'Lissa Tull kept her mother\'s hands in the cold pond every night until one night her mother said "Lissa," and Lissa cried for an hour.', 'Moonmoss slept the sweetest sleep in the Welkin, and Lissa sold the crates.', 'Moonmoss slept, and the pond kept the crates.'],
   CONFIDENCE:['Evander lost the Proving every year after, and won the city\'s heart every time.', 'A stone at the foot of Highcrest\'s high stair says what happened. People read it.', 'Highcrest stayed certain of itself.', 'Evander stood in the empty ring, fists up, for anyone who came. A few did, in the end.', 'Highcrest held a Proving every day, and everyone won, and nobody cared.', 'Highcrest knelt, and was certain it was right to.'],
   SURPRISE:['Tibbs Pim drives the ghost train. It is scary, and never mean.', 'Tibbs went somewhere quiet, as Dot hoped. He jumps a little less.', 'Tumbledown Fair turned on, and off, and on.', 'Behind the third mirror the Pims hid every frightened person they could find, and the Chord never found them.', 'The fair was so calm. Nobody jumped. Dot counted the money.', 'The fair stopped mid-turn, and stayed stopped.'],
-  SADNESS:['The bell of Sorrowmere rings for everyone, and the town cries properly, and then has supper.', 'Maren Ashby has a stone now. People leave flowers.', 'Sorrowmere\'s bell rang, and nobody listened.', 'Ewan buried every one of the stopped, and cried for each, and when the grey lifted his eyes were the first open.', 'Sorrowmere\'s funerals were very quick.', 'The rain kept falling on Sorrowmere, and nobody minded.'],
+  SADNESS:['The bell of Sorrowmere rings for everyone, and the town cries properly, and then has supper.', 'Maren Thrale has a stone now. People leave flowers.', 'Sorrowmere\'s bell rang, and nobody listened.', 'Ewan buried every one of the stopped, and cried for each, and when the grey lifted his eyes were the first open.', 'Sorrowmere\'s funerals were very quick.', 'The rain kept falling on Sorrowmere, and nobody minded.'],
   FEAR:['Ossie Crane knows the name of every owl in the Hushwood.', 'There is a lamp on every lane in the Hushwood now.', 'Hushwood kept its lanes dark.', 'Delphine Crane walked forty children out of the grey to the far places. Saltmere took them in.', 'Ossie Crane never had another nightmare. He never had anything.', 'The Hushwood stayed dark.'],
   SHAME:['Tobias and Agnes Fenn keep their curtains open.', 'Agnes Fenn sits with Tobias every evening. It is enough, some evenings.', 'Veilham kept its curtains drawn.', 'The Fenns stayed ashamed, and awake, and loud enough about it that the house next door woke too.', 'The Fenns were never ashamed of anything again.', 'Veilham drew its curtains, and kept them drawn.'],
   DISGUST:['The Ferrow house stands on Ferrow Lane, and Gorse fixes its roof every spring.', 'There is a garden where the Ferrow house was.', 'Spurnhold went on keeping people out.', 'Wynn Ferrow stood by the poisoned pump every day, and reminded anyone who woke exactly what they had done.', 'Wynn and Gorse stood side by side, every day, and nobody hated anybody.', 'Spurnhold\'s gates stayed shut.'],
@@ -14211,7 +14204,7 @@ async function talkAsker() {
 async function talkVarnham() {
   if (S.flags.varnham === 'kept') return talks('qu_varn2', 'Dr. Varnham', ['Our arrangement stands. (He doesn\'t look up from the dome.)', 'The donors are very pleased with the results. So am I. Mostly.', '(He adjusts the dome a fraction, so the grey thing inside turns the other way, away from you.)'])();
   if (!S.flags.varnhamSeen) return talks('qu_varn1', 'Dr. Varnham', [
-    'Silas Varnham. Numbness studies. The absence of feeling is the least studied feeling there is. I have a very generous private grant.',
+    'Merrick Varnham. Numbness studies. The absence of feeling is the least studied feeling there is. I have a very generous private grant.',
     '(He taps the glass dome.) Specimen fourteen. Bottled numbness, fully stable. Do you know how hard that is to get? You can\'t catch it. Somebody has to make it.',
     'Please don\'t touch the crates.' ])();
   await sayAs('Dr. Varnham', '(He sees you looking at the crates.) Ah. You noticed the seal. Yes. The grant is from the Choir. They give me numbness to study, I tell them what it does. Science doesn\'t pick its donors.');
@@ -14297,7 +14290,7 @@ farRoad('r_switchback', { name:'The Switchback', sub:'The Long Siding to Whitecr
     look('valeletters', 1, 6, 'Letters', async () => { await say('(A bundle of letters in a drawer, from Orrin to the twins, posted from Quillsby.)'); await say('"My darlings. Your mother would have liked you to see the stars from the top of the hill together. Be kind to each other. One of you will always be braver, and one will always be kinder, and you will both think you are the other one. Papa."'); }),
     look('valebeds', 10, 3, 'Two beds', '(Two small beds under the eaves, made up tight. On one pillow, a wooden Manif carved badly with a penknife. On the other, a better one, carved to show how.)'),
     look('valetrunk', 7, 7, 'Trunk', '(A trunk of children\'s things. Mittens, one pair, two sizes. A book of constellations with the Fear coloured in black crayon, very hard, and then, later, carefully coloured back in yellow.)')];
-  IN(3).npcs = [npc('wp_post', 5, 3, 'down', 'Postmistress Hilde', lk('#3a4a6a', '#d8b85a', SK[2], '#e2c070', ['glasses', 'cap']), talks('wp_post', 'Postmistress Hilde', [
+  IN(3).npcs = [npc('wp_post', 5, 3, 'down', 'Postmistress Ursel', lk('#3a4a6a', '#d8b85a', SK[2], '#e2c070', ['glasses', 'cap']), talks('wp_post', 'Postmistress Ursel', [
       'Post Office. Letters up on the mule, Tuesdays and Fridays. Parcels when Bessie\'s in a mood to carry them.',
       'There\'s a pigeonhole for the Vale house. Two hundred years, never empty. Midwinter letters, mostly. People write to the children. I don\'t open them. I just keep them dry.',
       () => S.flags.locketTo ? `I heard something of the Vales went home. I've put a note in the pigeonhole: DELIVERED. First time.` : 'If you ever find who those letters are really for, tell me. I\'ll put them on the mule myself.' ])),
@@ -14519,7 +14512,7 @@ farRoad('r_bayou', { name:'The Black Bayou', sub:'Rendering Ditch to Galloway La
   const IN = i => MAPS['galloway_in' + i].room;
   IN(0).npcs = [npc('band', 2, 2, 'down', 'The band', lk('#3a3a5a', '#e8a83a', SK[4], '#141014', ['tophat']), talks('band', 'Fiddler', [
       { light:'This one\'s called "Two Steps from the Water." Dance or don\'t, but tap something.', even:'Requests cost a Mark. Good requests cost two.', hurt:'Here. Slow one. For you. Nobody has to dance to a slow one.', shadow:'(The music stops. Every head in the room turns. Then it starts again, a lot louder.)' },
-      'We\'ve played every Saturday since the flood of \'09. Didn\'t stop for the flood, either. Played on the roof.',
+      'We\'ve played every Saturday since the big flood. Didn\'t stop for the flood, either. Played on the roof.',
       () => S.flags.dockBust ? 'Wrote a new one. "The Night the Crates Broke." You\'re in the second verse. Don\'t worry, we made you taller.' : 'There\'s a song about the dock. We don\'t play it when the grey men are drinking in here. We play it louder when they leave.' ])),
     npc('boilcook', 13, 3, 'down', 'Big Celestine', lk('#c0503a', '#f3e7c9', SK[5], '#141014', ['apron', 'bandana']), judged('Big Celestine', ['light', 'even', 'hurt'], talks('boilcook', 'Big Celestine', [
       async () => { await sayAs('Big Celestine', "Boil's on. Grab a paper and sit down wherever the table is."); return openShop('boil'); },
@@ -14531,7 +14524,7 @@ farRoad('r_bayou', { name:'The Black Bayou', sub:'Rendering Ditch to Galloway La
       { light:'Come on! One step. Then the other one. That\'s it, that\'s all dancing is.', even:'Watch the loose board by the stove. That\'s why it\'s called that. Nobody\'s ever fixed it. Nobody\'s allowed.', hurt:'You don\'t have to dance. You can just sway. Swaying counts.', shadow:'(She dances away from you, to the other side of the room, without missing a beat.)' },
       () => `Your ${leadName()} is tapping. Look! It's tapping. That's the best one I've ever seen.` ]))];
   IN(1).npcs = [npc('rose', 5, 5, 'up', 'Auntie Rose', lk('#8a5a7a', '#f3e7c9', SK[5], '#d8d0c0', ['scarf', 'glasses']), judged('Auntie Rose', ['light', 'even', 'hurt'], async () => {
-      await sayLine('Auntie Rose', ["Bed's made. Mosquito net's got a hole but the mosquitoes don't know. Lie down, baby.", 'Back again? I\'ve kept your bed. I keep everybody\'s bed. Mostly that means I have a lot of beds.', () => S.flags.doom ? 'I\'ve got children from the Welkin in every bed now. Shh. They\'re sleeping. You can have the chair.' : 'I raised eleven, none of them mine. They all come back at Christmas. The house sinks an inch.'][rotIdx('rose', 3)]);
+      await sayLine('Auntie Rose', ["Bed's made. Mosquito net's got a hole but the mosquitoes don't know. Lie down, baby.", 'Back again? I\'ve kept your bed. I keep everybody\'s bed. Mostly that means I have a lot of beds.', () => S.flags.doom ? 'I\'ve got children from the Welkin in every bed now. Shh. They\'re sleeping. You can have the chair.' : 'I raised eleven, none of them mine. They all come back at midwinter. The house sinks an inch.'][rotIdx('rose', 3)]);
       healAll(); await say('(Everything you carry is back to full health.)'); },
     () => sayAs('Auntie Rose', "I got no rooms for what you're carrying. You can sleep on the dock with the rest of their cargo."))),
     npc('gr_lodger', 8, 3, 'left', 'Lodger', lk('#4a5a6a', '#f3e7c9', SK[2], '#3a2414', ['cap']), talks('gr_lodger', 'Lodger', [
@@ -14559,7 +14552,7 @@ farRoad('r_bayou', { name:'The Black Bayou', sub:'Rendering Ditch to Galloway La
       'Copper for the Choir comes in from somewhere dry. Feelings go out from here. Money goes the other way. Funny how it all goes round.' ])),
     npc('teejean', 12, 27, 'up', 'Tee-Jean', lk('#4f8aa8', '#fff3d6', SK[4], '#3a2414', ['cap']), boatRace),
     npc('preacher_g', 24, 18, 'down', 'Reverend Dumas', lk('#1a1a1a', '#f3e7c9', SK[5], '#d8d0c0', ['book']), talks('preacher_g', 'Reverend Dumas', [
-      { light:'Blessings. You walked in here like Sunday morning.', even:'The river gives and the river keeps. Mostly it keeps.', hurt:'Come to the water\'s edge at sundown. We sing. You can just listen.', shadow:'(He puts his hand on his Bible, not to swear on it. To hold on.)' },
+      { light:'Blessings. You walked in here like Sunday morning.', even:'The river gives and the river keeps. Mostly it keeps.', hurt:'Come to the water\'s edge at sundown. We sing. You can just listen.', shadow:'(He puts his hand on his hymnal, not to swear on it. To hold on.)' },
       'I preach on the dock some Sundays. The grey men stand very still. Not listening. Just still. I preach anyway. Somebody inside them might be.',
       'A feeling isn\'t a sin, child. What you do with it might be. What you sell it for, certainly is.' ])),
     npc('kid_g', 30, 18, 'down', 'Kid with a jar', lk('#e8a83a', '#fff3d6', SK[3], '#7a3e1e', [], { small:true }), talks('kid_g', 'Kid with a jar', [
@@ -14651,7 +14644,7 @@ farRoad('r_drywash', { name:'The Dry Wash', sub:'Tumbledown Fair to Dry Fork', V
       () => S.flags.forkTold === 'told' ? 'Ezra came and sat with us after. Didn\'t say sorry. Just sat. That\'s worth more than sorry, down here.' : 'Foreman\'s been strange this year. Looks at every drum before it goes like he\'s saying goodbye to it.' ])),
     npc('df_gambler', 12, 4, 'left', 'Card player', lk('#2a2a3a', '#d8b85a', SK[1], '#141014', ['tophat']), talks('df_gambler', 'Card player', [
       'Pull up a chair. Stakes are low. Morals are lower. (He laughs at his own joke for a long time.)',
-      'Lost my claim at this table in \'88. Won it back in \'91. Lost it again yesterday. It\'s a very lucky claim.',
+      'Lost my claim at this table the summer the well went dry. Won it back three summers on. Lost it again yesterday. It\'s a very lucky claim.',
       { light:'You\'ve got an honest face. I\'d never play cards with you. You\'d win and feel bad about it.', even:'Deal you in? No? Wise.', shadow:'(He gathers the cards up and tucks the deck inside his coat, and keeps his hand there.)' } ]))];
   IN(1).npcs = [npc('storekeep_f', 5, 3, 'down', 'Mr. Okonjo', lk('#4a5a3a', '#e8dcc0', SK[5], '#d8d0c0', ['glasses', 'apron']), talks('storekeep_f', 'Mr. Okonjo', [
       async () => { await sayAs('Mr. Okonjo', 'General store. Generally everything. Specifically, not much.'); return openShop('fork'); },
@@ -14748,7 +14741,7 @@ Object.assign(CHORD_FAR, {
   quillsby:['Every lecture in Quillsby stopped mid-sentence. Thorne said it was mass hysteria. Then he sat down and didn\'t finish his.', 'The museum\'s closed. Dr. Ashcombe covered every case with a sheet. She said they shouldn\'t have to see.', 'They\'ve set up a whole department to study what you did. Nobody\'s enrolled.', 'Students from the Welkin came running down the Scholars\' Way. Some of them didn\'t make it all the way.', 'The bells rang on their own. Every college. One long note.', 'I\'m going to write about it. Someone has to write about it. I don\'t know which words to use.'],
   whitecrown:['The snow stopped falling. Just stopped, in the air, for a whole minute. Then it came down again.', 'The stars went out up here for a whole night after the bell. Even the snow looked grey.', 'We\'re too high up to have heard it. We felt it in our teeth.', 'Nobody goes in the Vale house. Now nobody goes near it.', 'Nils has sent the cable car down every day since, empty, in case anyone from below wants to come up.', 'Up here we can still see the stars. Down there, I hear, they don\'t look up any more.'],
   cinder_reach:['Two hundred years ago they did this to Ash with bottles. You did it with a bell.', 'Thea read the names out loud all night after. All forty-one thousand. She wouldn\'t stop.', 'We\'ve had grey-sleeves on the Ash Road with shovels. They want the Wall. They won\'t get it.', 'My family poured their grief into that well, and I thought that was the worst thing anyone could do. I was wrong.', 'Even the wildflowers turned their heads away from the Welkin that night. I saw it.', 'You can stand at the Wall if you want. Nobody here will stop you. Read the names. All of them.'],
-  galloway:['The band stopped. First time since the flood of \'09. Then Celestine said "play," and they played.', 'The dock\'s busier than ever. Bottles going out by the boatload. Everyone in the Welkin\'s feelings, sold by the crate.', 'Reverend Dumas took everyone down to the water and we sang till the sun came up, to keep it out. It stayed out.', 'Gators went under and didn\'t come up for a week. Even they knew.', 'Auntie Rose has got Welkin children sleeping in every bed. Don\'t ask her how many. Don\'t ask her where from.', 'We\'re a long way from anywhere, cher. Not far enough, it turns out.'],
+  galloway:['The band stopped. First time since the big flood. Then Celestine said "play," and they played.', 'The dock\'s busier than ever. Bottles going out by the boatload. Everyone in the Welkin\'s feelings, sold by the crate.', 'Reverend Dumas took everyone down to the water and we sang till the sun came up, to keep it out. It stayed out.', 'Gators went under and didn\'t come up for a week. Even they knew.', 'Auntie Rose has got Welkin children sleeping in every bed. Don\'t ask her how many. Don\'t ask her where from.', 'We\'re a long way from anywhere, cher. Not far enough, it turns out.'],
   dry_fork:['Isolde at the observatory says one of the constellations went dark that night. The Hope. It\'s back now. She checks it every hour.', 'Every pick in the mine stopped at once. Then the men came up and stood in the sun and didn\'t say anything for an hour.', 'The Choir\'s ordered twice the copper now. Ezra won\'t say what he told them.', 'Gus says he\'s seen a lot of strange weather. Never a quiet like that one.', 'Half the town wants to cut the copper off. The other half wants paying. Ruby\'s locked the saloon till they decide.', 'The desert didn\'t mind. The desert never minds. I\'m trying to learn that.', 'You\'re a long way from the Welkin. Are you running from it, or bringing it?'] });
 { const _mn = mapNodes; mapNodes = function () { const R = _mn(), { N, L } = R, ang = t => (WHEEL.indexOf(t) / WHEEL.length) * Math.PI * 2 - Math.PI / 2;
   const far = (id, name, from, t, r, da, heard) => { const a = ang(t) + da; N.push({ id, name, x:300 + Math.cos(a) * r, y:300 + Math.sin(a) * r, kind:id.startsWith('r_') ? 'farroad' : 'far', heard }); L.push([from, id]); };
@@ -14820,7 +14813,7 @@ const UNI = MAPS.quillsby_in6.room;
     look('qu_lectern', 6, 13, 'Lectern', '(Thorne\'s lecture notes, forty years old, the margins full of crossings-out. The last page just says "but what if" and stops.)'),
     look('qu_notice', 17, 16, 'Notice board', () => say(`(The notice board. QUIET CLUB: THURSDAYS, ALL WELCOME (someone has written "don't" in front of it). ROWING: 5AM. LOST: ONE (1) SENSE OF PURPOSE, REWARD. And, in the middle, the chalk tally the bookseller mentioned: HEARTS SETTLED: ${heartsN()}.)`)),
     look('qu_portrait', 15, 1, 'Portrait', '(A portrait of a tired, kind-faced man holding a book open in both hands. ORRIN VALE, FIRST ARCHIVIST, WHO TAUGHT HERE. The painter has given him ink on his cuff.)'),
-    look('qu_stacks', 7, 3, 'Stacks', () => say(pickA(['(Feeling, Volumes I to XL. Volume XXXIII is missing. There is a note where it should be: "borrowed by Thorne, 1987".)', '(A whole range on Joy. Most of the spines are uncracked. One is falling to pieces from being read.)', '(The Shame section. Somebody has turned every book the wrong way round, spines to the wall.)']))));
+    look('qu_stacks', 7, 3, 'Stacks', () => say(pickA(['(Feeling, Volumes I to XL. Volume XXXIII is missing. There is a note where it should be: "borrowed by Thorne, forty years ago".)', '(A whole range on Joy. Most of the spines are uncracked. One is falling to pieces from being read.)', '(The Shame section. Somebody has turned every book the wrong way round, spines to the wall.)']))));
 }
 upRoom('quillsby_up', { w:17, h:11, name:'The Vale Gallery', sub:'Quillsby University, upstairs', route:'quillsby', music:'quillsby', floor:['#7a5a44', '#6e503c'], wall:'#e0d0b0',
   furn:[['spiral', 2, 2], ['stacks', 6, 1], ['stacks', 7, 1], ['stacks', 8, 1], ['stacks', 9, 1], ['stacks', 10, 1], ['portrait', 12, 1], ['stacks', 14, 1], ['stacks', 15, 1],
@@ -15024,24 +15017,24 @@ FAR_PLACES.add('wc_summit'); GATE_SHUT.add('wc_summit'); CHORD_FAR.wc_summit = C
       'His papa raced too. Won every Sunday for twelve years. Then the flood. Tee-Jean races for both of them. Don\'t tell him I told you.' ]))];
   const base = REGION_NPCS.galloway;
   REGION_NPCS.galloway = () => [...base(),
-    sign('gl_yardsign', 11, 9, 'THE CYPRESS YARD. Whitewash on All Saints. Please close the gate; the gators are not family.'),
+    sign('gl_yardsign', 11, 9, 'THE CYPRESS YARD. Whitewash on Remembering Night. Please close the gate; the gators are not family.'),
     npc('gl_achille', 13, 10, 'down', 'Achille Boudreaux', lk('#4a4a3a', '#e8dcc0', SK[4], '#8a8078', ['hat', 'beard']), talkAchille),
-    ...[[5, 4], [8, 4], [11, 4], [14, 4], [17, 4], [5, 7], [8, 7], [14, 7], [17, 7]].map(([x, y], i) => look('gl_tomb' + i, x, y, 'Tomb', () => say(['(BOUDREAUX. Seven names, the last one blank, waiting.)', '(FONTENOT. Whitewashed so recently the paint is still soft.)', '(The oldest tomb, older than the town. No name, only a carved boat.)', '(ROBICHAUX. A child\'s toy pirogue has been left on the step.)', '(DUMAS. Reverend Dumas\'s father, and his father, and his.)', '(LACROIX. Weeds, and no flowers. Nobody visits.)', '(CELESTINE MARIE. A wooden spoon laid on top, and a pinch of pepper.)', '(THE FLOOD OF \'09. Eleven names, and a space for one more that has never been filled.)', '(GUIDRY. Somebody has written "miss you, mean old man" on the step in chalk.)'][i]))),
+    ...[[5, 4], [8, 4], [11, 4], [14, 4], [17, 4], [5, 7], [8, 7], [14, 7], [17, 7]].map(([x, y], i) => look('gl_tomb' + i, x, y, 'Tomb', () => say(['(BOUDREAUX. Seven names, the last one blank, waiting.)', '(FONTENOT. Whitewashed so recently the paint is still soft.)', '(The oldest tomb, older than the town. No name, only a carved boat.)', '(ROBICHAUX. A child\'s toy pirogue has been left on the step.)', '(DUMAS. Reverend Dumas\'s father, and his father, and his.)', '(LACROIX. Weeds, and no flowers. Nobody visits.)', '(CELESTINE MARIE. A wooden spoon laid on top, and a pinch of pepper.)', '(THE BIG FLOOD. Eleven names, and a space for one more that has never been filled.)', '(GUIDRY. Somebody has written "miss you, mean old man" on the step in chalk.)'][i]))),
     ...[['gl_wisp1', 6, 5], ['gl_wisp2', 15, 7], ['gl_wisp3', 40, 6]].map(([id, x, y], i) => look(id, x, y, 'A faint light', () => followWisp(i))),
     look('gl_belle', 29, 6, 'The Belle Marguerite', '(An old sternwheeler, aground on the bank of the back channel and painted every spring, though she hasn\'t moved in a century. The name board says BELLE MARGUERITE. Light and voices from the saloon.)'),
     npc('gl_painter', 37, 7, 'left', 'Painter', lk('#d86a8a', '#f3e7c9', SK[2], '#3a2414', ['apron', 'cap']), talks('gl_painter', 'Painter', [
       'Every spring the whole town paints the Belle. Red and white. She doesn\'t go anywhere. That\'s not the point.',
       'The captain lives aboard. Thibodeaux. Her great-great-grandpa ran bottles up the river in the war. She says she\'s keeping the boat so it never carries anything again.',
-      'I paint the tombs too, on All Saints. Same white. Same brush. Everybody in Galloway ends up the same colour in the end.' ])) ];
+      'I paint the tombs too, on Remembering Night. Same white. Same brush. Everybody in Galloway ends up the same colour in the end.' ])) ];
 })();
-// the feu follet: three soft lights, after dark, that lead to something lost in the flood of '09
+// the feu follet: three soft lights, after dark, that lead to something lost in the big flood
 async function talkAchille() {
   if (S.flags.feuDone) return talks('gl_achille2', 'Achille Boudreaux', ['Théo\'s in with the family now. I sleep. I\'d forgotten how.', 'I painted the tomb myself this year. Seven names. All of them filled.', 'If you see a green light over the water, it\'s not him. I know that. I wave anyway.'])();
   if (S.items.medal09) { delete S.items.medal09; S.flags.feuDone = 1; pay(200); S.items.hearth = (S.items.hearth || 0) + 2;
     await sayAs('Achille Boudreaux', '(He takes the little tin medal and turns it over. PIROGUE RACE, 1st, and a name scratched on the back.) Théo. That\'s Théo\'s. He won it the summer before the flood. He wore it everywhere.');
     await sayAs('Achille Boudreaux', 'We never found him. Forty years I\'ve sat here waiting for a light to show me. And you just walked up and followed them.');
     await say('(At dawn he and Reverend Dumas set the medal inside the Boudreaux tomb, and he chalks the seventh name onto the stone himself. 200 Marks and 2 Mending Lights, "from the family".)'); return; }
-  await sayLine('Achille Boudreaux', [['My brother Théo went in the flood of \'09. Never found him. The old folks say the feu follet, the lights in the marsh, lead to lost things.', 'I\'m too old to follow them. Too scared, maybe. Every night I sit here and watch them and don\'t go.'],
+  await sayLine('Achille Boudreaux', [['My brother Théo went in the big flood. Never found him. The old folks say the feu follet, the lights in the marsh, lead to lost things.', 'I\'m too old to follow them. Too scared, maybe. Every night I sit here and watch them and don\'t go.'],
     () => nightNow() ? 'Look. There. (A faint green light hangs over a tomb in the yard.) There\'s one. Go on, if you\'re going. They don\'t wait.' : 'They only come out after dark. Come back when the lamps are lit.',
     'If you follow them, don\'t run. Lights don\'t like to be chased. Nothing does.'][rotIdx('achille', 3)]);
 }
@@ -15053,7 +15046,7 @@ async function followWisp(i) {
   if (i < got) return say('(Only the cool air where the light was.)');
   S.feu = got + 1;
   if (i === 0) return say('(A soft green light hangs over the old tomb. As you come close it drifts away, slowly, toward the back of the yard, and stops over another.)');
-  if (i === 1) return say('(The light rises off the tomb that says THE FLOOD OF \'09 and drifts out of the yard, east, low over the ground, toward the old steamboat\'s channel.)');
+  if (i === 1) return say('(The light rises off the tomb that says THE BIG FLOOD and drifts out of the yard, east, low over the ground, toward the old steamboat\'s channel.)');
   S.items.medal09 = 1; await say('(The light sinks into the reeds by the water and goes out. Where it was, half in the mud, something small and round. A tin medal on a rotten ribbon: PIROGUE RACE, 1st.)');
   await say('(Achille Boudreaux, by the Cypress Yard, should have this.)');
 }
@@ -15146,7 +15139,7 @@ SET.icefall = p => { const g = new THREE.Group();
   sCyl(g, 1.25, 1.35, .14, '#d6ecf6', 0, .07, .75, null, { seg:24, ink:0 });   // the frozen plunge pool
   for (let i = 0; i < 9; i++) { const h = .35 + hsh(p.x, i + 9) * .55; const c = sCyl(g, .04, .1, h, '#eef8fc', -1.3 + i * .32, 3.4 - h / 2, -.02, null, { seg:6, ink:0 }); c.rotation.x = Math.PI; }   // icicles along the lip
   return g; };
-const DOGS = ['Pepper', 'Moss', 'Bracken', 'Sleet'], DOG_C = ['#3a3a3a', '#a07a4a', '#6a4a32', '#d8d4cc'];
+const DOGS = ['Pepper', 'Ladle', 'Bracken', 'Sleet'], DOG_C = ['#3a3a3a', '#a07a4a', '#6a4a32', '#d8d4cc'];
 async function sledRide() {
   const so = SETOBJS.find(s => s.p.k === 'sled'); if (!so || S.map !== 'r_switchback') return;
   if ((S.marks || 0) < 20) return sayAs('Ingrid', 'Twenty Marks to the top. Dogs eat, you know. Mostly they eat more than I do.');
@@ -15170,10 +15163,10 @@ async function sledRide() {
 const MUSHER_LOOK = lk('#3a5a7a', '#c0503a', SK[2], '#e2c070', ['hat', 'scarf']);
 { const base = REGION_NPCS.r_switchback; REGION_NPCS.r_switchback = () => [...base().filter(e => !['wr_snowman'].includes(e.id)),
   ...DOGS.map((n, i) => ({ id:'sw_dog' + i, x:21 + Math.floor(i / 2), y:9 + (i % 2), dir:'right', animal:true, name:null, model:() => { const g = CRIT.dog({ c:DOG_C[i] }); g.userData.ph = i * 1.3; return g; },
-    talk:() => say(['(Pepper, the lead dog, black as a stove, looks at you with enormous seriousness, then licks your whole face.)', '(Moss, sandy and lopsided, is asleep standing up in her harness.)', '(Bracken wags so hard his back half goes along with it.)', '(Sleet, white as the road, watches the bend in the road ahead. He would like to be going now, please.)'][i]) })),
+    talk:() => say(['(Pepper, the lead dog, black as a stove, looks at you with enormous seriousness, then licks your whole face.)', '(Ladle, sandy and lopsided, is asleep standing up in her harness.)', '(Bracken wags so hard his back half goes along with it.)', '(Sleet, white as the road, watches the bend in the road ahead. He would like to be going now, please.)'][i]) })),
   look('sw_sled', 19, 10, 'Dog sled', sledRide),
   npc('sw_musher', 18, 11, 'right', 'Ingrid', MUSHER_LOOK, async () => { await sayLine('Ingrid', [
-      'Ingrid. That\'s Pepper in the lead, then Moss, Bracken and Sleet. We run the post up when Bessie the mule won\'t, and anyone who\'d rather fly than walk.',
+      'Ingrid. That\'s Pepper in the lead, then Ladle, Bracken and Sleet. We run the post up when Bessie the mule won\'t, and anyone who\'d rather fly than walk.',
       () => `Your ${leadName()} can ride in the basket if it likes. Last week a Joy rode up with me. Sang the whole way. The dogs loved it.`,
       { light:'Hop on, you\'ve the right face for it. The dogs can tell who\'ll laugh.', even:'Twenty Marks to the top, Marks back if you don\'t grin. Nobody\'s ever got their Marks back.', hurt:'Come for a ride. Nothing makes a heavy heart lighter than going fast in the snow behind four idiots who love you.', shadow:'(The dogs go very quiet. Ingrid puts a hand on Pepper\'s head and keeps it there.)' }][rotIdx('ingrid', 3)]);
     if (auraSide() === 'shadow') return; return sledRide(); }),
@@ -15182,7 +15175,7 @@ const MUSHER_LOOK = lk('#3a5a7a', '#c0503a', SK[2], '#e2c070', ['hat', 'scarf'])
   look('wr_snowman', 32, 14, 'Snowman', '(A snowman with a pipe and two very serious stick arms. Someone has given it a scarf and a library card.)'),
   npc('sw_fisher', 44, 6, 'up', 'Ice fisherman', lk('#5a4a3a', '#e8dcc0', SK[0], '#f4f1e8', ['hat', 'scarf', 'beard']), talks('sw_fisher', 'Ice fisherman', [
     'Shh. They can hear you through the ice. Well. They can\'t. But I like to think they\'re listening.',
-    'Forty winters on this pond. Caught a perch the size of my boot in \'71. Threw it back. It looked at me like it knew my mother.',
+    'Forty winters on this pond. Caught a perch the size of my boot when I was a boy. Threw it back. It looked at me like it knew my mother.',
     { light:'Here, hold the line a minute. Feel that? That\'s the whole pond, breathing.', even:'Nothing biting. Nothing ever bites. That\'s not the point of fishing.', hurt:'Sit on the bucket. Watch the hole. You\'d be surprised what goes down it and doesn\'t come back up. Worries, mostly.', shadow:'(He pulls his line up out of the hole and winds it, slowly, without looking at you.)' } ])) ]; }
 
 // ---------------------------------------------------------------- Galloway: the pole-boat race, for real
@@ -15386,11 +15379,11 @@ saveMenu = async function () {
 //  Joy (the first Heart) and Fear are left as they were. Binding a Heart with the Hollow Bell skips all of this.
 // =============================================================================
 const FAR_WORD = {
-  HOPE:{ id:'wp_post', who:'Postmistress Hilde', place:'Whitecrown', hint:'hint_wc', where:'Whitecrown, up in the snow. On the Long Siding, follow the rails off the east edge and up the Switchback. Ask for Postmistress Hilde at the Post Office.',
+  HOPE:{ id:'wp_post', who:'Postmistress Ursel', place:'Whitecrown', hint:'hint_wc', where:'Whitecrown, up in the snow. On the Long Siding, follow the rails off the east edge and up the Switchback. Ask for Postmistress Ursel at the Post Office.',
     lines:['You\'ve come up from the Welkin. You\'ve got the look: like feelings are weather that happens to you. Up here they don\'t come out of anybody. They stay in you, and you carry them up the hill like the coal.',
       'This office has held letters for the Vale children for two hundred years. Nobody has ever come for one. Every winter we dust the pigeonholes anyway.',
       'That\'s hope, the way a person carries it. Not something bright flying over a town. A duster, and a pigeonhole, and doing it again next winter.'],
-    word:'Hope is a chore you keep doing for someone who might still come.', recall:'You think of Hilde, dusting two hundred years of empty pigeonholes.' },
+    word:'Hope is a chore you keep doing for someone who might still come.', recall:'You think of Ursel, dusting two hundred years of empty pigeonholes.' },
   CALM:{ id:'keeper_lh', who:'Keeper Ardis', place:'Saltmere', hint:'hint_mm', where:'Saltmere, by the sea. Out through the old gate in the back-left corner of Moonmoss\'s wall, then down the Coast Road. Ask for Keeper Ardis at the Sharyn Lighthouse.',
     lines:['Forty years I lit that lamp, and not one ship. Out here the waiting stayed in me. It never got up and walked about on its own, the way it does in the Welkin.',
       'They think in Moonmoss that calm is never having a wave. That\'s not calm. That\'s a pond with a lid on.',
@@ -15412,7 +15405,7 @@ const FAR_WORD = {
       'Sadness wants company while it\'s happening. Then it wants to be allowed to end, a little at a time.'],
     word:'Sadness needs company, and to be allowed to finish.', recall:'You think of Vosk, sad all over again on his wife\'s birthday, and then less.' },
   SHAME:{ id:'dutch', who:'Dutch', place:'Cobb Hollow', hint:'hint_vh', where:'Cobb Hollow, the farm town. Out past the tracks at Veilham\'s front-right corner, then down the Dustline. Ask for Dutch at the garage.',
-    lines:['Twelve years back I drove home from the Fourth drunk. Put my tractor through Irma Pruitt\'s fence, and her old dog with it. Whole town knows. I paid for the fence. Couldn\'t pay for the dog.',
+    lines:['Twelve years back I drove home from the harvest fair drunk. Put my tractor through Irma Pruitt\'s fence, and her old dog with it. Whole town knows. I paid for the fence. Couldn\'t pay for the dog.',
       'I feel it every time I drive past her porch. And every time, Irma nods at me. Sixty-one people, every one of them knows, and they still bring me their tractors.',
       'Shame\'s for telling you what you did. Then you go on living where folks can see you. Veilham\'s been behind its curtains so long it forgot the second part.'],
     word:'Shame tells you what you did. Then you live where people can see you.', recall:'You think of Dutch, driving past Irma\'s porch, and Irma nodding.' },
@@ -17159,7 +17152,7 @@ const FACE_FIX = [
   ['Oh. Tomorrow? We\'ll wait', 'sad'], ['isn\'t a stranger to the Archive', 'neutral'], ['Come. I\'ll show you where we put the things', 'numb'], ['During the hungry winter I kept the temple\'s grain', 'shame'],
   ['I\'ll ask the next kind face', 'sad'], ['You don\'t lean yet', 'neutral'],
   ['Hope\'s what broke her mother', 'angry'], ['Especially the smiling ones', 'fear'], ['Not after what she did', 'angry'], ['You don\'t know where he\'s been', 'disgust'],
-  ['They plant themselves between you', 'angry'], ['I swear to God you\'ll regret it', 'angry'],
+  ['They plant themselves between you', 'angry'], ['I swear you\'ll regret it', 'angry'],
   ['Off the tracks, kid. Now', 'angry'], ['Get off the line!', 'angry'], ['Step off the rails', 'angry'], ['She runs again!', 'happy'], ['All aboard who\'s going aboard', 'happy'], ['She\'s on her way. Hear that', 'happy'],
   ['"Weakling". Says it right there', 'happy'], ['Hammer\'s not free, friend', 'bored'], ['Four Marks or no drop', 'bored'], ['No Marks, no rings', 'bored'], ['Ah, rotten luck. Again?', 'happy'], ['Everyone knows that. Well, I know that', 'happy'], ['Skint, are we?', 'bored'],
   ['The water beneath the Archive has gone perfectly still', 'fear'],
@@ -19017,7 +19010,7 @@ const gameDay = () => Math.floor((S.mins || 0) / 1440);
     if (await ask('Enter this week\'s Proving?', ['Enter', 'Not now']) !== 0) return;
     const lv = d => Math.max(1, Math.min(MAXLV(), Math.max(evLv('CONFIDENCE') + d, strongest() - 3 + d)));
     const bouts = [['Dace Morrow', 'Herald: First bout! Dace Morrow, quarry foreman, still undefeated against mules!', [[spAt('CONFIDENCE', 1, 0), lv(-2)]]],
-      ['Hilde Brannock', 'Herald: Second bout! Hilde Brannock, who still hasn\'t apologised for anything!', [[spAt('CONFIDENCE', 1, 1), lv(-1)], [spAt('CONFIDENCE', 1, 2), lv(-1)]]],
+      ['Hilde Garrow', 'Herald: Second bout! Hilde Garrow, who still hasn\'t apologised for anything!', [[spAt('CONFIDENCE', 1, 1), lv(-1)], [spAt('CONFIDENCE', 1, 2), lv(-1)]]],
       ['Evander', 'Herald: The final! Evander, champion of Highcrest!', [[spAt('CONFIDENCE', 2, 0), lv(0)], [spAt('CONFIDENCE', 2, 1), lv(1)]]]];
     P.last = gameDay();
     for (const [who, line, team] of bouts) { await say(line);
@@ -19046,7 +19039,7 @@ async function contentNote() {
 // keeper and local, and anyone who has spoken to you by name. Built once (places) and grown as you meet people.
 const NM = { pl:null, pp:new Set(['Wren', 'Maribel', 'Sable', 'Ilse', 'Orrin Vale', 'Orrin', 'Warden Reyne', 'Ansel Reyne', 'Reyne', 'Hesk', 'Mott', 'Quell', 'Wyst', 'Ilka', 'Corvin',
   'Evander', 'Marro', 'Dace', 'Hilde', 'Morwen', 'Saffi', 'Lio', 'Tam', 'Brand', 'Clover', 'Ashlynn', 'Hettie Brack', 'Hettie', 'Orla Hollis', 'Orla', 'Lissa Tull', 'Lissa', 'Dot Pim', 'Ewan', 'Maren',
-  'Delphine Crane', 'Delphine', 'Mother Grieve', 'Tobias', 'Agnes', 'Wynn Ferrow', 'Wynn', 'Corra Vane', 'Corra', 'Kit Rowe', 'Sloe'].concat('Abe|Abel Hollis|Achille Boudreaux|Ada|Agnes Fenn|Archivist Hart|Astronomer Isolde|Auntie Rose|Barkeep Rhys|Barker Pim|Bea Penhallow|Bettany|Big Celestine|Big Rosa|Boyd|Brakeman Coyle|Brann|Brannoch|Brisco|Brother Aldous|Brother Quell|Butcher Sallow|Cantor Gilt|Cantor Hesk|Cantor Hollin|Cantor Lowe|Cantor Sear|Captain Haldane|Captain Thibodeaux|Choirmistress Ilka|Cole|Constable Holloway|Constable Mercer|Aldous Mercer|Coralie|Corwin|Courier Neve|Dace Morrow|Deacon Pell|Deacon Wyst|Deputy Marlow|Dex|Doreen|Dov|Dr. Ashcombe|Dr. Calloway|Dr. Halvard|Dr. Oduya|Dr. Varnham|Drill Sergeant Kade|Dutch|Earl|Ebbe|Elder Vosk|Engineer Corla|Etta|Factor Lacroix|Felix Marsh|Fen|Fennick|Foreman Brask|Foreman Ezra Coombs|Gaffer Tull|Gerda|Gorse|Grandpa Ferrow|Granny Vess|Grebe|Gunnar|Gus|Hal|Hank Hadley|Harriet|Hask|Henderson|Hilde Brannock|Ida|Ingrid|Innkeep Moira|Irma Pruitt|Juniper|Kai|Keeper Ardis|Kestrel|Librarian Mags|Linden|Little Robichaux|Lottie|Lucien|Ma Hadley|Madame Ys|Mags|Marisol|Marn|Marsh|Mattie Coombs|Medic Sora|Mirren|Miss Fairweather|Miss Lund|Miss Opal|Mistress Vell|Moira|Moll|Mr. Okonjo|Mrs Hale|Mrs. Lindqvist|Mrs. Penhallow|Mrs. Robichaux|Nan Hobb|Nana Ines|Nils|Odalie|Odessa|Odette|Officer Bligh|Old Benedict Ashdown|Old Gannet|Old Guidry|Old Magda|Old Pieter|Old Ruddock|Old Saul|Ondine|Ossie Crane|Ottilie Ashdown|Pete|Pip|Postmistress Hilde|Posy|Professor Emeritus Crisp|Professor Fairfax|Professor Penhallow|Professor Thorne|Quartermaster Ivo|Registrar Pemberton|Rennet|Reverend Dumas|Rhys|Rook-eye Sal|Rosamund|Ruby Coombs|Rudy|Sailor Bram|Scavenger Nell|Sefa|Sergeant Varga|Sheriff Boone|Signalman Teo|Silas Vosk|Sister Mott|Stonecutter Jonas|Strongman Bertil|Tamsin|Teague|Tee-Jean|Teodor|Thea Ashdown|Thessaly|Tibbs Pim|Tobias Fenn|Vesper|Wendel|Widow Mae|Wim|Abernathy|Rusk|Ada|Idris'.split('|'))), re:null };
+  'Delphine Crane', 'Delphine', 'Mother Grieve', 'Tobias', 'Agnes', 'Wynn Ferrow', 'Wynn', 'Corra Vane', 'Corra', 'Kit Rowe', 'Sloe'].concat('Abe|Abel Hollis|Achille Boudreaux|Ada|Agnes Fenn|Archivist Hart|Astronomer Isolde|Auntie Rose|Barkeep Rhys|Barker Quigg|Bea Penhallow|Bettany|Big Celestine|Big Rosa|Boyd|Brakeman Coyle|Dagan|Brannoch|Brisco|Brother Osmund|Brother Quell|Butcher Sallow|Cantor Gilt|Cantor Hesk|Cantor Hollin|Cantor Lowe|Cantor Sear|Captain Haldane|Captain Thibodeaux|Choirmistress Ilka|Cole|Constable Holloway|Constable Mercer|Aldous Mercer|Coralie|Benno|Courier Neve|Dace Morrow|Deacon Pell|Deacon Wyst|Deputy Marlow|Dex|Doreen|Dov|Dr. Ashcombe|Dr. Calloway|Dr. Halvard|Dr. Oduya|Dr. Varnham|Drill Sergeant Kade|Dutch|Earl|Ebbe|Elder Vosk|Engineer Corla|Etta|Factor Lacroix|Felix Marsh|Rafe|Fennick|Radley|Foreman Brask|Foreman Ezra Coombs|Gaffer Tull|Gerda|Gorse|Grandpa Ferrow|Granny Vess|Grebe|Gunnar|Gus|Hal|Hank Hadley|Harriet|Hask|Henderson|Hilde Garrow|Ida|Ingrid|Innkeep Moira|Irma Pruitt|Juniper|Kai|Keeper Ardis|Kestrel|Librarian Mags|Linden|Little Robichaux|Lottie|Lucien|Ma Hadley|Madame Ys|Mags|Marisol|Marn|Corrigan|Mattie Coombs|Medic Sora|Mirren|Miss Fairweather|Miss Lund|Miss Opal|Mistress Vell|Moira|Moll|Mr. Okonjo|Mrs Hale|Mrs. Lindqvist|Mrs. Penhallow|Mrs. Robichaux|Maudie Hobb|Nana Ines|Nils|Odalie|Odessa|Odette|Officer Bligh|Old Benedict Ashdown|Old Gannet|Old Guidry|Old Magda|Old Pieter|Old Ruddock|Old Saul|Ondine|Ossie Crane|Ottilie Ashdown|Pete|Pip|Tuck|Dimity|Brodie|Dunstan|Scrope|Amias|Dilly|Hennie Strake|Widow Lusk|Seamstress Avis|Stonecutter Hamm|Shut-in Gwen|Sailor Pollard|Brother Cuthred|Dr. Merrick Varnham|Postmistress Ursel|Posy|Professor Emeritus Crisp|Professor Fairfax|Professor Penhallow|Professor Thorne|Quartermaster Ivo|Registrar Pemberton|Rennet|Reverend Dumas|Rhys|Rook-eye Sal|Rosamund|Ruby Coombs|Rudy|Sailor Bram|Scavenger Nell|Sefa|Sergeant Varga|Sheriff Boone|Signalman Teo|Silas Vosk|Sister Mott|Stonecutter Jonas|Strongman Bertil|Tamsin|Teague|Tee-Jean|Teodor|Thea Ashdown|Thessaly|Tibbs Pim|Tobias Fenn|Vesper|Wendel|Widow Mae|Wim|Abernathy|Rusk|Ada|Idris'.split('|'))), re:null };
 const NM_NOT = new Set(['You', 'Hope', 'Joy', 'Calm', 'Fear', 'Anger', 'Shame', 'Disgust', 'Sadness', 'Surprise', 'Confidence', 'Ash', 'Hollow', 'Love', 'Beacon', 'Belonging', 'The Conductor', 'Conductor', 'Herald', 'The Hush', 'Hush']);
 function nmPlaces() { if (NM.pl) return NM.pl; const s = new Set(['Welkin', 'Archive', 'Stillwell', 'Pinewind', 'Coast Road', 'Dustline', 'Edge of the Welkin']);
   try { for (const id in MAPS) { const M = MAPS[id]; if (!M || !M.name || M.kind === 'inside' || M.scene) continue; s.add(String(M.name).replace(/^The /, '')); } } catch (e) {}
