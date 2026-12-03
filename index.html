@@ -19794,8 +19794,8 @@ function makeTestSave(kind = 'final') {
   for (const t of WHEEL) { T.hearts[t] = 1; for (const id of [WAYTOWNS[t].id, ROUTES[t].id, TOWNS[t].id]) T.visited[id] = 1; }
   for (const m of [...T.party, ...T.satchel]) { m.lvl = TLV; m.moves = movesForSp(m.sp, TLV); m.hp = maxHp(m); }
   // testers carry every Manif in the game (not Love or Imaginative: those are earned gifts)
-  { const have = new Set([...T.party, ...T.satchel].map(m => m.sp)); for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !have.has(sp)) { const m = adopt(newManif(sp, TLV)); m.hp = maxHp(m); T.satchel.push(m); }
-    for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special) { T.codex.seen[sp] = 1; T.codex.kept[sp] = 1; T.canon[sp] = 1; } }
+  { const have = new Set([...T.party, ...T.satchel].map(m => m.sp)); for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !SPECIES[sp].foeOnly && sp !== 'HUSH' && !have.has(sp)) { const m = adopt(newManif(sp, TLV)); m.hp = maxHp(m); T.satchel.push(m); }
+    for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !SPECIES[sp].foeOnly && sp !== 'HUSH') { T.codex.seen[sp] = 1; T.codex.kept[sp] = 1; T.canon[sp] = 1; } }
   T.items.tonic = 20; T.items.cake = 30; T.marks = 9000;
   testAllItems(T);
   // 30 Nov: every city event finished (the kind outcome) and every road errand done, so testers start with the world settled
@@ -20012,8 +20012,8 @@ function testStock(st) {
   const team = ['JUBILATION', 'FAITH', 'EQUANIMITY', 'VALOR', 'RAGE'].filter(sp => SPECIES[sp] && sp !== st.sp).slice(0, 5);
   for (const sp of team) { const m = adopt(newManif(sp, 200)); m.hp = maxHp(m); S.party.push(m); }
   const have = new Set(S.party.map(m => m.sp));
-  for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !have.has(sp)) { const m = adopt(newManif(sp, 200)); m.hp = maxHp(m); S.satchel.push(m); }
-  for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special) { S.codex.seen[sp] = 1; S.codex.kept[sp] = 1; S.canon[sp] = 1; }
+  for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !SPECIES[sp].foeOnly && sp !== 'HUSH' && !have.has(sp)) { const m = adopt(newManif(sp, 200)); m.hp = maxHp(m); S.satchel.push(m); }
+  for (const sp of Object.keys(SPECIES)) if (!SPECIES[sp].special && !SPECIES[sp].foeOnly && sp !== 'HUSH') { S.codex.seen[sp] = 1; S.codex.kept[sp] = 1; S.canon[sp] = 1; }
   testAllItems(S); S.marks = 9000;
   rebuildMinis();
 }
