@@ -34,7 +34,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #dlg.you{background:#dfe9ea;color:#1e2e32;border-color:#4a7a82}
 #dlg.you::before{border-color:rgba(74,122,130,.55)}
 #dlg.you .who{left:auto;right:16px;background:#2a4a52;color:#e6f4f0}
-#dlg.you .sd{color:#4a6a70}
+#dlg.you .sd{color:#4a6a70}#dlg.narr .sd{color:#e8d8b4;font-size:1em}
 #dlg.you .nxt{color:#4a7a82}
 #dlg .nxt{position:absolute;right:14px;bottom:8px;color:var(--gold2);font-size:12px;animation:blink 2.4s ease-in-out infinite}
 @keyframes blink{0%,100%{opacity:.9;transform:translateY(0)}50%{opacity:.6;transform:translateY(2px)}}
@@ -4794,7 +4794,7 @@ const FAVORS = {
     await say('Ada: I drove her. Prairie engine, two-six-two, the best logging locomotive this side of the mountains. She stopped on the siding the winter the pass froze.');
     await say('Ada: My stoker kept a logbook. It\'ll be in the station office. I\'ve never been able to open the door. Would you fetch it?'); },
   async moss(R) { const f = S.flags;
-    if (f.mossDone) return say('Moss: (Fast asleep, finally, curled on the warm planks.)');
+    if (f.mossDone) return say('(Moss is fast asleep, finally, curled up on the warm planks.)');
     if (carriesType('CALM')) { f.mossDone = 1; const m = S.party.find(x => typeOf(x) === 'CALM'); await say(`Moss: Is that a ${nm(m)}? Can it… can it sit with me? Just for a bit?`);
       await say(`(${nm(m)} drifts down and settles beside Moss. The child\'s breathing slows. In a minute, Moss is asleep.)`); await say('Ondine: (whispering) Thank you, {name}. That\'s the first time in four days. Take this. Please.'); return giveItem('iron', 2); }
     if (S.flags.mossAsked) return say('Moss: Did you find anyone calm yet? Everyone in Moonmoss says they\'re calm but they\'re just quiet.');
@@ -4836,7 +4836,7 @@ const FAVORS = {
     if (vibeClass() === 'bright') { await say('Gull: You\'re too clean for down here. Everybody clean wants something.'); }
     await say('Gull: There\'s a coil of copper wire in the rendering shed. I can\'t go in; the foreman knows my face. Fetch it and I\'ll make it worth your while.'); },
   async marn(R) { const f = S.flags;
-    if (f.marnDone) return say('Marn: (He isn\'t here any more.)');
+    if (f.marnDone) return say('(Marn isn\'t here any more.)');
     await say('Marn: Don\'t shout. Please. If Kade finds me, I\'m dead. Not discharged. Dead.');
     if (pickedUp('papers')) {
       const c = await ask('You have Marn\'s discharge papers from the barracks. Kade would pay for knowing where he is.', ['Give Marn the papers', 'Turn him in to Kade']);
@@ -6320,7 +6320,7 @@ async function wrenIntro() {
   st.canon = 1; S.canon[st.sp] = 1; S.party.push(st); S.codex.seen[st.sp] = 1; S.codex.kept[st.sp] = 1; rebuildMinis(); auraPulse = 1; sfx('keep');
   await say(`${nm(st)} joins what you carry! It circles you once, quiet and curious.`);
   await offerName(st);
-  if (typeof TEST_STOCK !== 'undefined' && TEST_STOCK && TEST_BUILD) { testStock(st); await say('(Test build: your Manifs are all at Lv 100, five more walk with you, and every other Manif is waiting in your Satchel. Plenty of supplies, too.)'); }
+  if (typeof TEST_STOCK !== 'undefined' && TEST_STOCK && TEST_BUILD) { testStock(st); await say('(Test build: your Manifs are all at Lv 200, five more walk with you, and every other Manif is waiting in your Satchel. Plenty of supplies, too.)'); }
   await say('Wren: Good. Walk into a wild Manif to meet it. Understand it, and it may come with you.');
   S.items.cake = (S.items.cake || 0) + 2; await say('Wren gave you 2 Honey Cakes. They bring back a Manif\'s Health.');
   await say('Wren: That\'s all you need to start. Anything else, ask me. I\'m always here by the Archive.');
@@ -6365,8 +6365,8 @@ const WREN_TOPICS = [
     'When your journey ends, it reads back what you carried longest, and what that says about you.']],
   ['controls', 'Controls', ['Move with the arrow keys or WASD, the left stick or D-pad, or the pad on screen. Talk or confirm with Z, Space or A. Go back with X or B. While you\'re walking, X or B switches between walking and running.',
     'Open the menu with Tab, M or Escape, or Start on a controller. On a controller, X opens it too, unless you\'re looking over your shoulder.',
-    'Turn the view by dragging across the screen, with Q and E, LB and RB, or the right stick. C or Y steps through the views, from far above right down to over your shoulder. Pinch or the mouse wheel zooms. You can also pick the view in Menu, then View.',
-    'Over the shoulder, look up and down with R and F or the right stick. The controller\'s X button steps the camera close, normal or far, and on a phone the distance button does the same. Pressing the right stick in puts the view back. Set the controller up however you like in Menu, then Controller.']]
+    'Turn the view by dragging across the screen, with Q and E, LB and RB, or the right stick. C or Y steps through the views, from far above right down to over your shoulder. Pinch or the mouse wheel zooms. You can also pick the view in Menu, then Settings, then View.',
+    'Over the shoulder, look up and down with R and F or the right stick. Pinch or the mouse wheel brings the camera closer or further. On a computer, C or Y switches between over the shoulder and first person. Pressing the right stick in puts the view back. Set the controller up however you like in Menu, then Settings, then Controls.']]
 ];
 async function wrenExplain(k, intro) { const T = WREN_TOPICS.find(x => x[0] === k); for (const l of T[2]) await say('Wren: ' + l); }
 async function wrenTopics(first) {
@@ -7010,7 +7010,7 @@ async function moodPreTalk(e) {
   const key = e.id, famT = moodFamily(S.map);
   if (famT && isFolk(e) && !isChild(e) && !(MOOD.vented = MOOD.vented || {})[key]) { MOOD.vented[key] = 1;
     if (VENT[famT]) { await sayE(deal('vent_' + famT, VENT[famT])); if (famT === 'ANGER') return 'refuse'; return; } }   // an angry first word is all you get
-  if (!playerThreat() && isFolk(e) && !isChild(e) && fierceDark() && !(MOOD.eyed = MOOD.eyed || {})[key] && Math.random() < .45) { MOOD.eyed[key] = 1; const m = fierceDark();
+  if (!playerThreat() && isFolk(e) && !isChild(e) && !hasBusiness(e) && fierceDark() && !(MOOD.eyed = MOOD.eyed || {})[key] && Math.random() < .45) { MOOD.eyed[key] = 1; const m = fierceDark();
     await sayVoice(e, m); return; }
   if (savedHere() && wouldSnub(e)) return;   // the ungrateful don't thank you first (auraPreTalk deals with them)
   if (MOOD.greeted[key]) return; MOOD.greeted[key] = 1;
@@ -7139,7 +7139,7 @@ async function fightRogue(t, elder) {
   const foe = newManif(sp, lv);
   await say(elder ? 'The air thickens. Something that has been a feeling for two hundred years turns to look at you, and its ink is old and black as tar.' : 'The air goes wrong. A rogue Manif turns toward you, dripping, and it has clearly hurt people.');
   const c = await ask(`${elder ? 'The Elder' : 'The Rogue'} ${SPECIES[sp].name} (Lv ${lv})`, ['Face it', 'Not yet']); if (c !== 0) return;
-  const r = await battle(foe, { owner: elder ? 'the Welkin' : 'the road', elder });
+  const r = await battle(foe, { owner: elder ? 'the Welkin' : 'the road', rogue: elder ? 'Elder' : 'rogue', elder });
   if (r === 'blackout') return blackout(); if (r !== 'won') return;
   if (elder) { st.elder = 2; const m = TOWNS[t].lv[1] * 25 + 600; pay(m); await say(`It comes apart into two hundred years of somebody\'s ${TYPES[t].name.toLowerCase()}. The road is quiet. You earned ${m} Marks.`); }
   else { st.rogue = 2; const m = TOWNS[t].lv[1] * 15 + 120; pay(m); await say(`It goes still at last. Nobody will claim it. You earned ${m} Marks from the ${WAYTOWNS[t].name} board.`); }
@@ -7334,7 +7334,7 @@ async function talkConductor() {
 async function wrenConfront() {
   const c = choir();
   await say('Wren: (She sees the grey on your sleeve. She sees the Bell. She doesn\'t look surprised, only tired, so tired.) Corvin sent you.');
-  await say('Wren: I raised you up out of a field with nothing but a starter Manif and your name. I told you everything. And you went to my brother.');
+  await say('Wren: I found you in the circle with nothing but your name, and gave you your first Manif. I told you everything. And you went to my brother.');
   await say('Wren: The Codex is the only thing holding the Hush shut. Orrin is still down there. Still holding it. If you take this to Corvin, Orrin lets go, and everyone stops. Everyone, forever.');
   const y = await ask('Wren holds the Codex to her chest.', ['Take it', 'Back down']); if (y !== 0) return say('Wren: (She doesn\'t move until you\'re gone.) Go. Please. Come back as yourself.');
   const ok = await trainerFight('Wren', [[spAt('CALM', 2, 0), 42], [spAt('HOPE', 2, 1), 43], [spAt('JOY', 2, 2), 44]]); if (!ok) return;
@@ -7480,7 +7480,7 @@ async function endGift(kind) {
 }
 async function talkSuperboss() {
   const doom = !!S.flags.doom;
-  if (S.flags.superDone) return say(doom ? 'Where the last free feeling stood, there is only a pressed flower floating on the still water.' : 'The water is clear all the way down now. At the very bottom, a pair of old spectacles, folded neatly.');
+  if (S.flags.superDone) return say(doom ? '(Where Wren stood in the water, a pressed flower from her coat floats on the still surface.)' : 'The water is clear all the way down now. At the very bottom, a pair of old spectacles, folded neatly.');
   if (doom) {
     await say(S.flags.wrenFallen === 'broken' ? 'Wren stands in the shallows with her hands held out, and they are full of light. Every feeling the Chord took is pouring into her.' : 'Wren stands in the shallows. Her eyes are not empty anymore. Every feeling the Chord took from the Welkin is pouring into her, and she is carrying all of it.');
     await say('Wren: I\'m the last one who still feels anything. So I feel all of it. Every city. Every mother. It\'s so loud, {name}. Help me put it down.');
@@ -8794,8 +8794,8 @@ const zdone = (z, msg) => { S.zq[z] = 'done'; return msg ? say(msg) : null; };
 async function meetHester(z) {
   await say('Hester: You have the look of someone who knows how to sit with sad things. There\'s a man upstairs. He\'s dying, and he\'s frightened, and nobody in his family will come.');
   const c = await ask('Hester: Will you sit with him? Just until it\'s over.', ['Sit with him', 'I can\'t']); if (c !== 0) { S.zq[z] = 1; return say('Hester: No. Most people can\'t.'); }
-  await say('He\'s called Absalom. He was a soldier. He tells you about a boy at Ash, when he was nineteen, and what he did, and how he never told anyone, ever.');
-  await say('Near dawn his breathing changes. He holds your hand very hard. Then he doesn\'t. The room smells of candle wax and something sour underneath.');
+  await say('He\'s called Absalom. He was a soldier. He tells you about a night in the Cinder Cut garrison, when he was nineteen, and what he did, and how he never told anyone, ever.');
+  await say('Near dawn his breathing changes. He holds your hand very hard. Then he doesn\'t. The candle burns on.');
   const m = adopt(newManif(spAt('SADNESS', 1, 2), Math.max(8, strongest() - 2))); m.nick = 'Absalom\'s ' + SPECIES[m.sp].name; (S.party.length < 6 ? S.party : S.satchel).push(m); rebuildMinis();
   await say(`Something rises off him as he goes, and settles against you. ${m.nick} joins what you carry.`); zdone(z, 'Hester: Thank you. Truly. Most people think dying\'s the worst part. It\'s the being alone.');
 }
@@ -8823,7 +8823,7 @@ async function meetCrake(z) {
   const c = await ask(`Trade ${nm(pool[0])} for a secret?`, ['Trade it', 'Keep it']); if (c !== 0) { S.zq[z] = 1; return say('Old Crake: Your loss.'); }
   removeManif(pool[0], 'sold', 0);
   await say('Old Crake: The Choir\'s Conductor isn\'t a stranger to the Archive. Born there. Raised there. Had a twin who still lives there. Think about who in Vellum never talks about family.');
-  await say('Old Crake: And the clinics? They don\'t throw the empties away. There\'s a pit behind the Quailmoor one. Lime and bones, forty feet deep. Ask Constable Mercer, while he\'s still breathing.');
+  await say('Old Crake: And the clinics? They don\'t throw the empties away. Nobody who goes behind the Quailmoor one comes back to talk about it. Ask Constable Mercer, while he\'s still breathing.');
   pay(150); zdone(z, '(He also pays you 150 Marks. "For your trouble," he says, and laughs like a drain.)');
 }
 async function meetYsolde(z) {
@@ -8847,7 +8847,7 @@ async function meetCalloway(z) {
   await say('Calloway: During the hungry winter I kept the temple\'s grain locked away "for the faithful". Eleven children in the lower town starved. I could hear them through the wall. I prayed louder.');
   const c = await ask('He waits for your judgement.', ['Forgive him', 'Condemn him']);
   if (c === 0) { await say('He weeps for a long time. Then he stands, and goes to the lower town with the temple\'s keys, and doesn\'t come back.'); await giveItem('hearth'); }
-  else { await say('He nods as if he expected it. That night he walks into the river with stones in his habit. They find him in the reeds three days later, bloated and white.'); S.sins = (S.sins || 0) + 1; }
+  else { await say('He nods as if he expected it. That night he leaves the temple, and nobody in the lower town ever sees him again.'); S.sins = (S.sins || 0) + 1; }
   zdone(z);
 }
 async function meetNan(z) {
@@ -9255,7 +9255,7 @@ async function wrenPreface() {
 }
 async function talkWrenCold() {
   await say(deal('wrencold', ['(Wren has her back to you. She doesn\'t turn around.)', '(Wren keeps her eyes on the Codex. Her hands are shaking.)', '(Wren starts to turn, sees you, and stops.)']));
-  await say(deal('wrencold2', ['Wren: I can\'t. I\'m sorry. I can\'t look at you right now.', 'Wren: Is this what you wanted to become? ...Don\'t answer that.', 'Wren: I raised you up out of a field. I don\'t recognise you anymore.', 'Wren: Go and see Sable, if you need somewhere to rest. That\'s your crowd now, isn\'t it.']));
+  await say(deal('wrencold2', ['Wren: I can\'t. I\'m sorry. I can\'t look at you right now.', 'Wren: Is this what you wanted to become? ...Don\'t answer that.', 'Wren: I found you in the circle with nothing but your name. I don\'t recognise you anymore.', 'Wren: Go and see Sable, if you need somewhere to rest. That\'s your crowd now, isn\'t it.']));
 }
 
 // ---------------------------------------------------------------- forbidden stock
@@ -9896,7 +9896,7 @@ const SALT_V = REGION_VIBE({ sky:'#bfe0ea', fog:'#d0e8ee', fogNear:22, fogFar:58
     if (once('pellBerries')) { S.items.cake = (S.items.cake || 0) + 2; await say('(You get 2 Honey Cakes\' worth of strawberries. They are better than Honey Cakes.)'); } })];
   REGION_NPCS.r_coast = () => [ ...cloverOnCoast(),
     npc('hiker', 41, 11, 'left', 'Hitchhiker', lk('#8a5a3a', '#e8a83a', SK[1], '#7a3e1e', ['satchel', 'bandana']), async () => {
-      if (auraSide() === 'shadow') { await sayAs('Hitchhiker', 'Oh. No, I\'m fine. I\'m waiting for a different car. A car that isn\'t you.');
+      if (auraSide() === 'shadow') { await sayAs('Hitchhiker', 'Oh. No, I\'m fine. I\'m waiting for a different cart. A cart that isn\'t you.');
         const c = await ask('The hitchhiker is alone on a long road, with a full pack.', ['Leave them be', 'Take the pack']); if (c === 1) { sin(2); pay(60); await say('You take the pack. They don\'t fight. They just stand there in the road while you go, and they\'re still standing there when you look back.'); } return; }
       await sayAs('Hitchhiker', 'Walking to Saltmere. The whole way. My mum said if the sea came back she\'d see it before she died, and she didn\'t, so I\'m seeing it for her.'); }),
     npc('cyclist', 27, 11, 'right', 'Cyclist', lk('#c0503a', '#f3e7c9', SK[0], '#e2c070', ['cap', 'glasses']), () => sayAs('Cyclist', 'Saltmere\'s that way. Big city. Casino, boardwalk, the lighthouse. Don\'t play cards with anyone called Dex.')),
@@ -10347,7 +10347,7 @@ const COBB_V = REGION_VIBE({ sky:'#e4d8c0', fog:'#e0d4bc', fogNear:20, fogFar:52
   B.house(40, 3, 6, '#8a3a2a', '#e8dcc0', { name:'The Hadley Farm', w:11, h:9, music:'country', floor:['#8a7458', '#7e6a50'], wall:'#e0d0b0', furn:[['stove', 1, 1, { lit:true }], ['table', 5, 3], ['shelf', 9, 1], ['bed', 8, 5]] }); m[7][43] = '='; m[8][43] = '=';
   B.piece('tractor', 30, 11); B.piece('hay', 24, 14, 1, 1, { keep:1 }); B.piece('hay', 28, 15, 1, 1, { keep:1 }); B.piece('hay', 33, 14, 1, 1, { keep:1 }); B.piece('windmill', 50, 4); B.piece('dummy', 10, 5);
   B.piece('stand', 50, 12, 1, 1, { c:'#f4cf5e' }); B.m[12][6] = 's'; B.piece('gatepost', 2, 9, 1, 2, { keep:1 });
-  regionMap('r_dustline', B, { name:'The Dustline', sub:'Veilham to Cobb Hollow', V:DUST_V, music:'country', arrive:'Out past Veilham the paving stops and the road goes on in dust. Wheat, fence, a windmill turning slow. A pickup passes with a dog in the back, and everyone in it turns round to watch you go.',
+  regionMap('r_dustline', B, { name:'The Dustline', sub:'Veilham to Cobb Hollow', V:DUST_V, music:'country', arrive:'Out past Veilham the paving stops and the road goes on in dust. Wheat, fence, a windmill turning slow. A wagon passes with a dog in the back, and everyone on it turns round to watch you go.',
     sign:'COBB HOLLOW 3 →. (Bullet holes in the O\'s.)',
     exit:(nx, ny) => nx < 0 ? (S.flags.ruin ? null : { map:'veilham', x:46, y:38, dir:'left' }) : nx >= 60 ? { map:'cobb_hollow', x:1, y:16, dir:'right' } : null });
   MAPS.r_dustline_in0.room.npcs = [npc('hadley', 5, 5, 'up', 'Ma Hadley', lk('#8a5a3a', '#f3e7c9', SK[1], '#d8d0c0', ['apron', 'bun']), judged('Ma Hadley', ['light', 'even'],
@@ -11529,7 +11529,7 @@ const DND_TENDER = {
   saffi:{ SADNESS:'Here, sit by me. Take the good chair. Lio, baby, get them a cookie.', FEAR:'Hey. Look at me. You\'re safe here. If anything comes through that door, it gets the atomic glitter bomb.', SHAME:'Oh, honey. I tried to burn down a library tonight. Twice. Whatever you did, you\'re in good company.' },
   brand:{ SADNESS:'Sit down, sit down. Stay as long as you like. Nobody here will tell you no. Unlike a certain tea shop owner.', FEAR:'Nothing gets past this table. We beat the boss tonight. We can take whatever\'s bothering you.', SHAME:'I hatched an egg that had been dead since spring. In front of everyone. We\'re all just doing our best here.' },
   tam:{ SADNESS:'I made a thing. It\'s a lamp. It doesn\'t do anything else, it\'s just warm. Here. Keep it.', FEAR:'Anyone bothering you? Give me a name. I\'ll put it in my notes, right under "do not go back to the swamp".', SHAME:'Tonight I was hit by a rotten egg I specifically said not to throw. You\'re not what happened to you. You\'re what you do next.' },
-  lio:{ SADNESS:'(Lio climbs down and puts his big lucky die in your hand.) You can hold it. It\'s lucky. It only rolls ones for me, but it might work for you.', FEAR:'I\'m not scared of anything. Except the swamp. I\'ll stand here with you.', SHAME:'Mum says everybody does dumb stuff. I put a bean in my ear once. A big one.' }
+  lio:{ SADNESS:'(Lio climbs down and puts his big lucky die in your hand.) You can hold it. It\'s lucky. It only rolls ones for me, but it might work for you.', FEAR:'I\'m not scared of anything. Except the swamp. I\'ll stand here with you.', SHAME:'Mom says everybody does dumb stuff. I put a bean in my ear once. A big one.' }
 };
 async function dndTender(k) {
   const n = DND_NAME[k], f = hurtFam(), l = DND_TENDER[k][f];
@@ -12389,7 +12389,7 @@ Object.assign(VT, {
     ['You know, Lio had {t2} last week and we made pancakes shaped like dragons. It helped. I\'ll make you some.', 'Your {M} {act}. That\'s just the bravest little thing. You\'re both doing so well.', 'Whatever today\'s been, honey, it isn\'t the whole story. Sit. Eat. Breathe. I\'ve got you.'],
     ['{T1}. Can I give you a hug? A big one? Dragon hugs are the best hugs, it\'s a known fact.', 'Your {M} {act}, and you\'re here, and you\'re okay. That\'s all that matters to me.', 'You\'re always welcome in our house. You don\'t even have to knock. Lio will let you in. Lio lets everyone in.'] ],
   saffi_guard:[
-    ['That {M} {act}. It\'s a long way from my son. Let\'s keep it that way. (Her voice is very soft and very calm. Her hand is resting near something sharp.)', '{T1}. You\'re welcome here, honey. That thing stays on the far side of the table, away from Lio. I won\'t ask twice.', 'Lio, sweetheart, come stand behind Mummy. (She smiles at you. Her eyes do not.)'],
+    ['That {M} {act}. It\'s a long way from my son. Let\'s keep it that way. (Her voice is very soft and very calm. Her hand is resting near something sharp.)', '{T1}. You\'re welcome here, honey. That thing stays on the far side of the table, away from Lio. I won\'t ask twice.', 'Lio, sweetheart, come stand behind Mommy. (She smiles at you. Her eyes do not.)'],
     ['I\'m the nicest person you will ever meet. And if that {M} goes near my boy, I will be the last person it ever meets.', '{T2}. I understand. I do. Now take three steps back from my child.', 'Your {M} {act}. Interesting. I\'ve put down dire wolves for less. Gently, though. I\'m not a monster.'],
     ['(Saffi is suddenly between you and Lio. Nobody saw her move.) Sorry, honey. Reflex. What were you saying?', 'You can bring whatever you like into my house. It answers to me if it frightens him.', '{T1}. I\'m going to make you some tea, and you\'re going to keep that {M} on a very short leash.'],
     ['I don\'t mind {t2}. I mind anything that might frighten my son. And right now, I mind a little.', 'Lio, baby, why don\'t you show Brand your egg? Over there. Far over there. (To you, sweetly:) We\'re fine. We\'re all fine.', 'You know what dragon moms do to things that threaten their young? No? Good. Let\'s keep it that way.'],
@@ -12426,9 +12426,13 @@ function voiceNext(e, m) {
 const isPerson = e => e && !e.animal && !e.item && !e.note && !e.invisible && !e.body && !e.numb && !e.manif && !e.sign && !e.door && (e.look || e.model && e.name || e.real) && (e.name || isFolk(e));
 async function sayVoice(e, m) { m = m || (S.party.length ? noticedManif(e) : null); if (!m) return; await say(`${e.name || 'They'}: ${voiceNext(e, m)}`); }
 // After the aura talk: anyone who hasn't yet said something about your Manifs this time does.
+function hasBusiness(e) { if (!e) return false; if (e.story || e.role || /^(ev_|evs_|epi_|keeper|clerk|warden|wren|sable|herald)/.test(e.id || '')) return true;
+  try { if (orbState(e)) return true; const v = svcOf(e); return !!(v && (v.heal || v.shop)); } catch (x) { return false; } }
 async function voicePreTalk(e) {
   if (e.numb || greyMap(S.map)) return;
   if (!isPerson(e) || VOICED === S.map + ':' + e.id || VOICED_VISIT.set.has(voicedKey(e))) return;
+  // 3 Dec: people with business (job givers, shopkeepers, event and story people) get straight to it, without small talk about your Manifs
+  if (hasBusiness(e)) return;
   if (S.flags.doom && !S.flags.atoned && !e.real && farRoot(S.map) && !(S.flags.cfHeard || {})[S.map + e.id]) { (S.flags.cfHeard = S.flags.cfHeard || {})[S.map + e.id] = 1; VOICED = S.map + ':' + e.id; if (await chordFarLine(e)) return; }   // the far places heard the Chord (h18): once per person
   if (!S.party.length || S.flags.ruin || S.flags.doom && S.flags.hushDone) return;
   await sayVoice(e);
@@ -12567,7 +12571,7 @@ async function recruitHesk() {
   await sayAs('Cantor Hesk', 'There are five of us left. Scattered. Ashamed or proud, I can\'t tell any more. If you want a Choir, you\'ll have to earn us. Me first.');
   const ok = await trainerFight('Cantor Hesk', [[spAt('FEAR', 2, 1), 62], [spAt('SHAME', 2, 2), 63]]); if (!ok) return;
   HCH().hesk = 1; ENTC.t = 0;
-  await sayAs('Cantor Hesk', 'Good. There\'s an old chancel under Vellum, at the east end of the city: steps going down. The Choir sang there before it sang anywhere else. I\'ll light the candles.');
+  await sayAs('Cantor Hesk', 'Good. There\'s an old chancel under Vellum, at the east end of the village: steps going down. The Choir sang there before it sang anywhere else. I\'ll light the candles.');
   return say('(Cantor Hesk joins the Hollow Choir. The Hollow Chancel is open, under the east end of Vellum.)');
 }
 async function recruitTalk(k) {
@@ -14015,7 +14019,7 @@ farRoad('r_scholars', { name:"The Scholars' Way", sub:'Highcrest to Quillsby', V
       'We lost the boat race to Highcrest again. They had a Confidence Manif cheering on the bank. Not fair. Not illegal, but not fair.',
       () => `Could your ${leadName()} cheer for us? Just once. We'd pay in scones.` ])),
     npc('qh_sleeper', 12, 3, 'down', 'Sleeping student', lk('#4a3a5a', '#f3e7c9', SK[4], '#141014', ['scarf']), talks('qh_sleeper', 'Sleeping student', [
-      '(Asleep, face down on an open book about Calm. It seems to be working.)', 'Mm. Five more minutes. (It has been five more minutes since breakfast.)', '(Still asleep. Someone has put a blanket over them and a scone by their hand.)' ]))];
+      '(Asleep on top of the covers with an open book about Calm spread over their face. It seems to be working.)', 'Mm. Five more minutes. (It has been five more minutes since breakfast.)', '(Still asleep. Someone has put a blanket over them and a scone by their hand.)' ]))];
   // 4 · the Chancellor's Lodge
   IN(4).npcs = [npc('qc_chancellor', 6, 3, 'down', 'The Chancellor', lk('#4a3a5a', '#d8b85a', SK[0], '#d8d0c0', ['tophat', 'longcoat', 'book']), talkChancellor),
     npc('qc_secretary', 3, 3, 'right', 'Secretary', lk('#5a5a6a', '#e8dcc0', SK[1], '#7a3e1e', ['glasses']), talks('qc_secretary', 'Secretary', [
@@ -14065,7 +14069,7 @@ async function talkCurator() {
   await say(`(Your Codex has met ${n} of the ${CODEX.length} Manifs.)`);
   let k = got; while (k < steps.length && n >= steps[k][0]) { const [, it, c, what] = steps[k]; S.items[it] = (S.items[it] || 0) + c; if (k === 2) pay(500); if (k === 3) pay(1000); k++; await sayAs('Dr. Ashcombe', k === 4 ? "Every case. Every single one. I'm not crying, the museum is just very dusty. This is for you." : "Another wing filled! Take these, with the museum's thanks."); await say(`(You received ${what}.)`); }
   S.flags.curator = k; if (k < steps.length) { if (k === got) await sayLine('Dr. Ashcombe', ['The Joy wing is the busiest. The Fear wing is the quietest. People whisper in it. Nobody tells them to.', () => `Your ${leadName()}\'s case is one of the favourites. Children press their noses on it. I don\'t clean it off; it seems right.`, 'Professor Thorne came in once. Stood in the doorway. Didn\'t come further. I count that as a visit.'][rotIdx('ashc', 3)]); await sayAs('Dr. Ashcombe', `Bring me ${steps[k][0]} and I'll open the next wing. You're ${steps[k][0] - n} away.`); }
-  else if (got === k) await sayLine('Dr. Ashcombe', ['People queue down the street now. They read the cards and then they go and phone their mothers. That\'s your doing.', 'A man came in yesterday and stood at the Shame wing for an hour. Then he went and apologised to his brother. Thirty years. One card did that.', 'I\'ve started a visitors\' book. Somebody wrote "I didn\'t know other people felt it too." That\'s the whole museum, really.'][rotIdx('ashc', 3)]);
+  else if (got === k) await sayLine('Dr. Ashcombe', ['People queue down the street now. They read the cards and then they go and write to their mothers. That\'s your doing.', 'A man came in yesterday and stood at the Shame wing for an hour. Then he went and apologised to his brother. Thirty years. One card did that.', 'I\'ve started a visitors\' book. Somebody wrote "I didn\'t know other people felt it too." That\'s the whole museum, really.'][rotIdx('ashc', 3)]);
 }
 // ---------------------------------------------------------------- inside the University
 // Professors who study Manifs ask you questions. Every right answer is worth Marks; three right for one professor
@@ -14125,7 +14129,7 @@ function universityPeople() { return [
       'The stacks go back further than the building. Don\'t ask me how. Just follow the numbers and come back the way you came.',
       'The Whitecrown letters are in the cabinet. If you go up there, tell the house we still have them. Somebody should.' ])(); }),
   npc('qu_crisp', 2, 8, 'left', 'Professor Emeritus Crisp', lk('#3a3a3a', '#e8dcc0', SK[0], '#f4f1e8', ['glasses', 'scarf', 'beard']), talks('qu_crisp', 'Professor Emeritus Crisp', [
-    'I\'m ninety-four. My teacher was taught by a woman who was taught by Orrin Vale himself. That\'s four people between him and me. It doesn\'t feel like very many.',
+    'I\'m ninety-four. My teacher was taught by a woman who was taught by Orrin Vale himself. That\'s only two people between him and me. It doesn\'t feel like very many.',
     'Orrin used to say the opposite of a feeling isn\'t another feeling. It\'s refusing to have one. We wrote it on the wall of the old hall. They painted over it for an exhibition. I\'m still annoyed.',
     'His children came to lectures, you know, when they were small. A boy and a girl. They sat at the back and drew Manifs on the desks. Some of the desks are still in the basement.',
     () => S.flags.locketTo ? `The Vale locket? Given to ${S.flags.locketTo === 'wren' ? 'the girl' : 'the boy'}? (He takes off his glasses.) Then something of that house got home. Good. Good.` : 'If you ever find yourself in Whitecrown, at the Vale house: be gentle with it. It\'s waited a long time for somebody to come in.' ])),
@@ -14563,7 +14567,7 @@ farRoad('r_bayou', { name:'The Black Bayou', sub:'Rendering Ditch to Galloway La
       () => nightNow() ? 'Look! (She opens the jar. Three fireflies wander up and off over the water.) Bye!' : 'Fireflies only come out at night. In the day I catch nothing. I\'m very good at it.',
       () => `Can your ${leadName()} glow? Some of them glow. Mama says the Joy ones glow. Can it? Please?` ])),
     npc('gl_netmender', 40, 18, 'left', 'Net-mender', lk('#6a5a4a', '#e8dcc0', SK[2], '#8a8078', ['hat', 'scarf']), talks('gl_netmender', 'Net-mender', [
-      'Every hole in a net\'s a story. This one\'s a gar. This one\'s Remy. This one\'s my husband, sitting on it, in 1990-something.',
+      'Every hole in a net\'s a story. This one\'s a gar. This one\'s Remy. This one\'s my husband, sitting on it, the summer of the big flood.',
       'Hand me that end. No, the other end. There. You\'ve got good hands for nets. You\'ve got good hands for a lot of things, I bet.',
       { light:'Stay for the boil tonight. Celestine\'s doing corn. You don\'t want to miss corn.', even:'(She hums along to the fiddle from the dance hall, and mends.)', shadow:'(She folds the net away and goes inside without a word.)' } ])) ];
 })();
@@ -14742,7 +14746,7 @@ Object.assign(HINTS, {
     yes:'Out the fair\'s back fence, on the west side, there\'s the Dry Wash. Six miles of nothing, then Dry Fork. Copper town, and an observatory on the hill. Clearest sky in the Welkin, they say. I wrestled a man there once for a sarsaparilla. Lost. Best day of my life.', no:'The back fence? It\'s there to keep things in. Like you.' } });
 Object.assign(CHORD_FAR, {
   quillsby:['Every lecture in Quillsby stopped mid-sentence. Thorne said it was mass hysteria. Then he sat down and didn\'t finish his.', 'The museum\'s closed. Dr. Ashcombe covered every case with a sheet. She said they shouldn\'t have to see.', 'They\'ve set up a whole department to study what you did. Nobody\'s enrolled.', 'Students from the Welkin came running down the Scholars\' Way. Some of them didn\'t make it all the way.', 'The bells rang on their own. Every college. One long note.', 'I\'m going to write about it. Someone has to write about it. I don\'t know which words to use.'],
-  whitecrown:['The snow stopped falling. Just stopped, in the air, for a whole minute. Then it came down again.', 'The stars went out up here for a whole night after the bell. Even the snow looked grey.', 'We\'re too high up to have heard it. We felt it in our teeth.', 'Nobody goes in the Vale house. Now nobody goes near it.', 'Pieter\'s sent the cable car down every day since, empty, in case anyone from below wants to come up.', 'Up here we can still see the stars. Down there, I hear, they don\'t look up any more.'],
+  whitecrown:['The snow stopped falling. Just stopped, in the air, for a whole minute. Then it came down again.', 'The stars went out up here for a whole night after the bell. Even the snow looked grey.', 'We\'re too high up to have heard it. We felt it in our teeth.', 'Nobody goes in the Vale house. Now nobody goes near it.', 'Nils has sent the cable car down every day since, empty, in case anyone from below wants to come up.', 'Up here we can still see the stars. Down there, I hear, they don\'t look up any more.'],
   cinder_reach:['Two hundred years ago they did this to Ash with bottles. You did it with a bell.', 'Thea read the names out loud all night after. All forty-one thousand. She wouldn\'t stop.', 'We\'ve had grey-sleeves on the Ash Road with shovels. They want the Wall. They won\'t get it.', 'My family poured their grief into that well, and I thought that was the worst thing anyone could do. I was wrong.', 'Even the wildflowers turned their heads away from the Welkin that night. I saw it.', 'You can stand at the Wall if you want. Nobody here will stop you. Read the names. All of them.'],
   galloway:['The band stopped. First time since the flood of \'09. Then Celestine said "play," and they played.', 'The dock\'s busier than ever. Bottles going out by the boatload. Everyone in the Welkin\'s feelings, sold by the crate.', 'Reverend Dumas took everyone down to the water and we sang till the sun came up, to keep it out. It stayed out.', 'Gators went under and didn\'t come up for a week. Even they knew.', 'Auntie Rose has got Welkin children sleeping in every bed. Don\'t ask her how many. Don\'t ask her where from.', 'We\'re a long way from anywhere, cher. Not far enough, it turns out.'],
   dry_fork:['Isolde at the observatory says one of the constellations went dark that night. The Hope. It\'s back now. She checks it every hour.', 'Every pick in the mine stopped at once. Then the men came up and stood in the sun and didn\'t say anything for an hour.', 'The Choir\'s ordered twice the copper now. Ezra won\'t say what he told them.', 'Gus says he\'s seen a lot of strange weather. Never a quiet like that one.', 'Half the town wants to cut the copper off. The other half wants paying. Ruby\'s locked the saloon till they decide.', 'The desert didn\'t mind. The desert never minds. I\'m trying to learn that.', 'You\'re a long way from the Welkin. Are you running from it, or bringing it?'] });
@@ -15823,7 +15827,7 @@ const EXILE_LINES = {
     roast:['Look who\'s back from wrecking everything! Did you at least bring snacks? You owe the whole country snacks.', 'I\'m writing a song about you. It\'s called "The One Who Rang It." The second verse is just me booing.', 'You know what this town has? Feelings. Everybody\'s. Hands off.', 'Every time a bell rings in Saltmere, I look right at you. Just so you know. Every time.'],
     thaw:['Okay, the song has a nicer third verse now. You\'re still the villain in the first two.', 'You can have one snack. ONE. HA.', 'Not gonna lie, it\'s good seeing you not ruining things.'],
     okay:['My buddy! Former destroyer of the Welkin! Come in, come in. HA.', 'I still sing the song. Only the nice verse. Mostly.', 'Remember when you rang the bell and everything stopped? Because we do. Every day. Anyway, how are you?'] },
-  tam:{ doom:['Built a new alarm. It goes off when somebody who silenced a whole country walks in. It\'s going off right now.', 'We drove all night with the kid asleep in the back because of you. You owe me a night\'s sleep. Several.', 'I can\'t arrest you out here. I\'m thinking about it really hard anyway.'],
+  tam:{ doom:['Built a new alarm. It goes off when somebody who silenced a whole country walks in. It\'s going off right now.', 'We rode all night in the wagon with the kid asleep in the back because of you. You owe me a night\'s sleep. Several.', 'I can\'t arrest you out here. I\'m thinking about it really hard anyway.'],
     roast:['The kazoo alarm still goes off when you walk in. I could fix it. I won\'t.', 'I wrote up a report on you. Who for? Nobody. It just felt good.', 'Want coffee? It\'s decaf. You don\'t get the good stuff yet.', 'Turned it back, huh. Took you long enough.'],
     thaw:['Real coffee. Don\'t get used to it. ...Fine. Get a little used to it.', 'Fixed the alarm. Mostly. It still kazoos a little when you come in. Tradition.', 'Lio waves at you from the window now. That means something.'],
     okay:['Hey, pal. Coffee\'s on. The good stuff.', 'Still got the kazoo alarm. It\'s sentimental now.', 'Proud of you for turning it back. Still gonna bring it up at every dinner. That\'s the deal.'] },
@@ -17460,7 +17464,7 @@ function wedgeCenter(t) { const a = dirAngle(B.base, t); return V3(Math.cos(a) *
 const fmax = m => m === B.foe ? B.foeMax : maxHp(m);
 function ladderIdx() { if (B.final) return 2; const tr = SPECIES[B.foe.sp].tier, f = B.foe.hp / B.foeMax; return clamp(Math.ceil(f * (tr + 1)) - 1, 0, tr); }
 const phaseOf = () => { const f = B.foe.hp / B.foeMax; return f > 2 / 3 ? 1 : f > 1 / 3 ? 2 : 3; };
-const bname = m => m === B.foe ? (B.final ? 'the Hush' : B.opt.feelOnly ? 'the grief of Ash' : B.opt.heart ? `the Heart of ${TOWNS[B.opt.heart].name}` : B.opt.owner ? `${B.opt.owner}'s ${nm(m)}` : `the wild ${nm(m)}`) : nm(m);
+const bname = m => m === B.foe ? (B.final ? 'the Hush' : B.opt.feelOnly ? 'the grief of Ash' : B.opt.heart ? `the Heart of ${TOWNS[B.opt.heart].name}` : B.opt.rogue ? `the ${B.opt.rogue} ${nm(m)}` : B.opt.owner ? `${B.opt.owner}'s ${nm(m)}` : `the wild ${nm(m)}`) : nm(m);
 // ---------------------------------------------------------------- group battles
 // A trainer with more than one Manif fields up to three at once; the rest wait and step in when one settles.
 // B.foe / B.foeMax / B.foeModel / B.foeDef / FOE_POS always describe the foe currently being targeted or acting.
@@ -17502,7 +17506,7 @@ function renderBHUD() {
     const feel = f.hp <= 0 ? 'Settled' : B.final ? `Wearing ${TYPES[ft].name}` : SPECIES[f.sp].dyad ? `${TYPES[ft].name} + ${TYPES[SPECIES[f.sp].type2].name}` : `${TYPES[ft].name}${tr ? ' · ' + ['mild', 'core', 'intense'][li] : ''}`;
     let low = '';
     if (on && B.final) low = `<div class="lbl"><span>Phase ${phaseOf()} of 3</span><span>${B.numb.size ? 'Numbing your Chorus' : ''}</span></div>`;
-    else if (on && !B.group) low = `<div class="lbl"><span>Understanding ${Math.round(B.res)}%</span><span>${B.opt.owner ? 'Held by ' + B.opt.owner : 'Keep ' + keepChance() + '%'}</span></div><div class="bar res"><i style="width:${B.res}%"></i></div>`;
+    else if (on && !B.group) low = `<div class="lbl"><span>Understanding ${Math.round(B.res)}%</span><span>${B.opt.rogue ? (B.opt.rogue === 'rogue' ? 'A rogue Manif' : 'An Elder Manif') : B.opt.owner ? 'Held by ' + B.opt.owner : 'Keep ' + keepChance() + '%'}</span></div><div class="bar res"><i style="width:${B.res}%"></i></div>`;
     return `<div class="fc card${on ? ' on' : ''}${f.hp <= 0 ? ' down' : ''}"><div class="top">${B.final ? `<span class="mi" style="background:radial-gradient(circle,#050308 46%,#fff4dc 52%,#a08ce6 62%,#2a2238 78%)"></span>` : manifIcon(f)}<span class="nm">${name}</span></div>
       <div class="int"><span style="overflow:hidden;text-overflow:ellipsis">${feel}</span><span class="lv">Lv ${f.lvl}</span></div><div class="bar"><i style="width:${fr * 100}%;background:${B.final ? '#f3efe6' : TYPES[ft].c}"></i></div>${low}${(() => {
         // 30 Nov: say which of your Manifs it's strong against (opposites hit each other twice as hard)
@@ -17566,7 +17570,7 @@ async function battle(foe, opt = {}) {
   if (final) { await say(opt.mirror ? 'The Hush unfolds from the still water. It has your face. It moves the way you move.' : 'The Hush unfolds from the still water. It has no face. It has every face.'); }
   else if (B.group) await say(`${opt.owner} sends out ${B.group.map(g => nm(g.m)).join(', ').replace(/, ([^,]*)$/, ' and $1')} together${B.reserve.length ? `, with ${B.reserve.length} more waiting` : ''}!`);
   else if (opt.feelOnly) await say('The grief of Ash rises out of the heap, slowly, like smoke that remembers being a city.');
-  else await say(opt.heart ? `The Heart of ${TOWNS[opt.heart].name} rises, ${word}.` : opt.owner ? `${opt.owner} sends out ${nm(foe)}, ${word}.` : `A wild ${nm(foe)} turns toward you, ${word}.`);
+  else await say(opt.heart ? `The Heart of ${TOWNS[opt.heart].name} rises, ${word}.` : opt.rogue ? `${opt.rogue === 'rogue' ? 'A rogue' : 'An Elder'} ${nm(foe)} turns toward you, ${word}.` : opt.owner ? `${opt.owner} sends out ${nm(foe)}, ${word}.` : `A wild ${nm(foe)} turns toward you, ${word}.`);
   S.canon = S.canon || {}; if (!final && !S.canon[foe.sp]) { S.canon[foe.sp] = 1; if (ECHOES[foe.sp]) foe.canon = 1; }
   await say(`${final ? 'Hush' : nm(foe)}: "${echoesOf(foe)[0]}"`);
   await say(chorus.length > 1 ? `Your Chorus steps forward: ${chorus.map(nm).join(', ')}.` : `${nm(chorus[0])} steps forward.`);
@@ -17670,7 +17674,7 @@ async function battleTurn() {
       acts.push({ m, kind:'item', item:its[ci], on });
     } else if (c === nmv + 3) {
       B.acting = null; renderBHUD();
-      if (B.opt.owner) { await say('You bow out of the match.'); return 'fled'; }
+      if (B.opt.owner) { await say(B.opt.rogue ? 'You back away, and it lets you go.' : 'You bow out of the match.'); return 'fled'; }
       if (Math.random() < (B.opt.heart ? 1 : .85)) { await say('You let the moment pass, and step away.'); return 'fled'; }
       await say(`The ${nm(B.foe)} won't let you go!`); await foePhase(); return checkEnd();
     }
@@ -17922,6 +17926,7 @@ async function checkEnd() {
     const marks = Math.round((B.opt.heart ? 250 + B.foe.lvl * 10 : 6 + B.foe.lvl * 3) * (B.understood ? 1.5 : 1)); pay(marks);
     await say(`The settled feeling leaves a little glimmer behind. (+${marks} Marks)`);
     await gainXpAll([...B.fought].filter(m => m.hp > 0), B.foe);
+    if (B.opt.rogue) { await say(B.understood ? `${nm(B.foe)} goes quiet. It isn't hurting anyone now.` : `${nm(B.foe)} settles at last.`); return 'won'; }
     if (B.opt.owner) { await say(B.understood ? `${nm(B.foe)} goes back to ${B.opt.owner} quietly. ${B.opt.owner} looks at you differently now.` : `${nm(B.foe)} settles, and drifts back to ${B.opt.owner}.`); return 'won'; }
     if (B.opt.feelOnly) return 'won';
     const ch = keepChance(), t = typeOf(B.foe);
@@ -18445,6 +18450,9 @@ function noiseHit(dest, t, dur, vol, type, freq) {
   s.connect(f); f.connect(g); g.connect(dest); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.start(t, Math.random()); s.stop(t + dur + .02);
 }
 function kick(dest, t, vol) { const c = AC.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .22); o.connect(g); g.connect(dest); o.start(t); o.stop(t + .25); }
+// 3 Dec: each player's notes reach the reverb through their own send, so stopping a player silences its reverb too (event music used to linger faintly into battles)
+const VSEND = new WeakMap();
+function vsend(dest) { let s = VSEND.get(dest); if (!s) { s = AC.ctx.createGain(); s.connect(AC.verb); VSEND.set(dest, s); } return s; }
 function playInst(dest, name, f, t, dur, vol) {
   const c = AC.ctx;
   const env = (g, a, peak, d, rel) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(peak * .0001, t + Math.max(a, d), rel); };
@@ -18452,36 +18460,36 @@ function playInst(dest, name, f, t, dur, vol) {
   const end = t + dur + 1.6;
   if (name === 'piano') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(6000, f * 6), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.5), t + 1.2);
     for (const [ty, m, v] of [['triangle', 1, 1], ['sine', 2, .35], ['sine', 3, .12]]) { const o = osc(ty, f * m), og = c.createGain(); og.gain.value = v; o.connect(og); og.connect(lp); o.start(t); o.stop(end); }
-    lp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.setTargetAtTime(0, t + .01, .35 + 120 / f * .3); g.gain.setTargetAtTime(0, t + dur, .12); return; }
+    lp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.setTargetAtTime(0, t + .01, .35 + 120 / f * .3); g.gain.setTargetAtTime(0, t + dur, .12); return; }
   if (name === 'bell') { const g = c.createGain(); for (const [m, v, dk] of [[1, 1, .5], [2.76, .35, .25], [5.4, .12, .12]]) { const o = osc('sine', f * m), og = c.createGain(); og.gain.setValueAtTime(v, t); og.gain.setTargetAtTime(0, t, dk); o.connect(og); og.connect(g); o.start(t); o.stop(t + 2.5); }
-    g.connect(dest); if (AC.verb) g.connect(AC.verb); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .9, t + .003); g.gain.setTargetAtTime(0, t + .01, .6); return; }
+    g.connect(dest); if (AC.verb) g.connect(vsend(dest)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .9, t + .003); g.gain.setTargetAtTime(0, t + .01, .6); return; }
   if (name === 'pluck') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.setValueAtTime(f * 8, t); lp.frequency.exponentialRampToValueAtTime(f * 1.2, t + .3); const o = osc('sawtooth', f); o.connect(lp); lp.connect(g); g.connect(dest); env(g, .004, vol * .7, .01, .18); o.start(t); o.stop(t + 1.2); return; }
   if (name === 'bass') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.value = 520; const o = osc('triangle', f), s = osc('sine', f / 2), sg = c.createGain(); sg.gain.value = .5; o.connect(lp); s.connect(sg); sg.connect(lp); lp.connect(g); g.connect(dest); env(g, .01, vol * 1.1, dur, .08); o.start(t); s.start(t); o.stop(end); s.stop(end); return; }
   if (name === 'strings' || name === 'pad') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.value = name === 'pad' ? 900 : 2000; lp.Q.value = .4;
     for (const d of [-9, 0, 8]) { const o = osc('sawtooth', f, d); o.connect(lp); o.start(t); o.stop(end); }
-    lp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); const a = name === 'pad' ? .5 : .14; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .32, t + a); g.gain.setValueAtTime(vol * .32, t + Math.max(a, dur)); g.gain.setTargetAtTime(0, t + Math.max(a, dur), .35); return; }
+    lp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); const a = name === 'pad' ? .5 : .14; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .32, t + a); g.gain.setValueAtTime(vol * .32, t + Math.max(a, dur)); g.gain.setTargetAtTime(0, t + Math.max(a, dur), .35); return; }
   if (name === 'choir') { const g = c.createGain(), bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = .7; const lp = c.createBiquadFilter(); lp.frequency.value = 2400;
     const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5.2; vg.gain.value = 9; vib.connect(vg);
     for (const [ty, d] of [['sawtooth', -6], ['sawtooth', 6], ['sine', 0]]) { const o = osc(ty, f, d); vg.connect(o.detune); o.connect(ty === 'sine' ? lp : bp); o.start(t); o.stop(end); }
-    bp.connect(lp); lp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); vib.start(t); vib.stop(end);
+    bp.connect(lp); lp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); vib.start(t); vib.stop(end);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .45, t + .22); g.gain.setValueAtTime(vol * .45, t + Math.max(.22, dur)); g.gain.setTargetAtTime(0, t + Math.max(.22, dur), .4); return; }
   if (name === 'musicbox' || name === 'kalimba') { const g = c.createGain(), hi = name === 'musicbox' ? 2 : 1; for (const [m, v, dk] of [[1, 1, name === 'musicbox' ? .7 : .3], [3, .25, .15], [4.2, .1, .08]]) { const o = osc('sine', f * hi * m), og = c.createGain(); og.gain.setValueAtTime(v, t); og.gain.setTargetAtTime(0, t, dk); o.connect(og); og.connect(g); o.start(t); o.stop(t + 2.2); }
-    g.connect(dest); if (AC.verb) g.connect(AC.verb); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .8, t + .002); g.gain.setTargetAtTime(0, t + .01, .5); return; }
-  if (name === 'harp') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.setValueAtTime(f * 6, t); lp.frequency.exponentialRampToValueAtTime(f * 1.5, t + .6); const o = osc('triangle', f), o2 = osc('sine', f * 2); o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); env(g, .004, vol * .7, .02, .5); o.start(t); o2.start(t); o.stop(t + 2); o2.stop(t + 2); return; }
+    g.connect(dest); if (AC.verb) g.connect(vsend(dest)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .8, t + .002); g.gain.setTargetAtTime(0, t + .01, .5); return; }
+  if (name === 'harp') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.setValueAtTime(f * 6, t); lp.frequency.exponentialRampToValueAtTime(f * 1.5, t + .6); const o = osc('triangle', f), o2 = osc('sine', f * 2); o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); env(g, .004, vol * .7, .02, .5); o.start(t); o2.start(t); o.stop(t + 2); o2.stop(t + 2); return; }
   if (name === 'vibes') { const g = c.createGain(), tg = c.createGain(), l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.value = .35; tg.gain.value = .65; l.connect(lg); lg.connect(tg.gain);
     for (const [m, v] of [[1, 1], [4, .08]]) { const o = osc('sine', f * m), og = c.createGain(); og.gain.value = v; o.connect(og); og.connect(tg); o.start(t); o.stop(t + 3); }
-    tg.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); l.start(t); l.stop(t + 3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .8, t + .004); g.gain.setTargetAtTime(0, t + .02, .7); return; }
+    tg.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); l.start(t); l.stop(t + 3); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .8, t + .004); g.gain.setTargetAtTime(0, t + .02, .7); return; }
   if (name === 'epiano') { const g = c.createGain(), car = osc('sine', f), mod = osc('sine', f * 2), mg = c.createGain(); mg.gain.setValueAtTime(f * 1.2, t); mg.gain.setTargetAtTime(f * .1, t, .3); mod.connect(mg); mg.connect(car.frequency);
-    car.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .75, t + .004); g.gain.setTargetAtTime(0, t + .02, .45); g.gain.setTargetAtTime(0, t + dur, .15); car.start(t); mod.start(t); car.stop(end); mod.stop(end); return; }
+    car.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .75, t + .004); g.gain.setTargetAtTime(0, t + .02, .45); g.gain.setTargetAtTime(0, t + dur, .15); car.start(t); mod.start(t); car.stop(end); mod.stop(end); return; }
   if (name === 'cello' || name === 'tremolo') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.value = name === 'cello' ? 1400 : 1800; const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = name === 'cello' ? 5 : 11; vg.gain.value = name === 'cello' ? 7 : 4; vib.connect(vg);
-    for (const d of [-5, 5]) { const o = osc('sawtooth', f, d); vg.connect(o.detune); o.connect(lp); o.start(t); o.stop(end); } lp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); vib.start(t); vib.stop(end);
+    for (const d of [-5, 5]) { const o = osc('sawtooth', f, d); vg.connect(o.detune); o.connect(lp); o.start(t); o.stop(end); } lp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); vib.start(t); vib.stop(end);
     if (name === 'tremolo') { const tl = c.createOscillator(), tlg = c.createGain(); tl.frequency.value = 9; tlg.gain.value = vol * .15; tl.connect(tlg); tlg.connect(g.gain); tl.start(t); tl.stop(end); }
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .4, t + .09); g.gain.setValueAtTime(vol * .4, t + Math.max(.09, dur)); g.gain.setTargetAtTime(0, t + Math.max(.09, dur), .2); return; }
   if (name === 'flute') { const g = c.createGain(), o = osc('sine', f), o2 = osc('triangle', f * 2), o2g = c.createGain(); o2g.gain.value = .15; o2.connect(o2g); o2g.connect(g); o.connect(g);
-    const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5; vg.gain.value = 6; vib.connect(vg); vg.connect(o.detune); g.connect(dest); if (AC.verb) g.connect(AC.verb); vib.start(t); vib.stop(end);
+    const vib = c.createOscillator(), vg = c.createGain(); vib.frequency.value = 5; vg.gain.value = 6; vib.connect(vg); vg.connect(o.detune); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); vib.start(t); vib.stop(end);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .7, t + .05); g.gain.setValueAtTime(vol * .7, t + Math.max(.05, dur)); g.gain.setTargetAtTime(0, t + Math.max(.05, dur), .08); o.start(t); o2.start(t); o.stop(end); o2.stop(end); noiseHit(dest, t, .06, vol * .08, 'bandpass', f * 3); return; }
   if (name === 'brass') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.setValueAtTime(f * 1.5, t); lp.frequency.linearRampToValueAtTime(f * 5, t + .08); lp.frequency.setTargetAtTime(f * 3, t + .1, .2);
-    for (const d of [-4, 4]) { const o = osc('sawtooth', f, d); o.connect(lp); o.start(t); o.stop(end); } lp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb);
+    for (const d of [-4, 4]) { const o = osc('sawtooth', f, d); o.connect(lp); o.start(t); o.stop(end); } lp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest));
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .42, t + .04); g.gain.setValueAtTime(vol * .36, t + Math.max(.05, dur)); g.gain.setTargetAtTime(0, t + Math.max(.05, dur), .1); return; }
   if (name === 'organ') { const g = c.createGain(); for (const [m, v] of [[.5, .5], [1, 1], [2, .5], [3, .25]]) { const o = osc('sine', f * m), og = c.createGain(); og.gain.value = v; o.connect(og); og.connect(g); o.start(t); o.stop(end); } g.connect(dest);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .3, t + .01); g.gain.setValueAtTime(vol * .3, t + dur); g.gain.setTargetAtTime(0, t + dur, .06); return; }
@@ -18499,11 +18507,11 @@ function playInst(dest, name, f, t, dur, vol) {
     const pre = c.createGain(), ws = c.createWaveShaper(), bp = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(); ws.curve = dcurve(); pre.gain.value = 1.4;
     bp.type = 'bandpass'; bp.frequency.value = Math.min(3200, f * 2.2); bp.Q.value = .9; lfo.frequency.value = 6.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(38, t + Math.min(.5, dur * .6)); lfo.connect(lg);
     for (const [ty, det] of [['sawtooth', -6], ['sawtooth', 7]]) { const o = osc(ty, f, det); o.detune.setValueAtTime(det - 200, t); o.detune.linearRampToValueAtTime(det, t + .09); lg.connect(o.detune); o.connect(pre); o.start(t); o.stop(t + dur + .3); }
-    pre.connect(ws); ws.connect(bp); bp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb); lfo.start(t); lfo.stop(t + dur + .3);
+    pre.connect(ws); ws.connect(bp); bp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest)); lfo.start(t); lfo.stop(t + dur + .3);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * .42, t + .02); g.gain.setValueAtTime(vol * .38, t + dur); g.gain.setTargetAtTime(0, t + dur, .08); return; }
-  if (name === 'timpani') { const g = c.createGain(), o = osc('sine', f * 1.03), o2 = osc('triangle', f * 1.5), g2 = c.createGain(); o.frequency.exponentialRampToValueAtTime(f, t + .15); g2.gain.value = .25; o2.connect(g2); g2.connect(g); o.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb);
+  if (name === 'timpani') { const g = c.createGain(), o = osc('sine', f * 1.03), o2 = osc('triangle', f * 1.5), g2 = c.createGain(); o.frequency.exponentialRampToValueAtTime(f, t + .15); g2.gain.value = .25; o2.connect(g2); g2.connect(g); o.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest));
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 1.6, t + .005); g.gain.setTargetAtTime(0, t + .01, .5); o.start(t); o2.start(t); o.stop(t + 2.4); o2.stop(t + 2.4); noiseHit(dest, t, .05, vol * .5, 'lowpass', 500); return; }
-  if (name === 'pizz') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.setValueAtTime(f * 5, t); lp.frequency.exponentialRampToValueAtTime(f * 1.1, t + .15); const o = osc('triangle', f), o2 = osc('sawtooth', f, 4), g2 = c.createGain(); g2.gain.value = .35; o2.connect(g2); g2.connect(lp); o.connect(lp); lp.connect(g); g.connect(dest); if (AC.verb) g.connect(AC.verb);
+  if (name === 'pizz') { const g = c.createGain(), lp = c.createBiquadFilter(); lp.frequency.setValueAtTime(f * 5, t); lp.frequency.exponentialRampToValueAtTime(f * 1.1, t + .15); const o = osc('triangle', f), o2 = osc('sawtooth', f, 4), g2 = c.createGain(); g2.gain.value = .35; o2.connect(g2); g2.connect(lp); o.connect(lp); lp.connect(g); g.connect(dest); if (AC.verb) g.connect(vsend(dest));
     env(g, .003, vol * 1.1, .01, .09); o.start(t); o2.start(t); o.stop(t + .8); o2.stop(t + .8); return; }
   if (name === 'sour') { const g = c.createGain(), w = c.createOscillator(), wg = c.createGain(); w.frequency.value = 3.3; wg.gain.value = 22; w.connect(wg);
     for (const [ty, m, v, d] of [['sine', 1, 1, -28], ['sine', 1, 1, 26], ['triangle', 2, .4, -15], ['triangle', 3, .2, 35]]) { const o = osc(ty, f * m, d), og = c.createGain(); og.gain.value = v; wg.connect(o.detune); o.connect(og); og.connect(g); o.start(t); o.stop(end); }
@@ -18531,7 +18539,7 @@ class MidiPlayer {
       const e = n[this.i], at = this.t0 + this.off + e[0] - this.st0; if (at > c.currentTime + .25) break;
       if (at > c.currentTime - .05) { const name = S.inst[e[4]]; if (name === 'drum') drumHit(this.bus, e[2], at, e[3]); else playInst(this.bus, name, mtof(e[2]), at, e[1], .13 * e[3] + .03); }
       this.i++; } }
-  stop(fade = 1.1) { clearInterval(this.timer); const c = AC.ctx, b = this.bus, o = this.out; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + fade); setTimeout(() => { try { b.disconnect(); o.disconnect(); } catch (e) {} }, (fade + 2) * 1000); }
+  stop(fade = 1.1) { clearInterval(this.timer); const c = AC.ctx, b = this.bus, o = this.out; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + fade); { const vs = VSEND.get(b); if (vs) { vs.gain.cancelScheduledValues(c.currentTime); vs.gain.setValueAtTime(vs.gain.value, c.currentTime); vs.gain.linearRampToValueAtTime(0, c.currentTime + fade); setTimeout(() => { try { vs.disconnect(); } catch (e) {} }, (fade + 2) * 1000); } } setTimeout(() => { try { b.disconnect(); o.disconnect(); } catch (e) {} }, (fade + 2) * 1000); }
 }
 // Plays one of Blaine's recorded tracks, looping; falls back to a composed piece if the file can't load.
 const TRACK_CACHE = new Map();
@@ -19204,6 +19212,12 @@ const WREN_SORE = [
 { const _tw = talkWren; talkWren = async function (...a) {
     const F = S.flags; if (F.atoned && MAPS[S.map].kind === 'hub' && (F.wrenSore || 0) < WREN_SORE.length) { await say(WREN_SORE[F.wrenSore || 0]); F.wrenSore = (F.wrenSore || 0) + 1; }
     return _tw.apply(this, a); }; }
+
+// 3 Dec: once a Calm Manif has sat with her, Moss really is asleep, curled up on the planks
+{ const _e0 = ents0; ents0 = function (map) { const out = _e0(map); if (!S.flags.mossDone) return out;
+    return out.map(e => e && e.id === 'moss' && e.look && !e.model ? { ...e, model:sleeperModel(e.look), look:undefined, faces:false } : e); }; }
+// 3 Dec: the sleeping student in the Quillsby halls is really lying down asleep, not standing
+{ const _e0 = ents0; ents0 = function (map) { return _e0(map).map(e => e && e.id === 'qh_sleeper' && e.look && !e.model ? { ...e, x:10, y:1, dy:.34, faces:false, model:() => { const o = new THREE.Group(), g = sleeperModel(e.look)(); g.rotation.y = Math.PI / 2; g.position.z = -.3; o.add(g); return o; } } : e); }; }
 // =============================================================================
 //  THE GRIEF OF ASH (2 Dec): the last battle on the light side, rebuilt.
 //  - Ash shows you its city one memory at a time. Each memory needs Listen, Validate or Encourage. The right answer
@@ -19299,7 +19313,7 @@ const ASH_HELP = {
     await say('Ash: (A long silence.) ...We didn\'t all fight. Some of us hid. Some of us hid and were glad it was somebody else\'s house. That\'s in me too.');
     await say('(Something shifts deep in the grey, and goes the soft mauve of a curtain opened.)'); ashColour('SHAME'); await ashGain(9, 'The thing it was hiding'); } },
   DISGUST:{ who:'Wynn Ferrow', label:'Wynn: don\'t look away', sub:'your next wrong answer counts as right', run:async () => {
-    await say('Wynn Ferrow: (He crouches down right next to the heap, close enough to touch it.) I know rot. I know what people look away from. I\'m not looking away.');
+    await say('Wynn Ferrow: (She crouches down right next to the heap, close enough to touch it.) I know rot. I know what people look away from. I\'m not looking away.');
     B.ashWynn = 1; await say('(While Wynn is looking, even a clumsy answer will be heard as the right one. Once.)'); } },
   ANGER:{ who:'Corra Vane', label:'Corra: ask what it\'s for', sub:'Ash answers; its grief spreads half as often', run:async () => {
     await say('Corra Vane: Grief\'s always for something. So. What\'s yours for?');
