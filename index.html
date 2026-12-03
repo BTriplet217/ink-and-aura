@@ -13578,9 +13578,9 @@ MAPS.wellfloor = { kind:'inside', tiles:WELL_ROWS.map(r => r.split('')), houses:
 MAPS.wellfloor.room.npcsFn = () => wellPeople();
 function wellPeople() {
   const out = [], E = EPI().light; let k = 0;
-  const H = wellHelped(); for (const t of TOWN_ORDER) { const D = EPI_DATA[t]; if (!H.includes(t)) continue; const y = 30 - k * 3, x = k % 2 ? 11 : 1; k++;
+  const H = wellHelped(); for (const t of TOWN_ORDER) { const D = EPI_DATA[t]; if (!H.includes(t)) continue; const y = 30 - k * 3, x = k % 2 ? 11 : 1, face = k % 2 ? 'left' : 'right'; k++;   // 2 Dec: facing the path, not the wall
     const useAlt = evAlt(t);
-    out.push({ id:'wf_' + t.toLowerCase(), real:t === 'CONFIDENCE' && !useAlt, x, y, dir:k % 2 ? 'left' : 'right', name:useAlt ? D.alt : D.who, look:useAlt ? D.altLook() : D.look(), folk:false, noComp:true, talk:() => wellTalk(t) }); }
+    out.push({ id:'wf_' + t.toLowerCase(), real:t === 'CONFIDENCE' && !useAlt, x, y, dir:face, name:useAlt ? D.alt : D.who, look:useAlt ? D.altLook() : D.look(), folk:false, noComp:true, talk:() => wellTalk(t) }); }
   if (!S.flags.ashDone) out.push({ id:'wf_ash', x:6, y:2, dir:'down', manif:'ASH_X', big:true, folk:false, talk:finaleAsh });
   return out;
 }
@@ -13734,18 +13734,20 @@ function lastEnts(map, taken) {
 // 2 Dec: the deep stair, made for the Stillwell: a round well-mouth of pale weathered stone, a ring of ten coloured stones set in
 // its lip (one for each feeling, glowing softly and steadily), and steps that wind down and round into a faint warm light.
 SET.wellstair = p => { const g = new THREE.Group(), stone = c => toon(c, { surf:'stone' });
-  const glow = new THREE.Mesh(new THREE.CircleGeometry(.4, 32), new THREE.MeshBasicMaterial({ color:'#f3e6c0', transparent:true, opacity:.55, depthWrite:false }));
-  glow.rotation.x = -Math.PI / 2; glow.position.y = -.5; g.add(glow);
-  const pit = new THREE.Mesh(new THREE.CylinderGeometry(.46, .4, .6, 32, 1, true), new THREE.MeshBasicMaterial({ color:'#1e2a33', side:THREE.BackSide })); pit.position.y = -.25; g.add(pit);
-  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, b = new THREE.Mesh(new THREE.BoxGeometry(.24, .16, .17), stone(i % 2 ? '#c9c2b2' : '#b8b0a0'));   // the lip, block by block
-    b.position.set(Math.cos(a) * .55, .08, Math.sin(a) * .55); b.rotation.y = -a; g.add(b); }
-  WHEEL.forEach((t, i) => { const a = (i + .5) / 10 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(.035, 12, 8), new THREE.MeshBasicMaterial({ color:TYPES[t].c }));
-    s.position.set(Math.cos(a) * .55, .17, Math.sin(a) * .55); g.add(s); });
-  for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + i * .62, r = .3, st = new THREE.Mesh(new THREE.BoxGeometry(.2, .05, .14), stone(['#bdb5a5', '#a8a090', '#958d7e', '#827a6c', '#6f685c', '#5c564c', '#4a453d'][i]));   // winding down into the light
-    st.position.set(Math.cos(a) * r, .02 - i * .075, Math.sin(a) * r); st.rotation.y = -a; g.add(st); }
-  for (const a of [Math.PI * .25, Math.PI * .75]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .5, 10), stone('#c9c2b2')); post.position.set(Math.cos(a) * .62, .25, Math.sin(a) * .62); g.add(post);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), new THREE.MeshBasicMaterial({ color:'#f3e6c0' })); cap.position.set(Math.cos(a) * .62, .53, Math.sin(a) * .62); g.add(cap); }
-  g.scale.setScalar(1.35); return g; };
+  // 2 Dec: the ground can't be cut, so the well is raised: a round stone wall, and inside it the steps wind down
+  // from the lip to a dark, softly lit floor, so you look down into it rather than at grass.
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(.62, .66, .5, 32, 1, true), stone('#bdb5a5')); wall.position.y = .25; g.add(wall);
+  const inner = new THREE.Mesh(new THREE.CylinderGeometry(.56, .56, .5, 32, 1, true), new THREE.MeshBasicMaterial({ color:'#2a3038', side:THREE.BackSide })); inner.position.y = .25; g.add(inner);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(.6, .06, 10, 36), stone('#cfc8b8')); lip.rotation.x = Math.PI / 2; lip.position.y = .5; g.add(lip);
+  const fc = document.createElement('canvas'); fc.width = fc.height = 128; { const x = fc.getContext('2d'), rg = x.createRadialGradient(64, 64, 4, 64, 64, 64); rg.addColorStop(0, '#f6e6b8'); rg.addColorStop(.35, '#7a6a52'); rg.addColorStop(1, '#141820'); x.fillStyle = rg; x.fillRect(0, 0, 128, 128); }
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(.56, 32), new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(fc) })); floor.rotation.x = -Math.PI / 2; floor.position.y = .02; g.add(floor);
+  for (let i = 0; i < 9; i++) { const a = -Math.PI * .6 + i * .5, y = .46 - i * .05, st = new THREE.Mesh(new THREE.BoxGeometry(.2, .045, .15), stone(['#c9c2b2', '#bdb5a5', '#b0a898', '#a39b8b', '#968e7e', '#898171', '#7c7464', '#6f6757', '#625a4a'][i]));
+    st.position.set(Math.cos(a) * .45, y, Math.sin(a) * .45); st.rotation.y = -a; g.add(st); }
+  WHEEL.forEach((t, i) => { const a = (i + .5) / 10 * Math.PI * 2, s = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 8), new THREE.MeshBasicMaterial({ color:TYPES[t].c }));
+    s.position.set(Math.cos(a) * .64, .55, Math.sin(a) * .64); g.add(s); });
+  for (const a of [Math.PI * .25, Math.PI * .75]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(.035, .045, .55, 10), stone('#c9c2b2')); post.position.set(Math.cos(a) * .7, .5, Math.sin(a) * .7); g.add(post);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(.055, 12, 8), new THREE.MeshBasicMaterial({ color:'#f3e6c0' })); cap.position.set(Math.cos(a) * .7, .8, Math.sin(a) * .7); g.add(cap); }
+  g.scale.setScalar(1.3); return g; };
 // =============================================================================
 //  FARTHER STILL (24 Nov) — five more places past the edges of the Welkin, each with its own piece of the story.
 //    Highcrest, west gate         → the Scholars' Way → QUILLSBY, the university city where Orrin taught
@@ -18360,7 +18362,7 @@ const themeFor = id => { const M = MAPS[id], k = '';
   if (M.vibe === 'SURPRISE') return pick('music/surprise.mp3');
   return pick(BLAINE_WAY[M.vibe] || 'way_' + M.vibe); };
 const BOSS_MUSIC = { 'the Conductor':'boss_conductor', 'Orrin Vale':'boss_orrin', 'Wren':'boss_wren' };
-function battleTheme(type, heart, opt = {}) { const key = opt.final ? 'boss_hush' : BOSS_MUSIC[opt.owner] || (heart || (opt.owner && TOWNS[type] && opt.owner === TOWNS[type].name) || opt.elder ? 'heart_' : 'battle_') + type;
+function battleTheme(type, heart, opt = {}) { const key = opt.feelOnly ? 'boss_ash' : opt.final ? 'boss_hush' : BOSS_MUSIC[opt.owner] || (heart || (opt.owner && TOWNS[type] && opt.owner === TOWNS[type].name) || opt.elder ? 'heart_' : 'battle_') + type;
   return SPEC_CACHE[key] || (SPEC_CACHE[key] = MUS(key)); }
 const THEMES = { get vellum() { return themeFor('vellum'); }, get hush() { return battleTheme('FEAR', false, { final:true }); }, get title() { return SPEC_CACHE.title || (SPEC_CACHE.title = MUS('title')); },
   get ending() { return SPEC_CACHE.ending_good || (SPEC_CACHE.ending_good = MUS('ending_good')); }, endingFor:k => SPEC_CACHE['ending_' + k] || (SPEC_CACHE['ending_' + k] = MUS('ending_' + k)) };
@@ -19213,10 +19215,10 @@ const ASH_MEMS = [
     ash:'Ash: There was a market on the river square. Every fifth day. You could smell the oranges from the bridge.',
     yes:'Ash: (The pears turn yellow, one by one.) Yes. Just like that. You can smell them too, can\'t you.', no:'Ash: ...It doesn\'t need fixing. It\'s gone. I only wanted someone to stand in it with me.' },
   { c:'CALM', want:'stay', see:'(A river comes out of the ash, slow and wide, with boats tied along it.)',
-    ash:'Ash: The river was called the Lantle. It was so slow you could walk beside a boat and keep up.',
-    yes:'Ash: (The water goes blue, and very still.) Nobody\'s said its name in two hundred years. Thank you for letting it be slow.', no:'Ash: You\'re in a hurry. The river never was.' },
+    ash:'Ash: The river was so slow you could walk beside a boat and keep up.',
+    yes:'Ash: (The water goes blue, and very still.) Nobody\'s walked beside it in two hundred years. Thank you for letting it be slow.', no:'Ash: You\'re in a hurry. The river never was.' },
   { c:'HOPE', want:'ahead', see:'(A schoolroom: ten small desks, a slate on the wall with half a sum on it.)',
-    ash:'Ash: Teacher Ottilie left that sum on the board for the morning. There wasn\'t a morning.',
+    ash:'Ash: The teacher left that sum on the board for the morning. There wasn\'t a morning.',
     yes:'Ash: (Chalk-white, then gold.) Finish it, then. Somebody should. ...Seven. It was seven.', no:'Ash: I know it was sad. I was there. I want somebody to finish the sum.' },
   { c:'SADNESS', want:'stay', see:'(A kitchen. A bowl of soup on the table, still steaming, and a chair pushed back.)',
     ash:'Ash: He got up to see what the noise was. The soup was still hot. It\'s always still hot, down here.',
@@ -19237,7 +19239,7 @@ const ASH_MEMS = [
     ash:'Ash: That\'s where they kept the feelings they took from us. Ours. Labelled and shelved, like jam.',
     yes:'Ash: (The labels peel and the jars go green, and empty.) Yes. It\'s sickening. It was always sickening. Thank you for saying so.', no:'Ash: Don\'t look on the bright side of the jars.' },
   { c:'CONFIDENCE', want:'ahead', see:'(A girl on a rooftop with a kite, the string running out across the river.)',
-    ash:'Ash: Mira had the best kite in the city. She was going to fly it over the walls, to show them we weren\'t afraid.',
+    ash:'Ash: She had the best kite in the city. She was going to fly it over the walls, to show them we weren\'t afraid.',
     yes:'Ash: (The kite turns orange and climbs, and climbs.) Fly it. Go on. Over the walls.', no:'Ash: She doesn\'t need you to be sad for her. She needs the wind.' },
   { c:'JOY', want:'stay', see:'(A wedding in a courtyard. Somebody has dropped the ring, and everybody is laughing and looking for it.)',
     ash:'Ash: They found the ring in the punch bowl. That was the last wedding. That was the last laugh in the whole city.',
@@ -19246,10 +19248,10 @@ const ASH_MEMS = [
     ash:'Ash: It came on the last post. A job, in the hill towns. A new start. Nobody opened it.',
     yes:'Ash: (The envelope turns green-gold and opens by itself.) They got the job. Tell me they got the job. ...Thank you.', no:'Ash: I know what happened. I want to know what would have.' },
   { c:'CALM', want:'stay', see:'(An old woman on a bench, feeding birds, as the smoke comes over the roofs.)',
-    ash:'Ash: Nan Tessaly didn\'t run. She said she\'d run enough for one life. She fed the pigeons until it was over.',
+    ash:'Ash: She didn\'t run. She said she\'d run enough for one life. She fed the pigeons until it was over.',
     yes:'Ash: (The birds go white and blue, and lift, all together.) Sit with her. That\'s all she wanted. Somebody on the bench.', no:'Ash: She\'s not sad. Don\'t be sad at her.' },
   { c:'SADNESS', want:'release', see:'(A boy holding a dog that won\'t wake up.)',
-    ash:'Ash: His name was Button. The dog. The boy\'s name I\'ve lost. I lost a lot of the names.',
+    ash:'Ash: The dog was his best friend. I\'ve lost the boy\'s name. I lost a lot of the names.',
     yes:'Ash: (The boy\'s grey goes soft and blue, and he cries properly, out loud.) It\'s all right that he\'s crying. It was always all right.', no:'Ash: Don\'t tell him there\'ll be another dog.' },
   { c:'FEAR', want:'ahead', see:'(A gate in the city wall, half open, and a crowd that hasn\'t decided to go through it.)',
     ash:'Ash: Some of them could have run. The gate was open for an hour. Nobody told them which way was safe.',
@@ -19259,7 +19261,7 @@ const ASH_MEMS = [
     yes:'Ash: (The shout turns red and gold and goes up like a flare.) Yes. Shout. Shout with me. ...There. That\'s been waiting a long time.', no:'Ash: I don\'t want calming. I\'ve been calm for two hundred years.' },
 ];
 // when it has shown you everything, it goes back over what you coloured in
-const ASH_AFTER = ['Ash: (It turns the market over in its hands again.) The oranges. I keep coming back to the oranges.', 'Ash: There\'s the river again. Still slow. Still ours.', 'Ash: Say the names you\'ve heard. Ottilie. Mira. Nan Tessaly. Button. Say them back to me.', 'Ash: I have more, but they\'re smaller now. A spoon. A song somebody hummed. A door that stuck.', 'Ash: (Quietly.) I\'m nearly carried. I can feel it.'];
+const ASH_AFTER = ['Ash: (It turns the market over in its hands again.) The oranges. I keep coming back to the oranges.', 'Ash: There\'s the river again. Still slow. Still ours.', 'Ash: The teacher. The girl with the kite. The woman on the bench. The boy and his dog. You remember them now. That\'s enough.', 'Ash: I have more, but they\'re smaller now. A spoon. A song somebody hummed. A door that stuck.', 'Ash: (Quietly.) I\'m nearly carried. I can feel it.'];
 const ASH_SPREAD = ['Ash breathes out, and grey settles on {m} like snow.', 'The grief of a whole city leans on {m}. It goes a shade greyer.', 'A cold wind full of ash wraps round {m}. It remembers a city it never saw.', '{m} catches a memory that isn\'t its own, and goes quiet and grey.', 'The ash rises and falls, and some of it stays on {m}.', 'Somewhere in the grey, somebody is still calling a name. {m} hears it, and greys.'];
 const ASH_NUMB = ['{m} has gone grey all through. It stands very still, holding the grief like a cup too full to move.', '{m} is all ash now. It can\'t act. Somebody has to feel this with it.'];
 
@@ -19330,6 +19332,7 @@ async function ashRound() {
   if (!B.ashQ.length && !B.ashSecond) { B.ashSecond = 1; B.ashQ = ASH_MEMS.map((_, i) => i).filter(i => !B.ashLit.has(i)); if (B.ashQ.length) await say('Ash: (It turns back to the memories that are still grey.) These ones. Nobody has stood in these ones yet.'); }
   B.ashDoneThis = 0; B.ashI = B.ashQ.length ? B.ashQ.shift() : 99;
   const M = ASH_MEMS[B.ashI];
+  if (M) await showAshMem(B.ashI); else hideAshMem();
   if (M) { await say(M.see); await say(M.ash);
     if (B.ashOrla) await say(`(Orla's lamp: this one wants you to ${M.want === 'stay' ? 'Listen' : M.want === 'release' ? 'Validate' : 'Encourage'}.)`); }
   else await say(ASH_AFTER[(B.ashN++) % ASH_AFTER.length]);
@@ -19346,7 +19349,7 @@ async function ashReach(m) {
   if (!M) { await ashGain(5); if (ashOf(m)) { ashSet(m, ashOf(m) - 1); await say(`(Some of the grey lifts off ${nm(m)}.)`); } return; }
   let right = M.want === r.k; if (!right && B.ashWynn) { B.ashWynn = 0; right = true; await say('(Wynn doesn\'t look away, and somehow that makes it the right thing to have said.)'); }
   if (B.ashDoneThis) { await ashGain(right ? 4 : 2); return say(right ? 'Ash: (It\'s still holding that memory, and lets you hold it too.)' : 'Ash: (It is still turning the same memory over.)'); }
-  if (right) { B.ashDoneThis = 1; B.ashLit.add(B.ashI); const n = B.ashOrla ? 18 : 9; B.ashOrla = 0; await say(M.yes); ashColour(M.c); await ashGain(n);
+  if (right) { B.ashDoneThis = 1; B.ashLit.add(B.ashI); const n = B.ashOrla ? 18 : 9; B.ashOrla = 0; sfx('settle'); litAshMem(); await say(M.yes); ashColour(M.c); await ashGain(n);
     if (ashOf(m)) { ashSet(m, 0); await say(`(${nm(m)} felt it too. The grey goes out of it.)`); } }
   else { await say(M.no); await ashGain(3); }
 }
@@ -19381,6 +19384,111 @@ async function ashHelp(t) { B.ashUsed.add(t); const h = ASH_HELP[t]; sfx('settle
 { const _bt = battleTurn; battleTurn = async function () { if (B && B.opt && B.opt.feelOnly) await ashRound(); return _bt(); }; }
 { const _dr = doReach; doReach = async function (m) { if (B && B.opt && B.opt.feelOnly) return ashReach(m); return _dr(m); }; }
 { const _fp = foePhase; foePhase = async function () { if (B && B.opt && B.opt.feelOnly) return ashSpread(); return _fp(); }; }
+// =============================================================================
+//  THE GRIEF OF ASH, second pass (2 Dec evening)
+//  - Ash's new look: a kneeling colossus of ash with a burned city for a crown, ember cracks, rising flakes, and a ring of
+//    sixteen memory lights. It gains its colour back as it's understood.
+//  - Each memory is shown as a painted scene over the battle, in grey; the right answer brings its colour back.
+//  - A chime on every right answer, its own music, and foes that visibly breathe while they wait.
+// =============================================================================
+// ---- the colossus
+function buildAshInto(body) {
+  const P = { mats:[], embers:[], lights:[], flakes:null };
+  const m = (grey, warm, o = {}) => { const mt = toon(grey, o); mt.userData = mt.userData || {}; P.mats.push({ mt, a:new THREE.Color(grey), b:new THREE.Color(warm) }); return mt; };
+  const add = (geo, mt, pos, sc, rot) => { const x = new THREE.Mesh(geo, mt); x.position.set(...pos); if (sc) x.scale.set(...sc); if (rot) x.rotation.set(...rot); body.add(x); return x; };
+  const skin = m('#a9a49c', '#d8a878'), cloak = m('#7e7972', '#5a6aa8'), deep = m('#5d5852', '#7a4a6a'), stone = m('#b6b0a6', '#e0c8a0');
+  // a hooded figure, kneeling, bowed over its cupped hands
+  add(new THREE.SphereGeometry(.5, 26, 18), cloak, [0, -.32, -.05], [1.35, .62, 1.15]);                              // the cloak pooled on the ground
+  add(new THREE.CylinderGeometry(.24, .44, .62, 22), cloak, [0, -.02, -.08], null, [-.18, 0, 0]);                     // the body, leaning forward
+  add(new THREE.SphereGeometry(.24, 22, 16), deep, [0, .36, .02], [1, 1.05, 1.08]);                                   // the hood
+  add(new THREE.CircleGeometry(.15, 24), new THREE.MeshBasicMaterial({ color:'#120e10' }), [0, .33, .29], [1, 1.15, 1]);   // the dark inside the hood
+  add(new THREE.TorusGeometry(.16, .035, 8, 24), deep, [0, .34, .285], [1, 1.15, 1]);                                     // the hood's edge
+  for (const sx of [-1, 1]) { const e = add(new THREE.SphereGeometry(.024, 10, 8), new THREE.MeshBasicMaterial({ color:'#f0e2c4' }), [sx * .055, .35, .3]); P.lights.push({ o:e, c:new THREE.Color('#ffe9b8'), eye:1 }); }
+  for (const sx of [-1, 1]) { add(new THREE.CylinderGeometry(.07, .09, .4, 14), cloak, [sx * .24, .02, .16], null, [.9, 0, -sx * .5]);   // arms, reaching in
+    add(new THREE.SphereGeometry(.09, 14, 10), skin, [sx * .07, -.1, .34], [1.1, .7, 1.2]); }                         // cupped hands
+  // in its hands: the last embers of the city
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, e = add(new THREE.SphereGeometry(.028, 8, 6), new THREE.MeshBasicMaterial({ color:'#e86a2a', transparent:true, opacity:.9 }), [Math.cos(a) * .06, -.04 + (i % 2) * .03, .34 + Math.sin(a) * .04]); P.embers.push(e); }
+  // the crown: a burned city standing on its shoulders and head
+  const towers = [[-.34, .28, .07, .42], [-.22, .44, .05, .3], [-.1, .58, .045, .26], [.12, .6, .05, .34], [.24, .46, .06, .3], [.36, .3, .07, .38], [0, .66, .035, .3]];
+  for (const [x, y, r, h] of towers) { add(new THREE.CylinderGeometry(r * .8, r, h, 8), stone, [x, y + h / 2 - .05, -.12]); add(new THREE.ConeGeometry(r * 1.1, r * 2.2, 8), deep, [x, y + h - .05 + r, -.12]); }
+  add(new THREE.TorusGeometry(.05, .012, 6, 14, Math.PI), stone, [.12, .98, -.12]);                                   // the broken bell arch
+  // ember cracks down the cloak
+  for (let i = 0; i < 9; i++) { const a = -1.2 + i * .3, c = add(new THREE.BoxGeometry(.012, .12 + (i % 3) * .05, .01), new THREE.MeshBasicMaterial({ color:'#d0662a', transparent:true, opacity:.55 }), [Math.sin(a) * .42, -.18 + (i % 4) * .09, Math.cos(a) * .36], null, [0, a, (i % 2 ? .3 : -.3)]); P.embers.push(c); }
+  // sixteen memory lights in a ring behind its head: grey until their memory comes back
+  for (let i = 0; i < 16; i++) { const a = Math.PI * (.08 + .84 * i / 15), l = add(new THREE.SphereGeometry(.035, 10, 8), new THREE.MeshBasicMaterial({ color:'#6e6a66' }), [Math.cos(a) * .62, .45 + Math.sin(a) * .5, -.3]); P.lights.push({ o:l, i }); }
+  // ash, rising slowly the wrong way, forever
+  const N = 70, pos = new Float32Array(N * 3), seed = []; for (let i = 0; i < N; i++) seed.push([(Math.random() - .5) * 1.8, Math.random() * 1.6, (Math.random() - .5) * 1.2, .5 + Math.random()]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const fl = new THREE.Points(geo, new THREE.PointsMaterial({ color:'#cfc9c0', size:.035, transparent:true, opacity:.7, depthWrite:false })); fl.frustumCulled = false; body.add(fl);
+  P.flakes = { geo, pos, seed, N, mat:fl.material };
+  return P;
+}
+{ const _bm = buildManif; buildManif = function (sp, o) { const g = _bm(sp, o); if (sp !== 'ASH_X') return g;
+    const body = g.userData.body; for (const c of [...body.children]) body.remove(c); g.userData.ashP = buildAshInto(body); g.scale.multiplyScalar(1.5); return g; }; }
+function ashTick(t) {
+  const g = B && B.foeModel, P = g && g.userData.ashP; if (!P) return;
+  const k = Math.min(1, (B.res || 0) / 100);
+  for (const q of P.mats) q.mt.color.copy(q.a).lerp(q.b, k * .85);                     // its colour comes back as it's understood
+  for (const e of P.embers) e.material.opacity = .45 + .4 * k + Math.sin(t * .8 + e.id) * .06;
+  for (const l of P.lights) { if (l.eye) continue; const lit = B.ashLit && [...B.ashLit].includes(l.i); l.o.material.color.set(lit ? TYPES[ASH_MEMS[l.i].c].c : '#6e6a66'); }
+  const F = P.flakes; for (let i = 0; i < F.N; i++) { const [x, y0, z, sp] = F.seed[i]; const y = (y0 + t * .08 * sp) % 1.6; F.pos[i * 3] = x + Math.sin(t * .4 + i) * .05; F.pos[i * 3 + 1] = y - .3; F.pos[i * 3 + 2] = z; }
+  F.geo.attributes.position.needsUpdate = true; F.mat.color.set('#cfc9c0').lerp(new THREE.Color('#f4d8a0'), k);
+}
+
+// ---- foes visibly breathe while they wait (their own animation was too small to see at battle distance)
+function foeIdle(t) {
+  const fm = B.foeModel; if (!fm || B.foe.hp <= 0) return; const u = fm.userData;
+  if (u.idleY == null) u.idleY = fm.position.y;
+  if (Math.abs(fm.position.y - (u.idleY + (u.idleOff || 0))) > .02) u.idleY = fm.position.y - (u.idleOff || 0);   // something else moved it: follow
+  u.idleOff = Math.sin(t * 1.5) * .07; fm.position.y = u.idleY + u.idleOff; fm.rotation.z = Math.sin(t * .8) * .04;
+}
+{ const _ub = updateBattle; updateBattle = function (dt, t) { _ub(dt, t); try { foeIdle(t); if (B.opt && B.opt.feelOnly) ashTick(t); } catch (e) {} }; }
+
+// ---- the memory, painted over the battle: grey while it waits, in colour once it's answered
+const MEM_ART = (() => {
+  const P = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, C = (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`, R = (x, y, w, h, f, o = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" ${o}/>`;
+  const person = (x, y, s, f, o = '') => `<g transform="translate(${x} ${y}) scale(${s})" fill="${f}" ${o}>${C(0, -46, 8, f)}<path d="M-9 -36 Q0 -40 9 -36 L13 -6 L-13 -6 Z"/><rect x="-9" y="-6" width="6" height="22"/><rect x="3" y="-6" width="6" height="22"/></g>`;
+  const sky = (a, b) => `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${R(0, 0, 400, 220, 'url(#sk)')}`;
+  const ground = c => P('M0 170 Q100 160 200 168 T400 164 V220 H0Z', c);
+  return [
+    () => sky('#f6c27a', '#fbe6c0') + P('M0 120 Q200 60 400 120 L400 130 Q200 75 0 130Z', '#8a6a4a') + ground('#c99a62') +   // market, bridge behind
+      [40, 140, 240, 320].map((x, i) => R(x, 90, 60, 50, '#7a5236') + P(`M${x - 6} 92 L${x + 30} 70 L${x + 66} 92Z`, ['#d8443a', '#3a7ad8', '#e0a020', '#4aa060'][i]) + [0, 1, 2, 3, 4].map(j => C(x + 10 + j * 10, 130, 5, j % 2 ? '#f0a030' : '#e8d040')).join('')).join('') + person(200, 178, .8, '#5a3a2a') + person(110, 180, .7, '#6a4a3a'),
+    () => sky('#bcd8ec', '#e8f0e0') + P('M0 120 Q200 100 400 125 V175 Q200 160 0 178Z', '#4a8ab8') + ground('#6aa060') + P('M110 140 L170 140 L160 150 L120 150Z', '#7a5236') + P('M260 128 L320 128 L312 137 L268 137Z', '#8a6040') + P('M40 40 Q30 110 50 170', 'none', 'stroke="#4a6a3a" stroke-width="5"') + P('M50 40 Q90 60 70 140 M50 40 Q10 70 30 130', 'none', 'stroke="#6aa050" stroke-width="3"'),
+    () => R(0, 0, 400, 220, '#d8c8a8') + R(100, 30, 200, 90, '#2a3a32') + `<text x="140" y="85" font-family="Gochi Hand, cursive" font-size="34" fill="#f4f0e0">3 + 4 =</text>` + [0, 1, 2, 3, 4].map(i => R(30 + i * 72, 150, 52, 10, '#8a5a32') + R(34 + i * 72, 160, 6, 30, '#6a4222') + R(72 + i * 72, 160, 6, 30, '#6a4222')).join('') + R(0, 196, 400, 24, '#a07a52'),
+    () => R(0, 0, 400, 220, '#e8d8b8') + R(270, 30, 90, 70, '#bcd8ec') + R(312, 30, 4, 70, '#8a6a4a') + R(270, 63, 90, 4, '#8a6a4a') + R(60, 130, 220, 12, '#8a5a32') + R(80, 142, 8, 60, '#6a4222') + R(250, 142, 8, 60, '#6a4222') + P('M140 118 Q170 140 200 118Z', '#f0f0e8') + P('M142 119 Q170 128 198 119Z', '#e0a040') + P('M160 110 Q155 90 165 75 M175 110 Q170 92 180 78', 'none', 'stroke="#ffffff" stroke-width="3" stroke-opacity=".8"') + P('M300 150 L340 140 L340 200 L330 200 L330 160 L306 165 L306 200 L298 200Z', '#7a4a2a'),
+    () => sky('#e8a070', '#f4d0a0') + P('M0 100 H400 V220 H0Z', '#8a7a6a') + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => R(i * 42, 88, 26, 14, '#8a7a6a')).join('') + [60, 150, 240, 330].map(x => person(x, 98, .55, '#4a3a3a') + R(x + 6, 40, 3, 40, '#3a2a2a') + P(`M${x + 9} 40 L${x + 34} 48 L${x + 9} 56Z`, '#c8302a')).join(''),
+    () => R(0, 0, 400, 220, '#6a5a52') + [0, 1, 2, 3, 4, 5].map(i => R(60 + i * 30, 90 + i * 18, 40, 18, '#8a7a6a')).join('') + R(250, 150, 70, 70, '#4a3022') + C(304, 190, 4, '#e0c060') + [0, 1, 2].map(i => person(110 + i * 34, 210, .5, '#2a2220')).join('') + C(220, 130, 5, '#ffd070', 'opacity=".9"') + R(218, 135, 4, 10, '#e8e0d0'),
+    () => sky('#1e2a5a', '#4a3a6a') + C(200, 110, 70, 'none', 'stroke="#8a6a4a" stroke-width="6"') + [...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2, x = 200 + Math.cos(a) * 70, y = 110 + Math.sin(a) * 70; return P(`M200 110 L${x} ${y}`, 'none', 'stroke="#8a6a4a" stroke-width="3"') + (i < 6 ? R(x - 9, y - 11, 18, 22, ['#e84a3a', '#f0a030', '#e8d040', '#4aa060', '#3a7ad8', '#a050c8'][i], 'rx="5"') : ''); }).join('') + R(195, 180, 10, 40, '#6a4a3a') + ground('#3a3a4a'),
+    () => R(0, 0, 400, 220, '#9a948c') + P('M0 150 Q80 120 150 150 T300 140 T400 150 V220 H0Z', '#7a746c') + `<g transform="translate(200 168)"><path d="M-30 0 Q-24 -40 0 -44 Q20 -40 26 -10 L30 0Z" fill="#3a3a44"/><circle cx="8" cy="-52" r="12" fill="#3a3a44"/><path d="M26 -10 L44 4 M-30 0 L-46 8" stroke="#3a3a44" stroke-width="8" stroke-linecap="round"/></g>` + C(120, 165, 6, '#5a544c') + C(280, 160, 9, '#5a544c'),
+    () => R(0, 0, 400, 220, '#3a2e26') + R(20, 70, 360, 10, '#7a5236') + R(20, 150, 360, 10, '#7a5236') + [...Array(8)].map((_, i) => R(34 + i * 44, 30, 30, 40, ['#c8302a', '#4a8ab8', '#e0a020', '#4aa060', '#8a5ab8', '#d06a2a', '#5a9a8a', '#b04a6a'][i], 'rx="5" opacity=".85"') + R(38 + i * 44, 44, 22, 12, '#f0e8d0') + R(34 + i * 44, 110, 30, 40, ['#4aa060', '#c8302a', '#3a7ad8', '#e0a020', '#b04a6a', '#5a9a8a', '#d06a2a', '#8a5ab8'][i], 'rx="5" opacity=".85"') + R(38 + i * 44, 124, 22, 12, '#f0e8d0')).join(''),
+    () => sky('#8ac0e8', '#dcecf4') + P('M0 170 L120 150 L120 220 L0 220Z', '#8a5a4a') + P('M0 150 L120 132 L120 150 L0 170Z', '#a0685a') + person(70, 150, .7, '#3a2a3a') + P('M80 110 Q200 60 300 50', 'none', 'stroke="#ffffff" stroke-width="1.5"') + P('M300 30 L330 50 L300 80 L270 50Z', '#f08a30') + P('M300 80 Q295 100 305 115 Q300 130 310 140', 'none', 'stroke="#e84a3a" stroke-width="2"') + P('M120 190 Q260 180 400 186 V220 H120Z', '#4a8ab8'),
+    () => R(0, 0, 400, 220, '#f2e6cc') + P('M140 40 Q200 0 260 40 V160 H250 V50 Q200 18 150 50 V160 H140Z', '#7a8a5a') + [...Array(9)].map((_, i) => C(150 + i * 13, 40 - Math.sin(i / 8 * Math.PI) * 26, 7, ['#e84a6a', '#f0e0f0', '#f0a030'][i % 3])).join('') + [70, 115, 285, 330].map(x => person(x, 196, .65, '#5a4a5a')).join('') + person(185, 196, .75, '#3a3a4a') + person(215, 196, .75, '#f4f0f4') + P('M300 150 Q320 170 340 150Z', '#d8c0a0') + C(320, 152, 3, '#e8c040'),
+    () => R(0, 0, 400, 220, '#cbbca0') + R(140, 30, 120, 170, '#7a4a2a', 'rx="6"') + C(240, 115, 5, '#e8c040') + R(100, 196, 200, 24, '#8a7a6a') + `<g transform="translate(205 186) rotate(-6)"><rect x="-26" y="-14" width="52" height="30" fill="#f4ecd8" stroke="#8a7a6a"/><path d="M-26 -14 L0 4 L26 -14" fill="none" stroke="#8a7a6a"/><circle cx="0" cy="4" r="4" fill="#c8302a"/></g>` + R(300, 120, 40, 80, '#5a8a4a', 'rx="16"'),
+    () => sky('#c8d4dc', '#eae4d6') + P('M0 150 Q120 140 200 160 T400 150 V220 H0Z', '#9aa07a') + R(130, 150, 150, 10, '#7a5236') + R(140, 160, 8, 30, '#5a3a22') + R(262, 160, 8, 30, '#5a3a22') + `<g transform="translate(190 150)" fill="#4a4a5a"><circle cx="0" cy="-38" r="9"/><path d="M-12 -28 Q0 -32 12 -28 L16 0 L-16 0Z"/></g>` + [[90, 120], [120, 100], [240, 130], [300, 110], [330, 80], [60, 90]].map(([x, y]) => `<path d="M${x} ${y} q6 -6 12 0 q-6 -3 -12 0" fill="none" stroke="#5a6070" stroke-width="3"/>`).join('') + C(230, 178, 6, '#a0a0a8') + C(250, 182, 6, '#b0b0b8'),
+    () => R(0, 0, 400, 220, '#c8c0b0') + P('M0 170 H400 V220 H0Z', '#a09684') + `<g transform="translate(180 176)" fill="#4a3a3a"><circle cx="0" cy="-60" r="11"/><path d="M-14 -48 Q0 -52 14 -48 L20 -6 L-20 -6Z"/><path d="M-20 -6 L30 -6 L30 4 L-20 4Z"/></g>` + `<g transform="translate(222 172)" fill="#a0784a"><ellipse cx="0" cy="0" rx="34" ry="12"/><circle cx="-34" cy="-6" r="11"/><path d="M-40 -16 L-46 -26 L-34 -18Z"/></g>`,
+    () => sky('#e0b090', '#f0d8b8') + R(0, 40, 150, 180, '#8a7a6a') + R(250, 40, 150, 180, '#8a7a6a') + P('M150 220 V60 Q200 20 250 60 V220Z', '#f6e0b0') + P('M150 60 L110 70 L110 220 L150 220Z', '#5a3a22') + [...Array(7)].map((_, i) => person(60 + i * 45, 214, .6, i === 3 ? '#3a2a2a' : '#5a4a4a')).join(''),
+    () => sky('#8a5a4a', '#e09060') + P('M0 120 Q60 60 140 90 Q200 40 280 80 Q340 50 400 90 V0 H0Z', '#5a4a48', 'opacity=".55"') + ground('#7a5a4a') + `<g transform="translate(200 176)" fill="#2a1e1e"><circle cx="0" cy="-74" r="11"/><path d="M-12 -62 Q0 -66 12 -62 L16 -16 L-16 -16Z"/><path d="M-12 -60 L-34 -96 M12 -60 L34 -96" stroke="#2a1e1e" stroke-width="8" stroke-linecap="round"/><rect x="-12" y="-16" width="8" height="20"/><rect x="4" y="-16" width="8" height="20"/></g>`,
+  ];
+})();
+// painted into the battle itself: a great backdrop behind Ash, in grey; the right answer fades its colour in
+function memTex(svg, grey) { return new Promise(res => { const img = new Image(); img.onload = () => {
+    const W = 1024, H = 564, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    if (grey) g.filter = 'grayscale(1) brightness(.78) contrast(.92)'; g.drawImage(img, 0, 0, W, H); g.filter = 'none';
+    g.globalCompositeOperation = 'destination-in'; const rg = g.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, W * .56); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace || t.colorSpace; res(t); };
+  img.onerror = () => res(null); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }); }
+async function showAshMem(i) {
+  hideAshMem(true); const art = MEM_ART[i]; if (!art || !B) return;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" width="800" height="440">${art()}</svg>`;
+  const [tg, tc] = await Promise.all([memTex(svg, true), memTex(svg, false)]); if (!tg || !B) return;
+  const mk = (t, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(15, 8.25), new THREE.MeshBasicMaterial({ map:t, transparent:true, opacity:o, depthWrite:false, fog:false, toneMapped:false })); m.position.set(0, 3.4, -8); m.renderOrder = -5; battleScene.add(m); return m; };
+  const col = mk(tc, 0), grey = mk(tg, 0); B.memP = { col, grey };
+  await tween(1100, k => { grey.material.opacity = .9 * k; }); }
+function litAshMem() { const P = B && B.memP; if (!P) return; tween(1800, k => { P.col.material.opacity = .9 * k; P.grey.material.opacity = .9 * (1 - k); }); }
+function hideAshMem(now) { const P = B && B.memP; if (!P) return; B.memP = null;
+  const gone = () => { for (const m of [P.col, P.grey]) { battleScene.remove(m); m.material.map && m.material.map.dispose(); m.material.dispose(); m.geometry.dispose(); } };
+  if (now) return gone(); const a = P.col.material.opacity, b = P.grey.material.opacity; tween(700, k => { P.col.material.opacity = a * (1 - k); P.grey.material.opacity = b * (1 - k); }).then(gone); }
+
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
