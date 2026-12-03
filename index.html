@@ -319,8 +319,8 @@ const LEARN = {
 };
 const LEARN_AT = [1, 1, 10, 22];
 const INTENSIFY_AT = [14, 28];      // mild → core at 14, core → intense at 28
-let MAX_LVL = 50;   // the main story's cap; after either ending it rises to 75 (Manifs grow stronger, held or trained)
-const MAXLV = () => window.IA_TEST ? 200 : (typeof S !== 'undefined' && S && S.flags && (S.flags.hushDone || S.flags.doom)) ? 100 : MAX_LVL;   // 2 Dec: 100 after an ending (was 75)
+let MAX_LVL = 100;   // 2 Dec: one cap for the whole game (was 50 for the story, then 75)
+const MAXLV = () => window.IA_TEST ? 200 : MAX_LVL;   // 2 Dec: 100 for the whole game; tester builds 200
 
 // 13 per family: four intensify chains (line 0–3: mild → core → intense) and the family's Heart (line 4),
 // which lives at the city shrine and can't be found in the wild.
@@ -7496,7 +7496,7 @@ async function talkSuperboss() {
   if (doom) await startWayBack();
 }
 async function heartRematch(t) {
-  const lv = 60 + WHEEL.indexOf(t);   // 60 to 69 after the main story (the cap is 75 by then)
+  const lv = 60 + WHEEL.indexOf(t);   // 60 to 69 after the main story
   const c = await ask(`${bound()[t] ? 'The bound Heart' : 'The Heart'} of ${TOWNS[t].name} stirs at your step, far stronger than before. (Lv ${lv})`, ['Face it', 'Leave it']); if (c !== 0) return;
   const r = await battle(newManif(heartOf(t), lv), { owner:TOWNS[t].name });
   if (r === 'blackout') return blackout(); if (r !== 'won') return;
@@ -19864,7 +19864,7 @@ function moreToDo(doom) {
     ['#c84a3a', 'The Hearts will face you again at their shrines, far stronger, and the notice boards have new bounties.'],
     ['#8a8680', 'Help enough of them, and the well goes deeper than anyone has seen. And the Conductor is still conducting, in the dark of the Hollow Way.'] ];
   return { k:'Not the end', h:'There\'s more out there', p:doom ? 'The Chord is sung. The Welkin is quiet. But the story isn\'t finished with you yet.' : 'The Welkin is awake, and loud, and its own again. But the story isn\'t finished yet.',
-    extra:L.map(([c, t]) => li(c, t)).join('') + '<p style="font-size:13px;color:var(--muted);margin-top:8px">The level cap is now 100. Wild Manifs everywhere have grown stronger.</p>' };
+    extra:L.map(([c, t]) => li(c, t)).join('') + '<p style="font-size:13px;color:var(--muted);margin-top:8px">Wild Manifs everywhere have grown stronger.</p>' };
 }
 // Test build: no saves. Pick a checkpoint every time.
 // Test build: a new journey where, the moment your starter is yours, every Manif is at Lv 200 and every other Manif is in the Satchel.
