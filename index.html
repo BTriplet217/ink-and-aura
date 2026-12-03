@@ -5656,8 +5656,10 @@ function setDlg(text, hold) {
   text = fillP(text);
   let who; ({ who, text } = speakerOf(text, hold));
   // A line that is all description (no one speaking, wrapped in brackets) shows in the narration box, without the brackets.
-  const narr = !who && /^\s*\([\s\S]*\)\s*$/.test(text) && (text.match(/\(/g) || []).length === 1;
+  let narr = !who && /^\s*\([\s\S]*\)\s*$/.test(text) && (text.match(/\(/g) || []).length === 1;
   if (narr) text = text.trim().slice(1, -1).trim();
+  // 2 Dec: any line nobody says (no speaker, not a quote, not a question waiting on a choice) is description, so it uses the narration box too.
+  if (!narr && !who && !hold && S && scene !== 'title' && scene !== 'boot' && text.trim() && !/^\s*["“'‘]/.test(text)) narr = true;
   dlgEl.classList.toggle('narr', narr);
   // When you speak, the tag says "You" and the box looks different (cool blue, tag on the right), so it's always clear who's talking.
   if (who && S && S.name && who === S.name) who = 'You';
