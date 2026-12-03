@@ -729,14 +729,14 @@ Object.assign(ITEMS, {
 ITEMS.cake.price = 30; ITEMS.tonic.price = 120;
 // Full descriptions, shown in shops and the Bag when an item is highlighted.
 const ITEM_INFO = {
-  cake:'Restores about half of one Manif\'s Health. Use it in battle or from the Bag.',
-  tonic:'Restores all of one Manif\'s Health. Use it in battle or from the Bag.',
-  salts:'Brings back a Manif that was overwhelmed, with half its Health. You choose who. Use it in battle or from the Bag.',
-  wind:'Brings back a Manif that was overwhelmed, with all of its Health. You choose who. Use it in battle or from the Bag.',
-  hearth:'Restores half the Health of every Manif in your Chorus at once. Best saved for a hard battle.',
-  charm:'In battle: +30 Understanding with the Manif you\'re facing. At 100% a wild one settles and will stay with you; a Holder\'s goes back to them, understood. No use when several face you at once, or on the Hush.',
-  ember:'In battle: sharply raises one Manif\'s Force (how hard its Expressions hit) for the rest of the meeting.',
-  iron:'In battle: sharply raises one Manif\'s Poise (how well it takes a hit) for the rest of the meeting.',
+  cake:'Restores about half of one Manif\'s Health. Use it in a meeting or from the Bag.',
+  tonic:'Restores all of one Manif\'s Health. Use it in a meeting or from the Bag.',
+  salts:'Brings back a Manif that was overwhelmed, with half its Health. You choose who. Use it in a meeting or from the Bag.',
+  wind:'Brings back a Manif that was overwhelmed, with all of its Health. You choose who. Use it in a meeting or from the Bag.',
+  hearth:'Restores half the Health of every Manif in your Chorus at once. Best saved for a hard meeting.',
+  charm:'In a meeting: +30 Understanding with the Manif you\'re facing. At 100% a wild one settles and will stay with you; a Holder\'s goes back to them, understood. No use when several face you at once, or on the Hush.',
+  ember:'In a meeting: sharply raises one Manif\'s Force (how hard its Expressions hit) for the rest of the meeting.',
+  iron:'In a meeting: sharply raises one Manif\'s Poise (how well it takes a hit) for the rest of the meeting.',
   quill:'From the Bag: one Manif you choose gains a level straight away.',
   veil:'From the Bag: for five minutes your aura reads Neutral, so shops and people treat you as plain.',
   waystone:'From the Bag: takes you straight home to Vellum, from anywhere.'
@@ -6382,7 +6382,7 @@ async function wrenTopics(first) {
 async function saveMenu() {
   if (TEST_BUILD) return say('This is the test build. Nothing is saved here: every time you open it you pick a checkpoint from the title screen.');
   const c = await choose([{ label:'Save now', sub:'also saves itself as you play' }, { label:'Copy save code', sub:'to move this journey to another device' }, { label:'Load a save code', sub:'replaces the journey on this device' }, 'Back']);
-  if (c === 0) return say(saveGame() ? 'Your journey is written down. (Saved on this device. It also saves itself whenever you move between areas or finish a battle.)' : 'This browser won\'t let the page save right now.');
+  if (c === 0) return say(saveGame() ? 'Your journey is written down. (Saved on this device. It also saves itself whenever you move between areas or finish a meeting.)' : 'This browser won\'t let the page save right now.');
   if (c === 1) { saveGame(); const code = 'IA1:' + btoa(unescape(encodeURIComponent(localStorage.getItem(SAVE_KEY))));
     let ok = false; try { await navigator.clipboard.writeText(code); ok = true; } catch (e) {}
     if (!ok) { try { window.prompt('Copy this save code:', code); ok = true; } catch (e) {} }
@@ -6840,7 +6840,7 @@ async function bagMenu() {
     if (it.veil) { S.items.veil--; S.veil = it.veil; closeSheet(); auraPulse = 1; await say('You drape the Grey Veil over your shoulders. For a while, everyone will read you as Neutral.'); continue; }
     if (it.home) { S.items.waystone--; closeSheet(); await fadeTo(1, 400); S.map = 'vellum'; S.x = 16; S.y = 18; S.dir = 'up'; buildWorld('vellum'); playMusic(themeFor('vellum')); await fadeTo(0, 400); toast('Vellum', 'Waystone'); return; }
     if (it.fieldUse) { closeSheet(); await it.fieldUse(); return; }
-    if (it.res || it.healAll || it.atk || it.def || it.custom) { await say('That only works in battle.'); continue; }
+    if (it.res || it.healAll || it.atk || it.def || it.custom) { await say('That only works in a meeting.'); continue; }
     const pool = it.revive ? S.party.concat(S.satchel).filter(m => m.hp <= 0) : S.party.concat(S.satchel);
     if (!pool.length) { await say(it.revive ? 'Nobody needs reviving.' : 'Nobody to use it on.'); continue; }
     const j = await listChoose(pool, { title:`Use ${it.name} on...`, render:manifRow });
@@ -9267,11 +9267,11 @@ Object.assign(ITEMS, {
   marrow:   { name:'Marrow Wine',    custom:'marrow',   desc:'The whole Chorus: Force and Poise up', price:480, forbidden:true }
 });
 Object.assign(ITEM_INFO, {
-  bloodink:'Ink pressed out of a feeling someone didn\'t want to give up. One Manif\'s Force rises sharply, and it loses a tenth of its Health. Battle only.',
-  needle:'A copper Choir needle. It draws a quarter of the foe\'s Health out and pours it into one of your Manifs. Battle only. Not used on the Hush.',
-  phial:'The same grey vial the clinics use. A wild foe goes slack: its intensity drops a step and Understanding jumps by 45. Battle only. Wild Manifs only.',
-  ash:'A sliver of the burned capital. Every overwhelmed Manif in your Chorus comes back at full Health. Battle only.',
-  marrow:'Wine with bone marrow stirred in. Your whole Chorus gains Force and Poise. Battle only.'
+  bloodink:'Ink pressed out of a feeling someone didn\'t want to give up. One Manif\'s Force rises sharply, and it loses a tenth of its Health. Meetings only.',
+  needle:'A copper Choir needle. It draws a quarter of the foe\'s Health out and pours it into one of your Manifs. Meetings only. Not used on the Hush.',
+  phial:'The same grey vial the clinics use. A wild foe goes slack: its intensity drops a step and Understanding jumps by 45. Meetings only. Wild Manifs only.',
+  ash:'A sliver of the burned capital. Every overwhelmed Manif in your Chorus comes back at full Health. Meetings only.',
+  marrow:'Wine with bone marrow stirred in. Your whole Chorus gains Force and Poise. Meetings only.'
 });
 SHOPS.forbidden = { name:'The Back Room', stock:['bloodink', 'needle', 'phial', 'ash', 'marrow'], dark:true };
 async function useForbidden(m, k, it) {
@@ -9473,7 +9473,7 @@ function rideTick(dt) {
 }
 // ---------------------------------------------------------------- the fair
 const FAIR_FOOD = { apple:{ name:'Candied Apple', heal:.35, desc:'Restores some Health', price:25 }, cocoa:{ name:'Fair Cocoa', heal:.6, desc:'Restores most of one Manif\'s Health', price:60 }, fritter:{ name:'Honey Fritter', healAll:.3, desc:'Heals the whole Chorus a little', price:90 } };
-Object.assign(ITEMS, FAIR_FOOD); Object.assign(ITEM_INFO, { apple:'Sticky, red and far too sweet. Restores about a third of one Manif\'s Health.', cocoa:'Thick, dark and scalding. Restores most of one Manif\'s Health.', fritter:'Fried dough soaked in honey. Shared round, it heals your whole Chorus a little. Battle only.' });
+Object.assign(ITEMS, FAIR_FOOD); Object.assign(ITEM_INFO, { apple:'Sticky, red and far too sweet. Restores about a third of one Manif\'s Health.', cocoa:'Thick, dark and scalding. Restores most of one Manif\'s Health.', fritter:'Fried dough soaked in honey. Shared round, it heals your whole Chorus a little. Meetings only.' });
 SHOPS.fairfood = { name:'Fair Food', stock:['apple', 'cocoa', 'fritter'] }; BATTLE_ITEMS.push('apple', 'cocoa', 'fritter');
 SET.stand = p => { const g = new THREE.Group(), c = p.c || '#c0503a'; sBox(g, 1.4, .8, .7, '#8a6a48', 0, .4, 0); sBox(g, 1.5, .08, .8, '#f3e7c9', 0, .84, 0);
   for (const sx of [-.65, .65]) sCyl(g, .04, .04, 1.4, '#5d3c25', sx, 1.1, -.3, null, { ink:0 });
@@ -15361,7 +15361,7 @@ saveMenu = async function () {
   opts.push({ label:'Save to a file', sub:'move the journey by file', k:'file' }, { label:'Load from a file', sub:'replaces the journey on this device', k:'lfile' }, 'Back');
   const pick = await choose(opts); if (pick < 0 || typeof opts[pick] === 'string') return; const k = opts[pick].k;
   if (k === 'save') { const ok = saveGame(); if (!ok) return say('This browser won\'t let the page save right now.');
-    if (!doc) return say('Your journey is written down. (Saved on this device. It also saves itself whenever you move between areas or finish a battle.)');
+    if (!doc) return say('Your journey is written down. (Saved on this device. It also saves itself whenever you move between areas or finish a meeting.)');
     await say('(Saving to your Claude account...)'); const up = await pushCloud();
     return say(up ? 'Saved on this device and to your Claude account. On another device, open the game in Claude and choose Menu → Save → Load from my Claude account.' : 'Saved on this device. Your Claude account couldn\'t be reached just now, so try again in a moment, or use Save to a file.'); }
   if (k === 'cloud') { let snap = null; try { snap = await withTimeout(doc.get(), 10000); } catch (e) {}
@@ -20023,7 +20023,7 @@ async function testTitle() {
   S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
   titleComfort(); await fadeTo(0, 600); await titleGate();
-  const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 200' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 200' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 200' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 200' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
+  const c = await choose([{ label:'Before the final meeting', sub:'All 10 Hearts settled · every Manif Lv 200' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 200' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 200' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 200' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
   if (c > 2) $('#title').classList.add('hidden');
   if (c === 5) { await showCredits(); return testTitle(); }
   if (c === 3) { TEST_STOCK = true; return 'new'; }
