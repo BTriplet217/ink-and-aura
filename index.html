@@ -17641,7 +17641,7 @@ async function battleTurn() {
     const its = BATTLE_ITEMS.filter(k => (S.items[k] || 0) > 0);
     opts.push({ label:'Item', sub: its.length ? `${its.length} kinds` : 'none', disabled:!its.length });
     if (numb && !its.length) { acts.push({ m, kind:'pass' }); i++; continue; }   // numb and nothing in the Bag: it just stands there
-    opts.push(i > 0 && !B.opt.feelOnly ? { label:'← Back' } : B.opt.feelOnly ? { label:'Call on…', sub:`${ashHelpers().filter(t => !B.ashUsed.has(t)).length} on the stair` } : { label:'Step away', sub: B.final ? 'no way back' : 'leave', disabled:B.final });   // 2 Dec: in the Ash battle, the people you helped
+    opts.push(i > 0 && !B.opt.feelOnly ? { label:'← Back' } : B.opt.feelOnly ? { label:'Call on…', sub:`${ashHelpers().filter(t => ashLeft(t) > 0).length} with you` } : { label:'Step away', sub: B.final ? 'no way back' : 'leave', disabled:B.final });   // 2 Dec: in the Ash battle, the people you helped
     if (numb) opts.push({ label:'Skip', sub:'let it stand this turn' });   // 29 Nov: a numb Manif can pass instead of using an item
     const c = await choose(opts, { layout:'grid', cancel: i > 0 }), nmv = SL.length;
     if (B.opt.feelOnly && c === nmv + 3) { const t = await ashCallOn(); if (!t) continue; acts.push({ m, kind:'help', who:t }); i++; continue; }
@@ -19231,8 +19231,8 @@ const ASH_MEMS = [
   { c:'ANGER', want:'release', see:'(Soldiers on the walls. Somebody is shouting an order, over and over.)',
     ash:'Ash: They used our anger to hold the walls. Bottled it, poured it into the soldiers. And when it ran out, they left.',
     yes:'Ash: (Red, at last, real red.) It IS fair to be angry. Two hundred years and nobody said that. Say it again.', no:'Ash: Don\'t tell me to let it go. I\'m made of letting go.' },
-  { c:'FEAR', want:'release', see:'(A cellar door, and many feet on the steps, and a child counting under her breath.)',
-    ash:'Ash: The children were sent to the cellars. They counted, to be brave. Up to a hundred, then start again.',
+  { c:'FEAR', want:'release', see:'(A cellar door, and many feet on the steps, and somebody counting under their breath.)',
+    ash:'Ash: The old and the sick were sent to the cellars. They counted, to be brave. Up to a hundred, then start again.',
     yes:'Ash: (The cellar door goes violet, then open.) You\'re right. They were frightened, and they had every reason. Somebody should have said so.', no:'Ash: Don\'t tell them it\'ll be all right. You don\'t know that. Nobody did.' },
   { c:'SURPRISE', want:'ahead', see:'(A fair at the edge of town. A wheel of lanterns, half-built, waiting for the festival.)',
     ash:'Ash: The Lantern Festival was nine days away. They built the wheel early that year. Nobody ever lit it.',
@@ -19243,7 +19243,7 @@ const ASH_MEMS = [
   { c:'DISGUST', want:'release', see:'(A row of jars on a long shelf, labelled in a neat hand. Rage. Calm. Courage.)',
     ash:'Ash: That\'s where they kept the feelings they took from us. Ours. Labelled and shelved, like jam.',
     yes:'Ash: (The labels peel and the jars go green, and empty.) Yes. It\'s sickening. It was always sickening. Thank you for saying so.', no:'Ash: Don\'t look on the bright side of the jars.' },
-  { c:'CONFIDENCE', want:'ahead', see:'(A girl on a rooftop with a kite, the string running out across the river.)',
+  { c:'CONFIDENCE', want:'ahead', see:'(A woman on a rooftop with a kite, the string running out across the river.)',
     ash:'Ash: She had the best kite in the city. She was going to fly it over the walls, to show them we weren\'t afraid.',
     yes:'Ash: (The kite turns orange and climbs, and climbs.) Fly it. Go on. Over the walls.', no:'Ash: She doesn\'t need you to be sad for her. She needs the wind.' },
   { c:'JOY', want:'stay', see:'(A wedding in a courtyard. Somebody has dropped the ring, and everybody is laughing and looking for it.)',
@@ -19255,9 +19255,9 @@ const ASH_MEMS = [
   { c:'CALM', want:'stay', see:'(An old woman on a bench, feeding birds, as the smoke comes over the roofs.)',
     ash:'Ash: She didn\'t run. She said she\'d run enough for one life. She fed the pigeons until it was over.',
     yes:'Ash: (The birds go white and blue, and lift, all together.) Sit with her. That\'s all she wanted. Somebody on the bench.', no:'Ash: She\'s not sad. Don\'t be sad at her.' },
-  { c:'SADNESS', want:'release', see:'(A boy holding a dog that won\'t wake up.)',
-    ash:'Ash: The dog was his best friend. I\'ve lost the boy\'s name. I lost a lot of the names.',
-    yes:'Ash: (The boy\'s grey goes soft and blue, and he cries properly, out loud.) It\'s all right that he\'s crying. It was always all right.', no:'Ash: Don\'t tell him there\'ll be another dog.' },
+  { c:'SADNESS', want:'release', see:'(An old man holding a dog that won\'t wake up.)',
+    ash:'Ash: The dog was his best friend. I\'ve lost the old man\'s name. I lost a lot of the names.',
+    yes:'Ash: (The old man\'s grey goes soft and blue, and he cries properly, out loud.) It\'s all right that he\'s crying. It was always all right.', no:'Ash: Don\'t tell him there\'ll be another dog.' },
   { c:'FEAR', want:'ahead', see:'(A gate in the city wall, half open, and a crowd that hasn\'t decided to go through it.)',
     ash:'Ash: Some of them could have run. The gate was open for an hour. Nobody told them which way was safe.',
     yes:'Ash: (The gate swings wide, violet and silver.) That way. You\'d have told them that way. Some of them would have made it.', no:'Ash: Being sorry doesn\'t open the gate.' },
@@ -19266,49 +19266,49 @@ const ASH_MEMS = [
     yes:'Ash: (The shout turns red and gold and goes up like a flare.) Yes. Shout. Shout with me. ...There. That\'s been waiting a long time.', no:'Ash: I don\'t want calming. I\'ve been calm for two hundred years.' },
 ];
 // when it has shown you everything, it goes back over what you coloured in
-const ASH_AFTER = ['Ash: (It turns the market over in its hands again.) The oranges. I keep coming back to the oranges.', 'Ash: There\'s the river again. Still slow. Still ours.', 'Ash: The teacher. The girl with the kite. The woman on the bench. The boy and his dog. You remember them now. That\'s enough.', 'Ash: I have more, but they\'re smaller now. A spoon. A song somebody hummed. A door that stuck.', 'Ash: (Quietly.) I\'m nearly carried. I can feel it.'];
+const ASH_AFTER = ['Ash: (It turns the market over in its hands again.) The oranges. I keep coming back to the oranges.', 'Ash: There\'s the river again. Still slow. Still ours.', 'Ash: The teacher. The woman with the kite. The woman on the bench. The old man and his dog. You remember them now. That\'s enough.', 'Ash: I have more, but they\'re smaller now. A spoon. A song somebody hummed. A door that stuck.', 'Ash: (Quietly.) I\'m nearly carried. I can feel it.'];
 const ASH_SPREAD = ['Ash breathes out, and grey settles on {m} like snow.', 'The grief of a whole city leans on {m}. It goes a shade greyer.', 'A cold wind full of ash wraps round {m}. It remembers a city it never saw.', '{m} catches a memory that isn\'t its own, and goes quiet and grey.', 'The ash rises and falls, and some of it stays on {m}.', 'Somewhere in the grey, somebody is still calling a name. {m} hears it, and greys.'];
 const ASH_NUMB = ['{m} has gone grey all through. It stands very still, holding the grief like a cup too full to move.', '{m} is all ash now. It can\'t act. Somebody has to feel this with it.'];
 
-// ---- who you helped, and what each of them does when you call on them (once each)
+// ---- who you helped: three of them come down with you, and each can step in twice
+//  three kinds of help: MEND (heals the whole Chorus), LIFT (takes the grey off), STAND (takes the next two griefs)
+const ASH_ROLE = { mend:'Heals your whole Chorus', lift:'Takes all the grey off your greyest Manif', stand:'Takes the next two griefs for your Chorus' };
+const ASH_USES = 2;
 const ASH_HELP = {
-  JOY:{ who:'Hettie Brack', label:'Hettie: the children\'s song', sub:'clears the grey from your Chorus', run:async () => {
-    await say('Hettie Brack: (She claps twice, the way she does in the schoolroom.) Right. The song. All of you, the way we practised.');
-    await say('(From somewhere up the stair, children\'s voices, a bit out of tune: the counting song from Larkhollow. The grey slides off your Chorus like rain off a window.)');
-    for (const m of chorusActive()) ashSet(m, 0); for (const m of chorusActive()) m.hp = Math.min(maxHp(m), m.hp + Math.ceil(maxHp(m) * .25)); } },
-  HOPE:{ who:'Orla Hollis', label:'Orla: the last train', sub:'shows what the next memory needs, and it counts double', run:async () => {
-    await say('Orla Hollis: (She holds her father\'s lamp up over the grey.) The last train waits for the last passenger. Let me see where it\'s going.');
-    B.ashOrla = 1; await say('(Orla\'s lamp finds the shape of the next memory before it comes. You\'ll know what it needs, and it will count twice.)'); } },
-  CALM:{ who:'Lissa Tull', label:'Lissa: a lullaby for a city', sub:'Ash rests: no grey for two turns', run:async () => {
-    await say('Lissa Tull: (Very softly.) Shh. Not the Hush\'s kind of shh. The other kind. The kind for sleeping.');
-    await say('Ash: (Its heap settles, the way a tired child settles.) ...Nobody sang to us. Not once.'); B.ashCalm = 2; } },
-  CONFIDENCE:{ who:'Evander', alt:'Herald', label:'Evander: stand in front', altLabel:'Herald: stand in front', sub:'the next two griefs land on them, not your Chorus', run:async () => {
-    if (evAlt('CONFIDENCE')) await say('Herald: (He plants his staff and steps in front of your Chorus.) By order of Highcrest, which is to say, by my own order: let it fall on me.');
-    else await say('Evander: (He steps in front of your Chorus and squares up to a heap of grief.) Give it here. I can carry a bit. That\'s what I train for.');
-    B.ashShield = 2; } },
-  SURPRISE:{ who:'Tibbs Pim', label:'Tibbs: "Boo!"', sub:'startles out a memory it was keeping, already in colour', run:async () => {
-    await say('Tibbs Pim: (He jumps out from behind you.) BOO!');
-    await say('Ash: (The whole heap jumps. Then, unbelievably, it laughs.) ...The fair. The ghost train at the fair. We used to scream on purpose. I\'d forgotten you could be frightened for fun.');
-    ashColour('SURPRISE'); await ashGain(9, 'A memory, already in colour'); } },
-  SADNESS:{ who:'Ewan', label:'Ewan: ring the bell rope', sub:'a toll for the city: Understanding rises', run:async () => {
-    await say('Ewan: (He takes the bell rope from his coat and pulls it once. Far above, in Sorrowmere, a bell rings.) That one\'s for Ash. Somebody should\'ve rung it two hundred years ago.');
-    await say('Ash: (It goes very still and listens to the bell the whole way to the end.)'); await ashGain(10, 'The bell for Ash'); } },
-  FEAR:{ who:'Ossie Crane', label:'Ossie: say he\'s scared', sub:'takes all the grey off your greyest Manif', run:async () => {
-    await say('Ossie Crane: (His voice wobbles.) I\'m scared. Of all of it. Of you, a bit. Sorry. But I came anyway.');
-    await say('Ash: (Gently.) The children in the cellars counted to a hundred. You can count too. ...We\'re not going to hurt you.');
-    const v = chorusActive().slice().sort((a, b) => ashOf(b) - ashOf(a))[0]; if (v) { ashSet(v, 0); await say(`(The grey lifts off ${nm(v)} all at once, as if somebody else had picked it up.)`); } await ashGain(4); } },
-  SHAME:{ who:'Tobias Fenn', label:'Tobias: say his thing out loud', sub:'Ash tells the memory it was ashamed of', run:async () => {
-    await say('Tobias Fenn: (He steps forward, red to the ears.) I kept a secret for years and it nearly ate my family. I said it out loud in the square. You can say yours.');
-    await say('Ash: (A long silence.) ...We didn\'t all fight. Some of us hid. Some of us hid and were glad it was somebody else\'s house. That\'s in me too.');
-    await say('(Something shifts deep in the grey, and goes the soft mauve of a curtain opened.)'); ashColour('SHAME'); await ashGain(9, 'The thing it was hiding'); } },
-  DISGUST:{ who:'Wynn Ferrow', label:'Wynn: don\'t look away', sub:'your next wrong answer counts as right', run:async () => {
-    await say('Wynn Ferrow: (She crouches down right next to the heap, close enough to touch it.) I know rot. I know what people look away from. I\'m not looking away.');
-    B.ashWynn = 1; await say('(While Wynn is looking, even a clumsy answer will be heard as the right one. Once.)'); } },
-  ANGER:{ who:'Corra Vane', label:'Corra: ask what it\'s for', sub:'Ash answers; its grief spreads half as often', run:async () => {
-    await say('Corra Vane: Grief\'s always for something. So. What\'s yours for?');
-    await say('Ash: (It has to think about that.) ...For them. So that somebody knows they were there. So that it MATTERED.');
-    await say('Corra Vane: Then it\'s not a weight. It\'s a job. We can share a job.'); B.ashCorra = 1; await ashGain(5); } },
+  JOY:{ who:'Hettie Brack', name:'Hettie', role:'mend', line:'Hettie Brack: (She claps twice, the way she does in the schoolroom.) Right. The song. All of you, the way we practised.', after:'(From up the stair, children\'s voices, a bit out of tune: the counting song from Larkhollow.)' },
+  CALM:{ who:'Lissa Tull', name:'Lissa', role:'mend', line:'Lissa Tull: (Very softly.) Shh. Not the Hush\'s kind of shh. The other kind. The kind for sleeping.', after:'Ash: (Its heap settles, the way a tired child settles.) ...Nobody sang to us. Not once.' },
+  HOPE:{ who:'Orla Hollis', name:'Orla', role:'mend', line:'Orla Hollis: (She holds her father\'s lamp up over your Chorus.) The last train waits for the last passenger. Nobody gets left on this platform.', after:'(The lamp\'s warm light settles over your Chorus.)' },
+  FEAR:{ who:'Ossie Crane', name:'Ossie', role:'lift', line:'Ossie Crane: (His voice wobbles.) I\'m scared. Of all of it. Of you, a bit. Sorry. But I came anyway.', after:'Ash: (Gently.) The people in the cellars counted to a hundred. You can count too. ...We\'re not going to hurt you.' },
+  SHAME:{ who:'Tobias Fenn', name:'Tobias', role:'lift', line:'Tobias Fenn: (He steps forward, red to the ears.) I kept a secret for years and it nearly ate my family. I said it out loud. You can put yours down too.', after:null },
+  ANGER:{ who:'Corra Vane', name:'Corra', role:'lift', line:'Corra Vane: Grief\'s always for something. So. What\'s yours for?', after:'Ash: (It has to think about that.) ...For them. So that somebody knows they were there.' },
+  SURPRISE:{ who:'Tibbs Pim', name:'Tibbs', role:'lift', line:'Tibbs Pim: (He jumps out from behind you.) BOO!', after:'Ash: (The whole heap jumps. Then, unbelievably, it laughs.) ...The ghost train at the fair. I\'d forgotten you could be frightened for fun.' },
+  CONFIDENCE:{ who:'Evander', alt:'Herald', name:'Evander', altName:'The Herald', role:'stand', line:'Evander: (He steps in front of your Chorus and squares up to a heap of grief.) Give it here. I can carry a bit. That\'s what I train for.', altLine:'Herald: (He plants his staff and steps in front of your Chorus.) By order of Highcrest, which is to say, by my own order: let it fall on me.', after:null },
+  DISGUST:{ who:'Wynn Ferrow', name:'Wynn', role:'stand', line:'Wynn Ferrow: (She steps in front of your Chorus.) I know rot. I know what people look away from. Let it land on me. I won\'t look away.', after:null },
+  SADNESS:{ who:'Ewan', name:'Ewan', role:'stand', line:'Ewan: (He wraps the bell rope round his fist and plants his feet in front of your Chorus.) I\'ve pulled a bell for a whole city. I can hold a bit of its weight.', after:null },
 };
+const ashHName = t => { const h = ASH_HELP[t]; return h.alt && evAlt(t) ? h.altName : h.name; };
+const ashLeft = t => ASH_USES - ((B.ashUsed && B.ashUsed.get(t)) || 0);
+function ashHelpers() { try { const all = wellHelped().filter(t => ASH_HELP[t]); return B && B.ashTeam ? B.ashTeam : all; } catch (e) { return []; } }
+function ashAllHelped() { try { return wellHelped().filter(t => ASH_HELP[t]); } catch (e) { return []; } }
+// before the first memory: you choose who comes with you
+async function ashPickTeam() {
+  const all = ashAllHelped(); B.ashUsed = new Map();
+  if (all.length <= 3) { B.ashTeam = all.slice(); if (all.length) await say(`(${all.map(ashHName).join(', ').replace(/, ([^,]*)$/, ' and $1')} came down the stair with you.)`); return; }
+  await say(`(${all.length} of the people you helped are waiting at the top of the stair. Three can come down with you.)`);
+  const team = [];
+  while (team.length < 3) {
+    const left = all.filter(t => !team.includes(t));
+    const i = await ask(`Who comes down with you? (${team.length + 1} of 3)`, left.map(t => ({ label:ashHName(t), sub:ASH_ROLE[ASH_HELP[t].role] })), { cancel:false });
+    if (i < 0 || i >= left.length) continue; team.push(left[i]); }
+  B.ashTeam = team; await say(`(${team.map(ashHName).join(', ').replace(/, ([^,]*)$/, ' and $1')} come down the stair with you. The others wait at the top.)`);
+}
+async function ashRunHelp(t) {
+  const h = ASH_HELP[t], alt = h.alt && evAlt(t); await say(alt ? h.altLine : h.line); if (h.after) await say(h.after);
+  if (h.role === 'mend') { for (const m of chorusActive()) m.hp = Math.min(maxHp(m), m.hp + Math.ceil(maxHp(m) * .35)); await say('(Your Chorus gets back some of its Health.)'); }
+  else if (h.role === 'lift') { const v = chorusActive().slice().sort((a, b) => ashOf(b) - ashOf(a))[0];
+    if (v && ashOf(v)) { ashSet(v, 0); await say(`(The grey lifts off ${nm(v)} all at once, as if somebody else had picked it up.)`); } else await say('(Nobody is grey yet, but the stair feels lighter.)'); }
+  else { B.ashShield = 2; B.ashShieldWho = ashHName(t); await say(`(The next two griefs will land on ${B.ashShieldWho}, not your Chorus.)`); }
+}
 
 // ---- state helpers
 const ashOf = m => (B.ash && B.ash.get(m)) || 0;
@@ -19328,10 +19328,10 @@ async function ashGain(n, label, right) { B.res = Math.min(right ? 100 : 99, B.r
 
 // ---- each turn: Ash shows the next memory
 async function ashRound() {
-  if (!B.ashInit) { B.ashInit = 1; B.ash = new Map(); B.ashI = -1; B.ashUsed = new Set();
+  if (!B.ashInit) { B.ashInit = 1; B.ash = new Map(); B.ashI = -1; B.ashUsed = new Map();
     await say('(Ash will show you its city, one memory at a time. Reach Out and answer what each memory needs: Listen, Validate or Encourage. The right answer brings the memory back into colour.)');
     await say('(Its grief will spread into your Chorus. A Manif that answers rightly lets its own grey go. "Hold close" takes grey off another. At full grey, a Manif can\'t act.)');
-    if (ashHelpers().length) await say(`(The people you helped are on the stair behind you. "Call on…" lets each of them step in once. ${ashHelpers().length} of them came.)`); }
+    await ashPickTeam(); if (B.ashTeam.length) await say('("Call on…" lets each of them step in twice.)'); }
   // a new memory every turn: all sixteen in order, then the ones still grey come round again, then it goes back over what you coloured
   if (!B.ashQ) { B.ashQ = ASH_MEMS.map((_, i) => i); B.ashLit = new Set(); B.ashN = 0; }
   if (!B.ashQ.length) { B.ashQ = ASH_MEMS.map((_, i) => i).filter(i => !B.ashLit.has(i));   /* the grey ones come round again, as often as it takes */
@@ -19343,7 +19343,6 @@ async function ashRound() {
     if (B.ashOrla) await say(`(Orla's lamp: this one wants you to ${M.want === 'stay' ? 'Listen' : M.want === 'release' ? 'Validate' : 'Encourage'}.)`); }
   else await say(ASH_AFTER[(B.ashN++) % ASH_AFTER.length]);
 }
-function ashHelpers() { try { return wellHelped().filter(t => ASH_HELP[t]); } catch (e) { return []; } }
 
 // ---- Reach Out, during the Ash battle
 async function ashReach(m) {
@@ -19369,7 +19368,7 @@ async function ashHold(m) {
 async function ashSpread() {
   if (B.ashCalm > 0) { B.ashCalm--; return say('(Ash rests in the lullaby. Nothing spreads this turn.)'); }
   if (B.ashCorra && B.turn % 2) return say('Ash: (It thinks about what its grief is for, and keeps it to itself a while.)');
-  if (B.ashShield > 0) { B.ashShield--; return say(evAlt('CONFIDENCE') ? '(The grey settles on the Herald\'s shoulders instead. He doesn\'t move.)' : '(The grey settles on Evander instead. He rolls his shoulders and stays put.)'); }
+  if (B.ashShield > 0) { B.ashShield--; return say(`(The grey settles on ${B.ashShieldWho || 'them'} instead. They stay put.)`); }
   const pool = chorusActive().filter(m => ashOf(m) < 3 && !B.guard.has(m)); if (!pool.length) return say('Ash: (It looks at your Chorus, grey all through, and waits for somebody to feel it with them.)');
   const v = pickA(pool), n = ashOf(v) + 1; hitFlash(v); sfx('debuff');
   v.hp = Math.max(1, v.hp - Math.ceil(maxHp(v) * .08)); ashSet(v, n);
@@ -19379,12 +19378,12 @@ async function ashSpread() {
 }
 // ---- Call on…
 async function ashCallOn() {
-  const H = ashHelpers().filter(t => !B.ashUsed.has(t));
-  if (!H.length) { await say('(Everyone on the stair has already done what they can. They\'re still there.)'); return null; }
-  const i = await choose(H.map(t => { const h = ASH_HELP[t], alt = h.alt && evAlt(t); return { label:alt ? h.altLabel : h.label, sub:h.sub }; }).concat([{ label:'Back' }]), { cancel:true });
-  if (i < 0 || i >= H.length) return null; return H[i];
+  const H = ashHelpers(); if (!H.length) { await say('(Nobody came down the stair with you.)'); return null; }
+  const H2 = H.filter(t => ashLeft(t) > 0); if (!H2.length) { await say('(Everyone with you has already done what they can. They\'re still here.)'); return null; }
+  const i = await choose(H.map(t => ({ label:`${ashHName(t)} (${ashLeft(t)} left)`, sub:ASH_ROLE[ASH_HELP[t].role], disabled:ashLeft(t) <= 0 })).concat([{ label:'Back' }]), { cancel:true });
+  if (i < 0 || i >= H.length || ashLeft(H[i]) <= 0) return null; return H[i];
 }
-async function ashHelp(t) { B.ashUsed.add(t); const h = ASH_HELP[t]; sfx('settle'); await h.run(); renderBHUD(); }
+async function ashHelp(t) { B.ashUsed.set(t, (B.ashUsed.get(t) || 0) + 1); sfx('settle'); await ashRunHelp(t); renderBHUD(); }
 
 // ---- hooks into the battle
 { const _bt = battleTurn; battleTurn = async function () { if (B && B.opt && B.opt.feelOnly) await ashRound(); return _bt(); }; }
@@ -19508,7 +19507,7 @@ ASH_MEMS.push(
     ash:'Ash: The baker gave the heel of every loaf to whoever was first in the queue. People got up early just for the heel.',
     yes:'Ash: (The bread goes golden, the sill goes blue.) Stand in the queue with me. Just for the heel.', no:'Ash: It\'s only bread. That\'s why it matters.' },
   { c:'HOPE', want:'ahead', see:'(Swings in a little park, still moving, as if someone has only just jumped off.)',
-    ash:'Ash: The children were going to have a new park. The swings went in the week before. They got to use them for six days.',
+    ash:'Ash: The city was going to have a new park. The swings went in the week before. Grown people queued to have a go. They got six days.',
     yes:'Ash: (The swings turn green and red and keep swinging.) Six days is still days. Somebody should build the rest of the park.', no:'Ash: Being sad about the swings doesn\'t push them.' },
   { c:'CALM', want:'stay', see:'(A windmill on the hill above the city, turning very slowly.)',
     ash:'Ash: You could see the mill from every street. When the sails turned slowly, everyone knew it was a calm day.',
@@ -19532,8 +19531,21 @@ ASH_MEMS.push(
 
 // ---- building a place out of the game's own pieces
 const MEMSC = { scene:null, cam:null, built:null, t0:0 };
+// nobody in a memory of the burning smiles unless the memory is a happy one (3 Dec)
+const MS_MOOD = { FEAR:'fear', SADNESS:'sad', SHAME:'shame', ANGER:'angry', HOPE:'neutral', SURPRISE:'surprised' };
+const MS_CUR = { mood:null, colour:false };
+function msFace(g, md) { try { const inner = g.userData.inner || g.children[0]; if (!md || !inner) return; inner.userData.baseMood = md; setFace(g, md); } catch (e) {} }
+// a pear: a round bottom, a smaller top, a little stem
+function msPear(sc, x, y, z, c = '#e2c83a') { const g = new THREE.Group(), m = toon(c);
+  g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.075, 12, 10), m), 0, .07, 0)); g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 10), m), 0, .14, 0));
+  g.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.008, .008, .05, 6), toon('#5a3a22')), 0, .2, 0)); g.position.set(x, y, z); g.rotation.z = (Math.random() - .5) * .4; sc.add(g); return g; }
+// chalk writing on a board, drawn to a texture
+function msChalk(sc, text, x, y, z, w = 2.2, h = .9) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 210; const c = cv.getContext('2d');
+  c.fillStyle = 'rgba(245,242,230,.92)'; c.font = '600 96px "Gochi Hand", "Schoolbell", cursive'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 256, 108);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map:t, transparent:true, depthWrite:false }));
+  m.position.set(x, y, z); sc.add(m); return m; }
 const msAt = (o, x, z, ry = 0, s = 1) => { o.position.set(x, 0, z); o.rotation.y = ry; if (s !== 1) o.scale.multiplyScalar(s); return o; };
-function msPerson(sc, x, z, ry, t, k, o = {}) { const g = buildPerson({ ...roomLook(t, k, o), pose:o.pose || 'idle' }); msAt(g, x, z, ry); if (o.kneel) { g.position.y = -.25; g.rotation.x = .35; } sc.add(g); return g; }
+function msPerson(sc, x, z, ry, t, k, o = {}) { const L = { ...roomLook(t, k, o), pose:o.pose || 'idle' }; if (o.old) L.hair = '#d4cec4'; L.small = false; const g = buildPerson(L); msAt(g, x, z, ry); msFace(g, o.mood || MS_CUR.mood); if (o.kneel) { g.position.y = -.25; g.rotation.x = .35; } sc.add(g); return g; }
 function msHouse(sc, x, z, w, wall, roof, ry = 0) { const g = new THREE.Group();
   g.add(at(inkBox(w, 1.5, 2, toon(wall, { surf:'plaster' }), .04), 0, .75, 0));
   const r = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, w + .2, 3), toon(roof, { surf:'roof' })); r.rotation.z = Math.PI / 2; r.scale.set(1, 1, .9); r.position.y = 1.9; g.add(r);
@@ -19547,11 +19559,11 @@ function msGround(sc, c, surf = 'ground', w = 24) { const m = new THREE.Mesh(new
 function msWater(sc, x, z, w, d) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), toon('#4a8ab8', { surf:'water' })); m.rotation.x = -Math.PI / 2; m.position.set(x, .02, z); sc.add(m); return m; }
 function msRoom(sc, floor, wall) { msGround(sc, floor, 'wood', 12); msBox(sc, 9, 3.2, .2, wall, 0, 1.6, -2.4, { surf:'plaster' }); msBox(sc, .2, 3.2, 6, wall, -4.4, 1.6, .5, { surf:'plaster' }); msBox(sc, .2, 3.2, 6, wall, 4.4, 1.6, .5, { surf:'plaster' }); }
 const MS_SCENES = [
-  sc => { msGround(sc, '#b8a888', 'stone'); for (const [x, c] of [[-2.6, '#d8443a'], [0, '#3a7ad8'], [2.6, '#e0a020']]) { msSet(sc, 'stand', x, -1.2, 0, { c }); msSet(sc, 'crates', x + .7, -.3); } msSet(sc, 'sacks', -1.3, .4);
-    msPerson(sc, -.8, 1, .4, 'JOY', 1); msPerson(sc, 1.2, .8, -.6, 'HOPE', 2); msPerson(sc, 2.4, 1.4, -1.8, null, 4, { small:true }); msTree(sc, -4, -2.4); msSet(sc, 'lamp', 3.8, 0); return { pos:[0, 3, 6.5], at:[0, .8, -.6], sky:'#f2d6a2' }; },
+  sc => { msGround(sc, '#b8a888', 'stone'); for (const [x, c] of [[-2.6, '#d8443a'], [0, '#3a7ad8'], [2.6, '#e0a020']]) { msSet(sc, 'stand', x, -1.2, 0, { c }); msSet(sc, 'crates', x + .7, -.3); for (let i = 0; i < 9; i++) msPear(sc, x - .56 + (i % 5) * .28 + (i > 4 ? .14 : 0), .88, -1.2 + (i > 4 ? .16 : -.12)); } msSet(sc, 'sacks', -1.3, .4);
+    msPerson(sc, -.8, 1, .4, 'JOY', 1); msPerson(sc, 1.2, .8, -.6, 'HOPE', 2); msPerson(sc, 2.4, 1.4, -1.8, null, 4); msTree(sc, -4, -2.4); msSet(sc, 'lamp', 3.8, 0); return { pos:[0, 3, 6.5], at:[0, .8, -.6], sky:'#f2d6a2' }; },
   sc => { msGround(sc, '#6aa060'); msWater(sc, 0, -.6, 24, 3.6); msSet(sc, 'boat', -1.6, -.4, .3); msSet(sc, 'boat', 2, -1.2, -.2); msTree(sc, -4.2, 1.6, '#5a9a4a', 1.2); msTree(sc, 4, -3.4);
     msPerson(sc, 1, 1.8, -1.5, 'CALM', 3); return { pos:[0, 3.2, 7], at:[0, .4, -.6], sky:'#cfe2f0' }; },
-  sc => { msRoom(sc, '#8a6a4a', '#d8c8a8'); msSet(sc, 'chalkboard', 0, -2.2); for (let i = 0; i < 4; i++) msSet(sc, 'desk', -2.4 + i * 1.6, .6, Math.PI); msSet(sc, 'bookpile', 3.4, -1.6);
+  sc => { msRoom(sc, '#8a6a4a', '#d8c8a8'); msBox(sc, 2.7, 1.4, .05, '#6a4a32', 0, 1.5, -2.27); msBox(sc, 2.5, 1.2, .05, '#2f4a3a', 0, 1.5, -2.24); msChalk(sc, MS_CUR.colour ? '3 + 4 = 7' : '3 + 4 =', 0, 1.5, -2.2); for (let i = 0; i < 4; i++) msSet(sc, 'desk', -2.4 + i * 1.6, .6, Math.PI); msSet(sc, 'bookpile', 3.4, -1.6);
     return { pos:[0, 2.6, 6], at:[0, 1, -1], sky:'#3a2e24' }; },
   sc => { msRoom(sc, '#7a5a3a', '#e8d8b8'); msSet(sc, 'table', 0, 0); msSet(sc, 'stove', -2.8, -1.8); msSet(sc, 'chair', 1.1, .3, -1.2);
     const bowl = new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), toon('#f0f0e8')); bowl.position.set(-.1, .82, 0); sc.add(bowl); const soup = new THREE.Mesh(new THREE.CircleGeometry(.14, 16), toon('#e0a040')); soup.rotation.x = -Math.PI / 2; soup.position.set(-.1, .81, 0); sc.add(soup);
@@ -19560,7 +19572,7 @@ const MS_SCENES = [
     for (const x of [-3, -.5, 2, 4.5]) { const p = msPerson(sc, x, -1.4, 0, 'ANGER', x * 3 & 7, { dark:true }); p.position.y = 2.2; msBox(sc, .05, 1.2, .05, '#3a2a2a', x + .3, 3.4, -1.4); msBox(sc, .5, .35, .03, '#c8302a', x + .55, 3.8, -1.4); }
     return { pos:[0, 3.4, 7], at:[0, 2, -1], sky:'#e8a070' }; },
   sc => { msGround(sc, '#5a4c44', 'stone', 14); for (let i = 0; i < 6; i++) msBox(sc, 2, .3, .6, '#7a6a5a', 0, 2.1 - i * .35, -2.6 + i * .6, { surf:'stone' }); msBox(sc, 1.2, 2, .1, '#4a3022', 2.6, 1, -2.2);
-    for (let i = 0; i < 4; i++) msPerson(sc, -2.4 + i * .8, 1, .3, ['FEAR', 'HOPE', 'CALM', 'JOY'][i], i, { small:true }); msSet(sc, 'candle', 1.4, .4); return { pos:[0, 2.6, 5.6], at:[0, .9, -.6], sky:'#1e1814' }; },
+    for (let i = 0; i < 4; i++) msPerson(sc, -2.4 + i * .8, 1, .3, ['FEAR', 'HOPE', 'CALM', 'JOY'][i], i, { old:i % 2 === 0 }); msSet(sc, 'candle', 1.4, .4); return { pos:[0, 2.6, 5.6], at:[0, .9, -.6], sky:'#1e1814' }; },
   sc => { msGround(sc, '#3a3a4a', 'ground'); msSet(sc, 'ferris', 0, -2.4, 0, {}, 1.2); msSet(sc, 'bunting', -2.6, 0); msSet(sc, 'bunting', 2.6, 0); msSet(sc, 'lamp', -3.6, .8); msSet(sc, 'lamp', 3.6, .8);
     return { pos:[0, 3, 8], at:[0, 2, -2], sky:'#1e2a5a' }; },
   sc => { msGround(sc, '#9a948c', 'stone'); msSet(sc, 'rubble', -2, -1.2); msSet(sc, 'rubble', 2.4, -.6); msSet(sc, 'junk', -3.4, .8); msPerson(sc, 0, 0, .2, null, 2, { kneel:true, dark:true });
@@ -19576,10 +19588,10 @@ const MS_SCENES = [
     return { pos:[0, 2.2, 5], at:[0, .8, -.4], sky:'#d8e0e8' }; },
   sc => { msGround(sc, '#9aa07a'); msSet(sc, 'bench', 0, 0); msPerson(sc, 0, .1, 0, null, 2, { accent:'#c8c0d0' }); for (let i = 0; i < 6; i++) { const b = CRIT.gull ? CRIT.gull({}) : null; if (b) { b.position.set(-2 + i * .8, 0, 1.2 + (i % 2) * .4); b.scale.multiplyScalar(.7); sc.add(b); } }
     msTree(sc, -3.2, -1.6); msTree(sc, 3.4, -2); return { pos:[0, 2.4, 5.4], at:[0, .7, 0], sky:'#c8d4dc' }; },
-  sc => { msGround(sc, '#a09684', 'stone'); const boy = msPerson(sc, -.4, 0, .4, 'SADNESS', 3, { small:true }); boy.position.y = -.2; const d = CRIT.dog({ c:'#a0784a' }); d.position.set(.4, 0, .3); d.rotation.y = -1.2; sc.add(d);
+  sc => { msGround(sc, '#a09684', 'stone'); const boy = msPerson(sc, -.4, 0, .4, 'SADNESS', 3, { old:true, kneel:true }); const d = CRIT.dog({ c:'#a0784a' }); d.position.set(.4, 0, .3); d.rotation.y = -1.2; sc.add(d);
     msHouse(sc, 0, -3, 4, '#c8c0b0', '#6a5a5a'); return { pos:[0, 2, 4.6], at:[0, .6, 0], sky:'#c8c0b0' }; },
   sc => { msGround(sc, '#8a7a6a', 'stone'); msBox(sc, 3, 3.4, 1.2, '#8a7a6a', -3, 1.7, -2, { surf:'stone' }); msBox(sc, 3, 3.4, 1.2, '#8a7a6a', 3, 1.7, -2, { surf:'stone' }); msBox(sc, 3, .8, 1.2, '#8a7a6a', 0, 3, -2, { surf:'stone' });
-    msBox(sc, 1.2, 2.4, .1, '#5a3a22', -1.4, 1.2, -1.3).rotation.y = .8; for (let i = 0; i < 7; i++) msPerson(sc, -2.4 + i * .8, .6 + (i % 2) * .7, Math.PI, null, i, { small:i % 3 === 0 });
+    msBox(sc, 1.2, 2.4, .1, '#5a3a22', -1.4, 1.2, -1.3).rotation.y = .8; for (let i = 0; i < 7; i++) msPerson(sc, -2.4 + i * .8, .6 + (i % 2) * .7, Math.PI, null, i);
     return { pos:[0, 3, 7], at:[0, 1.4, -1.6], sky:'#e0b090' }; },
   sc => { msGround(sc, '#7a5a4a', 'stone'); msSet(sc, 'rubble', -2.6, -1.4); msSet(sc, 'rubble', 2.6, -1); msPerson(sc, 0, 0, 0, 'ANGER', 1, { pose:'open' }); return { pos:[0, 2.2, 5], at:[0, 1.2, 0], sky:'#c06a4a' }; },
   // the eight backups
@@ -19587,7 +19599,7 @@ const MS_SCENES = [
     return { pos:[0, 2.4, 5], at:[0, .9, -.6], sky:'#3a2e24' }; },
   sc => { msGround(sc, '#6aa060'); msSet(sc, 'swings', 0, -1); msTree(sc, -3.2, -2); msTree(sc, 3.4, -1.6, '#5a9a4a'); msSet(sc, 'bench', 2.2, .8, -.4); return { pos:[0, 2.6, 6], at:[0, 1, -1], sky:'#cfe4f2' }; },
   sc => { msGround(sc, '#7aa060'); msSet(sc, 'windmill', 0, -3, 0, {}, 1.1); msTree(sc, -3.4, -.4); msSet(sc, 'hay', 2.6, .4); return { pos:[0, 3.6, 10], at:[0, 3, -3], sky:'#b8d8f0' }; },
-  sc => { msGround(sc, '#b8a888', 'stone'); msSet(sc, 'booth', 0, -1.4, 0, { c:'#d8443a' }); for (let i = 0; i < 4; i++) msPerson(sc, -2 + i * 1.3, 1.4, Math.PI, null, i + 1, { small:i % 2 === 0 }); return { pos:[0, 2.6, 6.4], at:[0, 1, -1], sky:'#f0d6a8' }; },
+  sc => { msGround(sc, '#b8a888', 'stone'); msSet(sc, 'booth', 0, -1.4, 0, { c:'#d8443a' }); for (let i = 0; i < 4; i++) msPerson(sc, -2 + i * 1.3, 1.4, Math.PI, null, i + 1); return { pos:[0, 2.6, 6.4], at:[0, 1, -1], sky:'#f0d6a8' }; },
   sc => { msGround(sc, '#6a8a5a'); for (let i = 0; i < 6; i++) msSet(sc, 'grave', -2.6 + (i % 3) * 2.6, -1.6 + Math.floor(i / 3) * 1.6); msHouse(sc, 0, -4.4, 3, '#c8c0b0', '#5a5a6a'); msTree(sc, 4, -2.6, '#4a7a3a');
     return { pos:[0, 2.8, 5.6], at:[0, .6, -1.4], sky:'#b8c4cc' }; },
   sc => { msRoom(sc, '#6a4a32', '#c8b898'); for (const x of [-3, -1, 1, 3]) msSet(sc, 'bookcase', x, -2.1); msSet(sc, 'table', 0, .4); msSet(sc, 'bookpile', .3, .4); return { pos:[0, 2.4, 5.4], at:[0, 1.2, -1.2], sky:'#2a2018' }; },
@@ -19597,8 +19609,9 @@ const MS_SCENES = [
     msBox(sc, .8, .6, .5, '#3a3a40', .4, .3, -.4, { surf:'metal' }); msBox(sc, 1.4, .06, .8, '#6a6a70', .4, .62, -.4, { surf:'metal' }); msPerson(sc, 1.6, 0, -.8, 'ANGER', 6); return { pos:[0, 2.4, 5], at:[0, .9, -.6], sky:'#1e1612' }; },
 ];
 
-function buildMemScene(key) {
+function buildMemScene(key, colour) {
   const sc = new THREE.Scene(), build = MS_SCENES[key]; if (!build) return null;
+  const mem = ASH_MEMS[key]; MS_CUR.mood = (mem && MS_MOOD[mem.c]) || null; MS_CUR.colour = !!colour;
   sc.add(new THREE.HemisphereLight('#fff6e8', '#6a5a4a', 1.1)); const sun = new THREE.DirectionalLight('#fff0d8', 1.5); sun.position.set(4, 8, 6); sc.add(sun);
   let v; try { v = build(sc); } catch (e) { console.warn('memory scene', key, e); return null; }
   sc.background = new THREE.Color(v.sky || '#cfc6b8'); sc.fog = new THREE.Fog(v.sky || '#cfc6b8', 9, 22);
@@ -19608,7 +19621,7 @@ function buildMemScene(key) {
 // show a place on the whole screen (everything but the dialogue), in grey, or fading into colour
 const memHud = on => { for (const id of ['#bhud', '#chorus', '#cho']) { const e = $(id); if (e) e.style.visibility = on ? 'hidden' : ''; } };
 async function enterMem(key, colour) {
-  const M = buildMemScene(key); if (!M || !B) return false;
+  const M = buildMemScene(key, colour); if (!M || !B) return false;
   const cv = renderer.domElement; await fadeTo(1, 380);
   MEMSC.built = M; MEMSC.t0 = performance.now(); activeScene = M.sc; activeCam = M.cam; M.cam.aspect = innerWidth / innerHeight; M.cam.updateProjectionMatrix();
   cv.style.transition = 'none'; cv.style.filter = 'grayscale(1) brightness(.8) contrast(.92)'; memHud(true);
