@@ -821,7 +821,7 @@ const JOBS = {
   HOPE: [
     { tier:'bright', kind:'give', type:'FEAR', giver:'Widow Lusk', ask:'Widow Lusk: A man conned us out of our savings and I thanked him for it. I keep hoping he\'ll come back and make it right. Bring me some Fear. I need to be afraid of being fooled again.', done:'Lusk turns the Fear over in her hands. "No," she says, testing it. "No more." She laughs until she cries.' },
     { tier:'plain',  kind:'deliver', to:'handfast', giver:'Courier Tibb', ask:'Courier Tibb: Letter for the keeper at Handfast. Nobody here thinks to check the post. Would you?', done:'The keeper reads the letter twice and pays you from a tin.' },
-    { tier:'dark',   kind:'settle', n:3, giver:'Choir collector', ask:'Choir collector: Trothaven owes us. They\'ll pay if their pets get roughed up. Go put three of the wild ones down.', done:'Choir collector: They\'ll pay now. They always believe it\'ll be the last time.' }
+    { tier:'dark',   kind:'settle', n:3, giver:'Choir collector', ask:'Choir collector: Trothaven owes us. They\'ll pay if their pets go missing. Go get three of them.', done:'Choir collector: They\'ll pay now. They always believe it\'ll be the last time.' }
   ],
   CALM: [
     { tier:'bright', kind:'give', type:'ANGER', giver:'Ferryman Tull', ask:'Ferryman Tull: The Choir took my daughter and I said nothing. I breathed. I let it go. I shouldn\'t have let it go. Bring me some Anger.', done:'Tull grips the oar until his knuckles go white. "Where did they take her," he says. It isn\'t a question.' },
@@ -1027,7 +1027,7 @@ const STORIES = {
       r:[`Anything could be out there. Bandits. Wolves. People who'd look at me.`, `{Them} begged me to come to {their} wedding in {place}. I packed. I got as far as the gate.`, `I sent a quilt instead. Took me a year. Every stitch was an apology.`],
       hurt:`No, no, no, this is why I don't go OUT!`, low:`Take me home. Please. I want the four walls.`, plea:`If you keep me, keep me close. Please.` },
     { id:'f_cellar', rel:[['mother','f'],['father','m'],['stepfather','m'],['stepmother','f'],['uncle','m'],['aunt','f']], t:1, meet:`Don't lock the door. Whatever you do. Don't lock the door.`,
-      r:[`When I was small, {Them} locked me in the coal cellar for crying. Sometimes for a day. Sometimes for three.`, `There were rats. I learned to stay very still so they'd think I was dead.`, `{Them}'s been in the ground {n} years and I still can't bear the click of a latch. I sleep with every door in the house open.`],
+      r:[`When I was small, {Them} sent me to bed without supper for crying. Sometimes for days.`, `I learned to cry without making a sound.`, `{Them}'s been in the ground {n} years and I still can't bear the click of a latch. I sleep with every door in the house open.`],
       hurt:`Sorry! Sorry! I'll be quiet, I'll be quiet!`, low:`It's dark. It's so dark. I can hear them in the coal.`, plea:`Don't leave me in the dark.` },
     { id:'f_choir', t:1, meet:`They're watching the house. The grey ones. I know they're watching the house.`,
       r:[`The Choir came to {home} last spring. Smiling. Handing out little bottles at the market.`, `{Them} took one for {their} nerves. Came home quiet. Next week, quieter. Now {Theyre} just sitting and staring at the wall.`, `There's a man in a grey coat who walks past my window every evening at the same hour. He always looks up. Always.`],
@@ -1053,7 +1053,7 @@ const STORIES = {
       r:[`The Choir's men came to {home} at evensong. Barred the doors from outside. Forty-three people.`, `I was late. I was late because {Them} and I had argued. I heard it from the end of the lane.`, `I pulled at the door until my hands gave out. Then the roof came down, and the whole lane went quiet. Like a hand closing.`],
       hurt:`Go on. Nothing you do comes close to that night.`, low:`I'll find every one who sang. I have their faces. I have every face.`, plea:`Put me out and something worse moves in.` },
     { id:'a_hanged', t:2, meet:`They put {Them} to death in the {place} square for speaking. For SPEAKING.`,
-      r:[`{Them} stood on a barrel and said the magistrate was the Choir's puppet. Everyone knew it was true.`, `They didn't even give {them} a trial. They did it that same afternoon, with everyone made to watch.`, `They wouldn't even let us hold a funeral. I held one anyway, on my own, and I haven't let go of it since.`],
+      r:[`{Them} stood on a barrel and said the magistrate was the Choir's puppet. Everyone knew it was true.`, `They didn't even give {them} a trial. They took {them} away that same afternoon, and we never saw {them} again.`, `They wouldn't even let us hold a funeral. I held one anyway, on my own, and I haven't let go of it since.`],
       hurt:`Go on. I've had worse. I'm saving my strength for the magistrate.`, low:`Not yet. Not until the magistrate answers for it. Not yet.`, plea:`Point me at the magistrate. That's all I ask.` }
   ],
   SHAME: [
@@ -1070,10 +1070,10 @@ const STORIES = {
       r:[`The Choir's men took me in for selling bottles without a licence. They said they'd break my fingers one at a time.`, `They didn't have to touch me. I just started talking. {Them}. My own {who}. Everyone at the Thursday meetings.`, `{Them} came back from their clinic quiet and grey and doesn't know my face. Every Sunday I visit, and get thanked for coming. Thanked.`],
       hurt:`Go on. Say it. I know what I did.`, low:`I'd give them the names again. That's the worst part. I know I would.`, plea:`Look at me. Just once. Please.` },
     { id:'sh_famine', t:2, meet:`Don't ask me what we ate. In the famine winter. Don't ask me.`,
-      r:[`Snow sealed {home} for eleven weeks. The stores ran out in four. Then the dogs. Then the boots.`, `{Them} died in the sixth week. Fever and starving both. We put {them} out in the cold shed for burial in the thaw.`, `By the ninth week we did the thing you don't come back from. I won't say it. I've never been warm since.`],
+      r:[`Snow sealed {home} for eleven weeks. The stores ran out in four. Then the dogs. Then the boots.`, `{Them} died in the sixth week. Fever and starving both. We put {them} out in the cold shed for burial in the thaw.`, `By the ninth week we ate things I won't name. I've never been warm since.`],
       hurt:`I know. I know. You don't have to tell me.`, low:`I can't stop remembering. I remember it when I pray.`, plea:`Don't make me say it. Not to anyone. Ever.` },
     { id:'sh_soldier', t:2, meet:`They gave me a medal for {place}. I keep it at the bottom of the well.`,
-      r:[`We took the village at dawn. The captain said they'd been hiding enemy soldiers. They hadn't. There were only farmers.`, `He ordered the barns fired with the families inside. I had a torch. {Them} was beside me and wouldn't light {them}.`, `They took {Them} away for refusing. Then they looked at me. I lit the barn. I still dream about that morning. They gave me a medal.`],
+      r:[`We took the village at dawn. The captain said they'd been hiding enemy soldiers. They hadn't. There were only farmers.`, `He ordered the barns fired, with the families made to watch everything they had burn. I had a torch. {Them} was beside me and wouldn't light {them}.`, `They took {Them} away for refusing. Then they looked at me. I lit the barn. The family stood in the yard and watched me do it. I still dream about that morning. They gave me a medal.`],
       hurt:`That's what I'm owed. That and more.`, low:`Light it. Light it. They're watching me. Light it.`, plea:`Don't call me brave. Whatever you do, don't call me brave.` }
   ],
   DISGUST: [
@@ -4508,7 +4508,7 @@ function routeLayout(t) {
           win:'Ondine: You didn\'t rush. Thank you. Take this; it\'s warm.', lose:'Ondine: You wore out first. That\'s all right. Rest.', after:'Ondine: Moss is asleep. Don\'t step on the loud plank.', distrust:'' },
         { id:'moss', x:21, y:19, dir:'up', role:'favor', name:'Moss', look:rLook('#7a9a98', '#d9e0c8', '#f0caa6', '#3a2a20', { small:true }), trust:trustIs.any },
         { id:'ferry', moral:'fair', temper:'mirror', x:7, y:34, dir:'right', role:'talk', name:'Old Ruddock', look:rLook('#4a5048', '#9aa898', '#c79a78', '#e2ddd4', { hat:'#3a4038' }), trust:trustIs.any,
-          lines:{ bright:'Old Ruddock: I used to row people across before they laid the planks. Now I sit. Sitting is underrated.', plain:'Old Ruddock: Moonmoss folk don\'t fight back. You can hit them and they\'ll just look at you. Does something to a person, that.', dark:'Old Ruddock: You carry a storm in with you. The frogs noticed. So did I. Sit down. Breathe till it passes.' } },
+          lines:{ bright:'Old Ruddock: I used to row people across before they laid the planks. Took the ferry over from Gaffer Tull when his knees went. Now I sit. Sitting is underrated.', plain:'Old Ruddock: Moonmoss folk don\'t fight back. You can hit them and they\'ll just look at you. Does something to a person, that.', dark:'Old Ruddock: You carry a storm in with you. The frogs noticed. So did I. Sit down. Breathe till it passes.' } },
         { id:'grebe', moral:'cruel', temper:'opportunist', noComp:true, x:20, y:7, dir:'down', role:'war', name:'Grebe', look:rLook('#3a4a4a', '#6a8a8a', '#c79a78', '#141014'), team:[['CALM', 1, 1], ['SADNESS', 1, 1], ['CALM', 2, 1]], reward:['tonic', 2], trust:trustIs.notBright,
           intro:['Grebe: Calm makes the best soldiers. A calm soldier doesn\'t hesitate, doesn\'t panic, doesn\'t feel much of anything when they do the job.', 'Grebe: I hold them till they switch off. Emberwick pays well for people who switch off.'], ask:'Grebe: Shall we?', decline:'Grebe: Of course.',
           win:'Grebe: …You made mine feel something. That\'s not supposed to happen. Take these and go.', lose:'Grebe: You panicked. Everybody does, the first time.', after:'Grebe: (He doesn\'t look up.)',
@@ -6245,9 +6245,9 @@ async function interact() {
       if (!evp) { if (await moodPreTalk(e) === 'refuse') return; if (await auraPreTalk(e) === 'refuse') return; await voicePreTalk(e); } await e.talk(); if (!e.manifComp) await compMention(e); } finally { TALKING = null; } return; }
   const tl = tileAt(fx, fy);
   if (tl === 's') {
-    if (S.map === 'vellum') { const g = Object.entries(GATES).find(([, g]) => g.sign[0] === fx && g.sign[1] === fy); if (g) { const t = GATE_TYPE[g[0]], T = TOWNS[t], Wt = WAYTOWNS[t]; await say(`${TYPES[t].name}. This road: ${Wt.name} (Lv ${Wt.lv[0]}+), then ${ROUTES[t].name} (Lv ${ROUTES[t].lv[0]}+), then the city of ${T.name} (Lv ${T.lv[0]}+).${S.hearts[t] ? ' Its Heart has settled.' : ''}`); } }
-    else if (MAPS[S.map].kind === 'way') { const t = MAPS[S.map].vibe, T = WAYTOWNS[t]; await say(`${TYPES[t].name}. ${T.name.toUpperCase()}. North: ${ROUTES[t].name}, then ${TOWNS[t].name}, the city of ${TYPES[t].name} (Lv ${TOWNS[t].lv[0]}+). South: Vellum. Wild Manifs here: Lv ${T.lv[0]} to ${T.lv[1]}, many feelings.`); }
-    else if (MAPS[S.map].kind === 'route') { const t = MAPS[S.map].vibe; { const [a, b] = wildBand(ROUTES[t].lv[0], ROUTES[t].lv[1]); await say(TYPES[t].name + '. ' + ROUTES[t].sign + ` (Wild Manifs: Lv ${a} to ${b}.)`); } }
+    if (S.map === 'vellum') { const g = Object.entries(GATES).find(([, g]) => g.sign[0] === fx && g.sign[1] === fy); if (g) { const t = GATE_TYPE[g[0]], T = TOWNS[t], Wt = WAYTOWNS[t]; await say(`${TYPES[t].name}. This road: ${Wt.name}, then ${ROUTES[t].name}, then the city of ${T.name}.${S.hearts[t] ? ' Its Heart has settled.' : ''}`); } }
+    else if (MAPS[S.map].kind === 'way') { const t = MAPS[S.map].vibe, T = WAYTOWNS[t]; await say(`${TYPES[t].name}. ${T.name.toUpperCase()}. North: ${ROUTES[t].name}, then ${TOWNS[t].name}, the city of ${TYPES[t].name}. South: Vellum. Wild Manifs of many feelings roam here.`); }
+    else if (MAPS[S.map].kind === 'route') { const t = MAPS[S.map].vibe; await say(TYPES[t].name + '. ' + ROUTES[t].sign); }
     else { const t = MAPS[S.map].vibe; await say(`Ruled by ${TYPES[t].name}. ${TOWNS[t].name.toUpperCase()}. The road south leads back to ${ROUTES[t].name}, and ${WAYTOWNS[t].name} beyond.`); }
   } else if (tl === 'D' && MAPS[S.map].doors && MAPS[S.map].doors[fx + ',' + fy]) await enterDoor(MAPS[S.map].doors[fx + ',' + fy]);
   else if ((tl === 'D' || tl === 'H') && MAPS[S.map].kind === 'route') await say(pickA(['The door is nailed shut.', 'Locked. Through the keyhole you can see dust, and nothing else.', 'The door won\'t budge. Someone has pushed furniture against it from inside.']));
@@ -7197,7 +7197,7 @@ async function talkHesk() {
   }
   if (c.rank === 2 && !c.mercer) return say(`Hesk: Mercer is still writing. I can feel the ink drying from here. The Constable's Office in Trothaven, ${MERCER_WHERE()}. Go.`);
   if (c.rank === 2) {
-    await say(c.mercer === 'killed' ? 'Hesk: I heard. They\'re still scrubbing his office floor. Messy, but nobody will read his letters now.' : 'Hesk: I heard. He sits at his desk all day with the pen in his hand and never writes a word. Beautiful work.');
+    await say(c.mercer === 'killed' ? 'Hesk: I heard. They\'ve already cleared his office out. Quick work, and nobody will read his letters now.' : 'Hesk: I heard. He sits at his desk all day with the pen in his hand and never writes a word. Beautiful work.');
     await say('Hesk: Next. Siding Station, back there by the dead engine. It runs supplies to the Archive and carries Wren\'s letters out. Ada sleeps in the office. She won\'t leave it. She never leaves it.');
     await say('Hesk: (He presses a dented can of lamp oil and a tin of matches into your hands.) Burn the station. If Ada\'s inside, Ada\'s inside.');
     await say('(You have the lamp oil and matches. The Siding Station is the building just north of the tracks. Walk up to its front door.)');
@@ -7570,7 +7570,7 @@ const MERCER_WHERE = () => { const P = MAPS[TOWNS.HOPE.id], [x, y] = MERCER_DOOR
 (function () {
   const P = MAPS[TOWNS.HOPE.id], old = MAPS[MERCER_ROOM], [dx, dy] = MERCER_DOOR;
   const h = P.houses.find(h => h.x + Math.floor(h.w / 2) === dx && h.y + 3 === dy); if (h) { h.role = 'archive'; h.name = 'Constable\'s Office'; }
-  const people = () => { const c = choir(); if (c.mercer === 'killed') return [{ id:'mercer_stain', note:true, x:5, y:3, talk:() => say('The desk has been scrubbed so hard the varnish is gone. The floor around it is a different colour from the rest. His chair is pushed in.') }];
+  const people = () => { const c = choir(); if (c.mercer === 'killed') return [{ id:'mercer_stain', note:true, x:5, y:3, talk:() => say('The desk has been cleared. Not a letter, not a pen. His chair is pushed in.') }];
     const tea = { id:'mercer_tea', x:6, y:3, stay:true, noComp:true, model:teaSet, talk:() => say(c.mercer === 'numbed' ? '(Two cups of tea, long gone cold. One of them is still full.)' : '(A dented kettle and two chipped cups on the corner of the desk.)') };
     return [tea, { id:'mercer', moral:'kind', temper:'fixer', x:5, y:3, dir:'down', look:MERCER_LOOK, name:'Constable Mercer', numb:c.mercer === 'numbed', story:true, talk:talkMercer }]; };
   const d = { ...old.room, name:'Constable\'s Office', floor:['#6a5a48', '#5e4e3e'], wall:'#b8b0a0', npcs:null, npcsFn:people,
@@ -10148,9 +10148,9 @@ const CLOVER_FURN = [...[1, 2, 3, 4, 8, 9, 10, 11].map(x => ['bookcase', x, 1]),
     npc('scout', 22, 9, 'down', 'Holdfast scout', lk('#4a5a3a', '#8a7a5a', SK[1], '#7a3e1e', ['cap', 'satchel']), () => sayAs('Holdfast scout', sideLine({ light:'You\'re all right. I can tell. Holdfast\'s at the end of the woods. Say hello loud at the gate.', even:'Keep to the path. We set snares off it. Not for people. Mostly.', shadow:'(She has a crossbow, and she lets you see it.) Turn round. I mean it kindly. It\'s the last kind thing anyone in Holdfast will say to you.' }))),
     npc('fox', 39, 8, 'down', null, null, async () => {
       if (S.flags.foxDone) return say('Just a snapped snare in the grass now.');
-      const c = await ask('A fox, caught by the leg in a wire snare. It goes very still when it sees you.', ['Free it', 'Leave it', 'End it']); if (c < 0 || c === 1) return; S.flags.foxDone = 1;
+      const c = await ask('A fox, caught by the leg in a wire snare. It goes very still when it sees you.', ['Free it', 'Walk away']); if (c < 0) return; S.flags.foxDone = 1;
       if (c === 0) { await say('You work the wire loose. It bites you, once, for form\'s sake, and then it\'s gone into the trees like a struck match.'); S.items.hearth = (S.items.hearth || 0) + 1; return say(`(Something warm settles in you. +1 ${ITEMS.hearth.name}.)`); }
-      sin(1); await say('You end it as gently as you can. The woods are very quiet after.'); }, { gone:() => S.flags.foxDone, animal:true, model:() => CRIT.fox({ snared:true }) }),
+      sin(1); await say('You leave it where it lies. Behind you, the wire rattles, then stops. The woods are very quiet after.'); }, { gone:() => S.flags.foxDone, animal:true, model:() => CRIT.fox({ snared:true }) }),
     npc('signp', 40, 10, 'up', 'Sign', null, () => say(MAPS.r_pinewind.sign), { invisible:true })
   ];
 })();
@@ -10584,7 +10584,7 @@ const DND_FUN = {
     [['Saffi', 'What if we burned just the restricted section?'], ['Tam', 'The restricted section is the load-bearing section, Saffi.'], ['Saffi', 'So it\'d go faster.'], ['Tam', 'No.']],
     'Atomic glitter bomb. Right in the middle of them. I don\'t care that it\'s a support spell, it\'s my weapon now.',
     { after:'egg', say:'I know the egg is rotten. That\'s the point. It\'s a grenade now. A smell grenade. Tam, stop making that face.' },
-    { after:'egg', say:[['Saffi', 'I\'ve got the rotten egg in a sling. On three.'], ['Tam', 'Do NOT throw the egg in an enclosed space.'], ['Saffi', 'Three!'], ['Tam', 'That was ONE.'], ['Morwen', 'Everybody roll. Except Saffi. Saffi\'s fine. Saffi\'s used to it.']] },
+    { after:'egg', say:[['Saffi', 'I\'ve got the rotten egg in a sling. On three.'], ['Tam', 'Do NOT throw the egg in an enclosed space.'], ['Saffi', 'Three!'], ['Tam', 'That was ONE.'], ['Morwen', 'Everybody, dice. Except Saffi. Saffi\'s fine. Saffi\'s used to it.']] },
     'Did we ever go back for Dana? ...We didn\'t go back for Dana, did we.',
     'I glitter-bombed the throne room. There will be glitter in that castle for three hundred years. Archaeologists will find it.',
   ],
@@ -10644,7 +10644,7 @@ async function dndTalk(k) {
   S.flags['dndLine_' + k] = i + 1; if (E && E.id) heard[E.id] = 1; const L = E && E.say !== undefined ? E.say : E;
   if (typeof L === 'string') return sayAs(n, L); for (const [who, t] of L) await sayAs(who, t);
 }
-async function dndGoodbye() { return sayAs('Morwen', 'Sorry, we\'re mid-session. Could you head out?'); }
+async function dndGoodbye() { return sayAs('Morwen', 'Sorry, it\'s game night. Could you head out?'); }
 // ---------------------------------------------------------------- choreography
 // Scripted moves: positions are overridden per character and their models are walked there frame by frame.
 const DND_POS = {};
@@ -10701,7 +10701,7 @@ async function grabAndWalk(rough) {
   await walkCast([['tam', 5, 9.4, 'right'], ['brand', 7, 9.4, 'left']], rough ? 650 : 1100, { player:[6, 9.6] });
 }
 async function dndAskLeave() {
-  await sayAs('Morwen', 'Hey. Um. We\'re mid-session. Could you head out? Sorry. Vibes.');
+  await sayAs('Morwen', 'Hey. Um. It\'s game night. Could you head out? Sorry. Vibes.');
   const c = await ask('Four grown-ups and a kid look at you over a table covered in dice.', ['Leave', 'Stay']);
   const [dx, dy] = DND_DOOR;
   if (c !== 1) { await say('You back out the door. Behind you, someone rolls the big die and the whole table groans.'); return toOutside(dx, dy + 1); }
@@ -10796,7 +10796,7 @@ async function dndBoard() {
 }
 // the Wall of Fallen Characters: every character this group has ever lost, with epitaphs
 const DND_CORK = ['(A corkboard between the shelves, labelled THE WALL OF FALLEN CHARACTERS in Morwen\'s handwriting. Index cards are pinned all over it.)',
-  '"SIR REGINALD BOLT, paladin. Smote a dragon. Was not a dragon. Was his landlord." (In Brand\'s writing.)',
+  '"SIR REGINALD BOLT, knight. Smote a dragon. Was not a dragon. Was his landlord." (In Brand\'s writing.)',
   '"GRIMBLE, bard. Talked a lich into retirement. Then talked it back out." (Saffi drew a little skull wearing sunglasses.)',
   '"OFFICER PRATT. Went into the swamp first, as a favour to Tam. Was not seen again." (Tam has written underneath: "This is why I don\'t go in the swamp.")',
   '"MR. SPARKLES, dragon. Was a horse with a hat." (In crayon. Very large. Lio\'s.)'];
@@ -12358,7 +12358,7 @@ VT.fair = VT.kind;
 //  Saffi: the kindest person in any room, until something threatens Lio. Lio: a kid with a dragon egg and a plan.
 Object.assign(VT, {
   morwen:[
-    ['{T1}. Wow. Subtle. Nobody will ever notice that.', 'Your {M} {act}. I\'d ask the dice what it means, but honestly, I don\'t need to.', 'Oh good, {t2}. Exactly what this table needed. Another plot hook.'],
+    ['{T1}. Wow. Subtle. Nobody will ever notice that.', 'Your {M} {act}. I\'d ask the dice what it means, but honestly, I don\'t need to.', 'Oh good, {t2}. Exactly what this table needed. Another story hook.'],
     ['I could narrate how you\'re feeling, but your {M} is doing all the work for me. It {act}.', '{T2}? That\'s a big one. Don\'t look at me, I\'m all out of magic for tonight.', 'If I had a copper for every time someone walked in with {t1}, I\'d own this table. And the chairs.'],
     ['Fine. Sit. You can borrow my second-best quill, and if it comes back chewed, we\'re having words.', 'Your {M} {act}. Adorable. Don\'t tell anyone I said adorable.', '{T1}. I\'m not worried. I\'m just... monitoring. Sarcastically. From over here.'],
     ['Let me guess: {t2}, and you want me to pretend I didn\'t notice. Done. (She noticed.)', 'Brand would hug you. Saffi would feed you. I\'m going to raise one eyebrow at you, and that\'s my version of both.', 'Your {M} {act}, and I\'m choosing to find it charming rather than suspicious. You\'re welcome.'],
@@ -12366,9 +12366,9 @@ Object.assign(VT, {
   brand:[
     ['{T1}! YES! Okay, new plan: we charge in, I set something on fire, and you bring your {M}.', 'Your {M} {act}, and I am FULLY on board with whatever it\'s planning.', 'Is that {t2}? Come here. I\'m hugging you. It\'s happening. Brace.'],
     ['I swore an oath to protect the weak, the lost, and anyone with {t1}. I added that last one just now.', 'Your {M} {act}! I once did that in a tavern and they banned me. Worth it.', 'Hold this torch. No, the other end. NO, THE OTHER END. Okay, we\'re fine. Hi! {T2}!'],
-    ['{T1}? Easy fix: second breakfast. I\'ve got bacon. It\'s mostly bacon. Some of it might be on fire.', 'If anyone gives you trouble for {t2}, I will politely explode at them. Politely.', 'Your {M} {act}. I\'d like to make it an honorary paladin. I don\'t think I\'m allowed. I\'m doing it anyway.'],
-    ['Look at you, with {t1}. I\'m not crying. There\'s just smoke in here. From me. Somehow.', 'Your {M} {act}, and honestly that\'s the best thing that\'s happened all session. Including when I fell down the well.', 'Whatever you\'re feeling, {feel} or otherwise, you\'re on my side of the table. That\'s the rule. I just made it.'],
-    ['Everybody roll! No, wait, wrong thing. Roll... a hug. {T2}. Come here.', 'Your {M} {act}. If it wants, I\'ll carry it on my shoulders. I carry everyone eventually.', '{T1}! I have a great idea and a terrible plan, and they\'re the same thing. You in?'] ],
+    ['{T1}? Easy fix: second breakfast. I\'ve got bacon. It\'s mostly bacon. Some of it might be on fire.', 'If anyone gives you trouble for {t2}, I will politely explode at them. Politely.', 'Your {M} {act}. I\'d like to make it an honorary knight. I don\'t think I\'m allowed. I\'m doing it anyway.'],
+    ['Look at you, with {t1}. I\'m not crying. There\'s just smoke in here. From me. Somehow.', 'Your {M} {act}, and honestly that\'s the best thing that\'s happened all game night. Including when I fell down the well.', 'Whatever you\'re feeling, {feel} or otherwise, you\'re on my side of the table. That\'s the rule. I just made it.'],
+    ['Everybody, dice! No, wait, wrong thing. Dice... a hug. {T2}. Come here.', 'Your {M} {act}. If it wants, I\'ll carry it on my shoulders. I carry everyone eventually.', '{T1}! I have a great idea and a terrible plan, and they\'re the same thing. You in?'] ],
   tam:[
     ['{T1}. Noted. Let\'s establish what happened before anyone panics.', 'Your {M} {act}. That\'s not random behaviour. Something set it off. What was it?', 'Okay, straight talk: {t2}. It\'s fine to feel it. Just don\'t make decisions in it.'],
     ['I\'ll say what everyone\'s thinking: you look {feel}. There. Now we can actually deal with it.', 'Evidence: {t1}. Conclusion: you need to sit down and eat something. Case closed.', 'Your {M} {act}. In my experience, that means it\'s trying to tell you something. Listen to it.'],
@@ -12383,7 +12383,7 @@ Object.assign(VT, {
     ['{T1}. Can I give you a hug? A big one? Mom hugs are the best hugs, it\'s a known fact.', 'Your {M} {act}, and you\'re here, and you\'re okay. That\'s all that matters to me.', 'You\'re always welcome in our house. You don\'t even have to knock. Lio will let you in. Lio lets everyone in.'] ],
   saffi_guard:[
     ['That {M} {act}. It\'s a long way from my son. Let\'s keep it that way. (Her voice is very soft and very calm. Her hand is resting near something sharp.)', '{T1}. You\'re welcome here, honey. That thing stays on the far side of the table, away from Lio. I won\'t ask twice.', 'Lio, sweetheart, come stand behind Mommy. (She smiles at you. Her eyes do not.)'],
-    ['I\'m the nicest person you will ever meet. And if that {M} goes near my boy, I will be the last person it ever meets.', '{T2}. I understand. I do. Now take three steps back from my child.', 'Your {M} {act}. Interesting. I\'ve put down dire wolves for less. Gently, though. I\'m not a monster.'],
+    ['I\'m the nicest person you will ever meet. And if that {M} goes near my boy, it\'ll have me to deal with.', '{T2}. I understand. I do. Now take three steps back from my child.', 'Your {M} {act}. Interesting. I\'ve stared down dire wolves for less. I\'m not scared of a {M}.'],
     ['(Saffi is suddenly between you and Lio. Nobody saw her move.) Sorry, honey. Reflex. What were you saying?', 'You can bring whatever you like into my house. It answers to me if it frightens him.', '{T1}. I\'m going to make you some tea, and you\'re going to keep that {M} on a very short leash.'],
     ['I don\'t mind {t2}. I mind anything that might frighten my son. And right now, I mind a little.', 'Lio, baby, why don\'t you show Brand your egg? Over there. Far over there. (To you, sweetly:) We\'re fine. We\'re all fine.', 'You know what moms do to things that threaten their kids? No? Good. Let\'s keep it that way.'],
     ['Your {M} {act}. Keep it calm and we\'ll have the loveliest afternoon. Cookies?', '{T2}. I\'ve got you. And I\'ve got him. Don\'t make me choose. You wouldn\'t like it.', '(Her arm goes round Lio, very gently, very completely.) Go on, honey. I\'m listening.'] ],
@@ -14412,11 +14412,7 @@ farRoad('r_ashroad', { name:'The Ash Road', sub:'The Cinder Cut to Cinder Reach'
     return talks('ashdown', 'Old Benedict Ashdown', [
       ['My family were in Ash. The ones who got out went straight to Vellum and queued up to have their grief poured out of them. Into the well.', "We've been ashamed of that for two hundred years. Not of the grief. Of handing it to somebody else to carry. Thea thinks we should forgive them. I think I'm nearly there."],
       'Thea\'s my granddaughter. She runs the Hall. I cut names, when my hands let me. Forty years of names. I know some of them better than my neighbours.',
-      () => (S.items.names || S.flags.theaDone) ? 'You brought in the eight stones. (He nods, slowly, several times.) Ottilie. I\'ve been looking for Ottilie since I was a boy. My grandfather said there was a girl next door. He never knew her name.' : 'There are stones in the ruins nobody\'s copied yet. Eight, Thea thinks. My eyes aren\'t good enough any more. Somebody younger. Somebody kind.' ])(); }),
-    npc('cn_kid', 8, 5, 'left', 'Ottilie Ashdown', lk('#d86a8a', '#fff3d6', SK[2], '#3a2414', ['braids'], { small:true }), talks('cn_kid', 'Ottilie', [
-      'This one\'s mine. On the Wall, I mean. It says Ottilie, same as me. She was nine. I\'m nine. I\'m going to be ten for both of us.',
-      'Grandpa says I\'m named after a girl nobody knew. I said then I\'ll be somebody who knew her. He went quiet in a good way.',
-      () => S.rub && S.rub[2] ? 'You found her stone! The real one! (She hugs you round the middle, quickly, then pretends she didn\'t.)' : 'There\'s a stone with her name out in the ruins. I\'m not allowed in the ruins. Will you find it? Please?' ]))];
+      () => (S.items.names || S.flags.theaDone) ? 'You brought in the eight stones. (He nods, slowly, several times.) Ottilie. I\'ve been looking for Ottilie since I was a boy. My grandfather said there was a girl next door. He never knew her name.' : 'There are stones in the ruins nobody\'s copied yet. Eight, Thea thinks. My eyes aren\'t good enough any more. Somebody younger. Somebody kind.' ])(); })];
   IN(3).npcs = [npc('cs_cutter', 6, 4, 'up', 'Stonecutter Jonas', lk('#6a6a5a', '#e8dcc0', SK[3], '#7a3e1e', ['apron', 'hammer']), talks('cs_cutter', 'Stonecutter Jonas', [
       'I cut the new names. One letter an hour if it\'s cold. Two if someone sits with me and talks. Sit, if you like.',
       () => S.flags.theaDone ? 'I\'ve cut your eight in. Marek, the choirs, Ottilie, the twins, the ferryman, Edda, Bell Street, and "Nobody Knows". That last one took longest. I wanted it to look like somebody.' : 'Thea says there may be eight more. I\'ve sharpened the chisels. I\'m waiting.',
@@ -15405,8 +15401,8 @@ const FAR_WORD = {
       'Sadness wants company while it\'s happening. Then it wants to be allowed to end, a little at a time.'],
     word:'Sadness needs company, and to be allowed to finish.', recall:'You think of Vosk, sad all over again on his wife\'s birthday, and then less.' },
   SHAME:{ id:'dutch', who:'Dutch', place:'Cobb Hollow', hint:'hint_vh', where:'Cobb Hollow, the farm town. Out past the tracks at Veilham\'s front-right corner, then down the Dustline. Ask for Dutch at the garage.',
-    lines:['Twelve years back I drove home from the harvest fair drunk. Put my tractor through Irma Pruitt\'s fence, and her old dog with it. Whole town knows. I paid for the fence. Couldn\'t pay for the dog.',
-      'I feel it every time I drive past her porch. And every time, Irma nods at me. Sixty-one people, every one of them knows, and they still bring me their tractors.',
+    lines:['Twelve years back I drove the hay wagon home from the harvest fair drunk. Put it through Irma Pruitt\'s fence, and her old dog with it. Whole town knows. I paid for the fence. Couldn\'t pay for the dog.',
+      'I feel it every time I drive past her porch. And every time, Irma nods at me. Sixty-one people, every one of them knows, and they still bring me their wagons.',
       'Shame\'s for telling you what you did. Then you go on living where folks can see you. Veilham\'s been behind its curtains so long it forgot the second part.'],
     word:'Shame tells you what you did. Then you live where people can see you.', recall:'You think of Dutch, driving past Irma\'s porch, and Irma nodding.' },
   DISGUST:{ id:'gs_odalie', who:'Odalie', place:'Galloway Landing', hint:'hint_gl2', where:'Galloway Landing, on the bayou. Off the west edge of Rendering Ditch, through the Black Bayou. Ask for Odalie, the traiteur, in the stilt houses out over the water.',
@@ -16994,7 +16990,7 @@ const FACE_FIX = [
   ['I could have tried for that golden fish', 'neutral'], ['Dana\'s probably fine', 'shame'],
   ['Not the swamp. Anything but the swamp', 'sad'], ['I always get to stay up for the boss fight', 'happy'], ['I\'m on snack duty', 'happy'], ['Somebody should go back for Dana', 'sad'],
   ['I want Mom to burn something', 'happy'], ['plot twist nobody asked for', 'happy'], ['I\'ve got my eye on you', 'angry'], ['it\'s the guy we threw out', 'happy'], ['Positive Vibes Only', 'happy'],
-  ['Sorry, we\'re mid-session. Could you head out', 'neutral'], ['We\'re mid-session. Could you head out? Sorry. Vibes', 'fear'], ['Okay. Okay okay okay. Tam?', 'fear'],
+  ['Sorry, it\'s game night. Could you head out', 'neutral'], ['It\'s game night. Could you head out? Sorry. Vibes', 'fear'], ['Okay. Okay okay okay. Tam?', 'fear'],
   ['No hard feelings. Some hard feelings', 'angry'], ['Not with my kid here', 'angry'], ['these two won\'t be walking you anywhere', 'angry'], ['They won\'t enjoy it. They\'ll do it anyway', 'angry'], ['We told you so nicely', 'angry'],
   ['Are you okay out there? You sound different', 'sad'], ['One roll per visit', 'happy'], ['See what the cave thinks of you', 'happy'], ['A twenty gets loot', 'happy'],
   ['Oh no. Oh no no no. A one', 'sad'], ['that die hates you specifically', 'happy'], ['Ones are for practising', 'happy'], ['You trip over the cave', 'happy'],
@@ -17129,7 +17125,7 @@ const FACE_FIX = [
   ['Is it morning? I came for the festival', 'surprised'], ['The train\'s coming. I\'ve been waiting on this step', 'happy'], ['I sat down to rest. Just for a minute', 'sad'], ['I don\'t need help. I never need help', 'angry'],
   ['The stairs moved!', 'fear'], ['Is it gone? The thing with no face', 'fear'], ['Not until they\'re clean', 'disgust'], ['I\'m going to kill him. The foreman', 'angry'],
   ['You found {X}. Alive', 'happy'], ['People hide in old houses when they\'re ashamed', 'neutral'],
-  ['Make him stop writing', 'happy'], ['They\'re still scrubbing his office floor', 'happy'], ['Siding Station, back there by the dead engine', 'neutral'], ['Hush. Hush, the war is done', 'numb'],
+  ['Make him stop writing', 'happy'], ['They\'ve already cleared his office out', 'happy'], ['Siding Station, back there by the dead engine', 'neutral'], ['Hush. Hush, the war is done', 'numb'],
   ['Keep to the lit streets', 'neutral'], ['So they sent someone', 'fear'], ['You\'ll have to take them off my bo', 'angry'],
   ['Two hundred years ago the Welkin fought a war', 'neutral'], ['One more thing stands between us and the Chord', 'neutral'], ['Her name is Wren', 'sad'], ['I don\'t want to see her face', 'sad'],
   ['She sees the grey on your sleeve. She sees the Bell', 'sad'], ['I raised you up out of a field with nothing', 'sad'], ['The Codex is the only thing holding the Hush shut', 'fear'], ['Come back as yourself', 'sad'],
