@@ -6073,7 +6073,7 @@ async function controllerMenu() {
       { label:'Vibration', sub:PAD.rumble ? 'On' : 'Off' },
       ...PAD_ACTIONS.map(([k, n]) => ({ label:'Button: ' + n, sub:padName(padMapFor(gp ? gp.kind : PAD_KIND)[k], gp ? gp.kind : PAD_KIND) })),
       { label:'Reset to defaults' }, 'Done'];
-    const c = await choose(items, { start:idx }); if (c < 0 || c === items.length - 1) { savePad(); return; } idx = c;
+    const c = await choose(items, { start:idx, layout:'center' }); if (c < 0 || c === items.length - 1) { savePad(); return; } idx = c;
     const cyc = (opts, v) => opts[(opts.findIndex(o => o[0] === v) + 1) % opts.length][0];
     if (c === 1) { PAD.move = cyc(MOVE_OPTS, PAD.move); if (PAD.cam !== 'none' && PAD.move.includes(PAD.cam)) PAD.cam = PAD.cam === 'left' ? 'right' : 'left'; }
     else if (c === 2) { PAD.cam = cyc(CAM_OPTS, PAD.cam); if (PAD.cam !== 'none' && PAD.move.includes(PAD.cam)) PAD.move = PAD.move.startsWith('dpad') ? 'dpad' : (PAD.cam === 'left' ? 'right' : 'left'); }
@@ -6522,7 +6522,7 @@ async function blackout() {
 async function viewMenu() {
   for (;;) {
     const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
-    const c = await choose([{ label:'Camera', sub:now }, 'Back']);
+    const c = await choose([{ label:'Camera', sub:now }, 'Back'], { layout:'center' });
     if (c < 0 || c === 1) return;
     if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? 'Left and right turn you' : undefined); }
   }
@@ -15382,7 +15382,7 @@ saveMenu = async function () {
   const opts = [{ label:'Save now', sub:doc ? 'on this device and to your Claude account' : 'also saves itself as you play', k:'save' }];
   if (doc) opts.push({ label:'Load from my Claude account', sub:'pick up a journey saved on another device', k:'cloud' });
   opts.push({ label:'Save to a file', sub:'move the journey by file', k:'file' }, { label:'Load from a file', sub:'replaces the journey on this device', k:'lfile' }, 'Back');
-  const pick = await choose(opts); if (pick < 0 || typeof opts[pick] === 'string') return; const k = opts[pick].k;
+  const pick = await choose(opts, { layout:'center' }); if (pick < 0 || typeof opts[pick] === 'string') return; const k = opts[pick].k;
   if (k === 'save') { const ok = saveGame(); if (!ok) return say('This browser won\'t let the page save right now.');
     if (!doc) return say('Your journey is written down. (Saved on this device. It also saves itself whenever you move between areas or finish a battle.)');
     await say('(Saving to your Claude account...)'); const up = await pushCloud();
@@ -17453,7 +17453,7 @@ function titleComfort() {
 // In-game: Menu → View gets Reduce motion and Volume beside Camera.
 { const _vm = viewMenu; viewMenu = async function () {
   for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
-    const c = await choose([{ label:'Camera', sub:now }, { label:'Reduce motion', sub:RM.on ? 'On' : 'Off' }, 'Back']);   // sound lives in Settings → Sound (29 Nov)
+    const c = await choose([{ label:'Camera', sub:now }, { label:'Reduce motion', sub:RM.on ? 'On' : 'Off' }, 'Back'], { layout:'center' });   // sound lives in Settings → Sound (29 Nov)
     if (c < 0 || c === 2) return;
     if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? 'Left and right turn you' : undefined); }
     if (c === 1) { setRM(!RM.on); toast('Reduce motion ' + (RM.on ? 'on' : 'off')); }
@@ -19049,13 +19049,13 @@ async function offerName(m) {
 // ---- Settings (29 Nov): Sound, View and Controls in one place, under Menu. Sound is no longer on the top bar in play
 // (the title screen keeps its own Sound buttons); the top bar is just the Menu button.
 async function soundMenu() {
-  for (;;) { const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : 'On' }, { label:'Volume', sub:Math.round(VOL * 100) + '%' }, 'Back']);
+  for (;;) { const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : 'On' }, { label:'Volume', sub:Math.round(VOL * 100) + '%' }, 'Back'], { layout:'center' });
     if (c < 0 || c === 2) return;
     if (c === 0) { audioInit(); toggleMute(); toast(AC.muted ? 'Sound off' : 'Sound on'); }
-    if (c === 1) { const v = await choose(['20%', '40%', '60%', '80%', '100%'], { start:Math.max(0, Math.round(VOL * 5) - 1), exit:'Back' }); if (v >= 0) { if (AC.muted) toggleMute(); setVol((v + 1) / 5); } } } }
+    if (c === 1) { const v = await choose(['20%', '40%', '60%', '80%', '100%'], { start:Math.max(0, Math.round(VOL * 5) - 1), exit:'Back', layout:'center' }); if (v >= 0) { if (AC.muted) toggleMute(); setVol((v + 1) / 5); } } } }
 async function settingsMenu() {
   for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
-    const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : Math.round(VOL * 100) + '%' }, { label:'View', sub:now }, { label:'Controls', sub:padState.connected ? 'Controller connected' : 'Controller and buttons' }, 'Back']);
+    const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : Math.round(VOL * 100) + '%' }, { label:'View', sub:now }, { label:'Controls', sub:padState.connected ? 'Controller connected' : 'Controller and buttons' }, 'Back'], { layout:'center' });   // 5 Dec: Settings and its menus centred on desktop too (Blaine)
     if (c < 0 || c === 3) return;
     if (c === 0) await soundMenu();
     if (c === 1) await viewMenu();
