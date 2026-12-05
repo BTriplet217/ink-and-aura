@@ -1662,7 +1662,16 @@ function recordRelease(m) { S.released.push({ sp:m.sp, type:typeOf(m), c:m.c || 
 const canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
 const LOWPOWER = matchMedia('(pointer: coarse)').matches;
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOWPOWER ? 1.75 : 2));
+// Sharpness cap for 4K and Retina screens (5 Dec, Blaine's call): on a computer, the game draws at most about as many
+// pixels as a 3440x1440 screen shows (every 1080p and 1440p screen, ultrawide included, is drawn exactly as before).
+// A sharper screen is drawn a little softer instead of three to seven times a phone's pixels. Phones are unchanged.
+const PX_CAP = 3440 * 1440;
+function gamePixelRatio() {
+  let r = Math.min(devicePixelRatio || 1, LOWPOWER ? 1.75 : 2); if (LOWPOWER) return r;
+  try { const sw = (screen && screen.width) || innerWidth, sh = (screen && screen.height) || innerHeight, a = Math.max(sw * sh, innerWidth * innerHeight);
+    if (a > 0 && a * r * r > PX_CAP) r = Math.max(.75, Math.sqrt(PX_CAP / a)); } catch (e) {}
+  return r; }
+renderer.setPixelRatio(gamePixelRatio());
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // Soft wash lighting: a smooth ramp instead of hard cel bands.
 const gradTex = (() => { const t = new THREE.DataTexture(new Uint8Array([88, 128, 172, 214, 246, 255]), 6, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
@@ -11852,7 +11861,7 @@ function tickDay(dt) {
   if (S.clock == null) S.clock = 9 * 60;
   S.clock = (S.clock + dt * 60 * 24 * 60 / DAY_SECONDS / 60) % (24 * 60);
   const M = MAPS[S.map], V = M && worldVibe(S.map), inside = M && (M.kind === 'inside' || M.kind === 'still' || (V && V.cave));
-  const el = $('#clock'); if (el) el.textContent = clockText();
+  const el = $('#clock'); if (el) { const ct = clockText(); if (el.textContent !== ct) el.textContent = ct; }   /* perf (5 Dec): only touch the page when the minute shown changes, not every frame */
   if (!V) return;
   const d = inside ? dayState(12) : dayState();
   // sky and fog: the town's own sky, washed toward the hour's colour (the aura tint is applied on top in the main loop)
@@ -19882,6 +19891,124 @@ function pfSweep() {
 { const _ft = fadeTo; fadeTo = async function (v, ms) {
     if (v === 0) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99) post.render(activeScene, activeCam, WASH.time.value); } catch (e) {} }
     return _ft.call(this, v, ms); }; }
+
+// ---- Perf pass, part 3 (5 Dec): one shadow draw per moving piece, not one per part --------------------------------
+// The sun's shadow map is redrawn every frame (people walk and wave, so it has to be). Each person still sent about
+// fifty separate parts to it, one draw each, because parts of different colours can't be joined for the picture.
+// The shadow doesn't care about colour, only shape. So, after an area is built, every piece that holds two or more
+// shadow-casting parts (a person's body, each leg and arm, a house) gets one shadow-only copy of exactly those parts'
+// triangles, riding on that same piece. The copy is seen only by the sun (layer PF_SHADOW_LAYER), never drawn in the
+// picture, and the parts it stands for stop casting their own. Same triangles, same place, so the same shadow.
+// If anything ever changes one of those parts (moves it, hides it, swaps it out, detaches it), the copy quietly
+// retires and the parts cast their own shadows again from the next frame. PERF.shadowJoin = false turns it off.
+const PF_SHADOW_LAYER = 7;
+PERF.shadowJoin = true; PERF.shadowLast = null;
+const _pfShMat = {};
+function pfShadowMat(side) {   // never shown: only its side matters to the sun, and it has no colour for effects to find
+  if (!_pfShMat[side]) { const m = new THREE.ShaderMaterial({ vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'void main(){gl_FragColor=vec4(0.);}', colorWrite:false, depthWrite:false, side });
+    m.userData.shared = true; _pfShMat[side] = m; }
+  return _pfShMat[side]; }
+function pfShadowOk(c, pins) {
+  if (!c.isMesh || !c.visible || !c.castShadow || pfSkipType(c) || pins.objs.has(c) || c.onBeforeRender !== _pfObr) return false;
+  const m = c.material; if (!m || Array.isArray(m) || !m.visible || m.wireframe) return false;
+  if ((m.alphaTest > 0 && (m.map || m.alphaMap)) || (m.displacementMap && m.displacementScale !== 0) || (m.clippingPlanes && m.clippingPlanes.length)) return false;
+  if (c.customDepthMaterial || c.customDistanceMaterial || (c.morphTargetInfluences && c.morphTargetInfluences.length) || !pfGeoOk(c.geometry)) return false;
+  return true; }
+function pfShadowRetire(px) {
+  const d = px.userData.pfShadow; if (!d || d.dead) return; d.dead = true;
+  px.visible = false; px.geometry.setDrawRange(0, 0);
+  for (const s of d.src) if (s.o.castShadow === false) s.o.castShadow = true;
+  PERF.shadowRetired = (PERF.shadowRetired || 0) + 1; }
+function pfShadowCheck() {   // runs only when the sun is about to draw this copy
+  const d = this.userData.pfShadow; if (!d || d.dead) return;
+  for (const s of d.src) { const o = s.o, m = o.material, e = o.matrix.elements, r = s.e;
+    if (o.parent !== d.piece || !o.visible || o.castShadow || o.geometry !== s.g || !m || Array.isArray(m) || !m.visible || (m.shadowSide !== null ? m.shadowSide : m.side) !== s.side
+        || (m.alphaTest > 0 && (m.map || m.alphaMap)) || (m.displacementMap && m.displacementScale !== 0)) { pfShadowRetire(this); return; }
+    for (let i = 0; i < 16; i++) if (e[i] !== r[i]) { pfShadowRetire(this); return; } } }
+function pfShadowPiece(P, pins, st) {
+  const groups = new Map();
+  for (const c of P.children) { if (!pfShadowOk(c, pins)) continue; c.updateMatrix();
+    const m = c.material, side = m.shadowSide !== null ? m.shadowSide : m.side;   // the sun draws the side this gives it
+    (groups.get(side) || groups.set(side, []).get(side)).push(c); }
+  for (const [side, list] of groups) { if (list.length < 2) continue;
+    let nv = 0, ni = 0; for (const c of list) { const g = c.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const pos = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let vo = 0, io = 0;
+    for (const c of list) { const g = c.geometry, P3 = g.attributes.position, n = P3.count, pa = P3.array, e = c.matrix.elements;
+      for (let i = 0; i < n; i++) { const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2];
+        pos[(vo + i) * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[(vo + i) * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[(vo + i) * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+      if (g.index) { const I = g.index.array, cnt = g.index.count; for (let i = 0; i < cnt; i++) idx[io++] = I[i] + vo; } else for (let i = 0; i < n; i++) idx[io++] = vo + i;
+      vo += n; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+    const px = new THREE.Mesh(geo, pfShadowMat(side)); px.name = 'pfShadow'; px.castShadow = true; px.receiveShadow = false; px.layers.set(PF_SHADOW_LAYER);
+    px.frustumCulled = list.every(c => c.frustumCulled); px.matrixAutoUpdate = false; px.raycast = () => {};
+    // the sun's frustum test uses this copy's own bounds, which cover every part it stands for
+    px.userData.pfShadow = { piece:P, src:list.map(c => ({ o:c, g:c.geometry, side, e:c.matrix.elements.slice() })) };
+    px.onBeforeShadow = pfShadowCheck;
+    for (const c of list) c.castShadow = false;
+    P.add(px); px.updateMatrixWorld(true); st.parts += list.length; st.copies++; } }
+function pfShadowWorld() {
+  if (!PERF.shadowJoin || !world) return;
+  const t0 = performance.now(), st = { parts:0, copies:0 }, pins = pfPins();
+  try { worldLights.sun.shadow.camera.layers.enable(PF_SHADOW_LAYER); } catch (e) { return; }
+  const people = new Set(); for (const g of Object.values(W.npcs || {})) if (g && g.userData && g.userData.inner && g.userData.legs && !g.userData.critter) people.add(g);
+  world.updateMatrixWorld(true);
+  for (const c of [...world.children]) {
+    if (!c.visible || pfSkipType(c) || c.isMesh) continue;
+    if (!people.has(c)) { if (pins.objs.has(c) || c === W.player || c.onBeforeRender !== _pfObr) continue;
+      let alive = false; c.traverse(o => { if (o.userData && (o.userData.body || o.userData.aura || o.userData.sculpt || o.userData.critter)) alive = true; }); if (alive) continue; }
+    const nodes = []; c.traverse(o => { if (!o.isMesh || o.children.length) nodes.push(o); });
+    for (const n of nodes) if (n.children.length > 1) pfShadowPiece(n, pins, st); }
+  PERF.shadowLast = { ms:Math.round(performance.now() - t0), parts:st.parts, into:st.copies };
+}
+{ const _bw = buildWorld; buildWorld = function (...a) { const r = _bw.apply(this, a); try { pfShadowWorld(); } catch (e) { console.warn('shadow join skipped', e); } return r; }; }
+
+// ---- Perf pass, part 3b (5 Dec): the list of who stands where was worked out from scratch four times a second -----
+// The game refreshes its list of people every quarter second, and each event person's spot was found by flooding
+// the whole town map tile by tile. In a city that took a few milliseconds every refresh, which shows up as a small
+// hitch four times a second, only noticeable while you move or turn. The answer only depends on the map's tiles,
+// its entrances, who already stands where and the spot asked for, so it is remembered for exactly those, and worked
+// out again the moment any of them changes.
+const _pfEvMemo = new Map();
+{ const _es = evSpot; evSpot = function (map, taken, x0, y0) {
+    let key = null;
+    try { const M = MAPS[map];
+      if (M && Array.isArray(M.tiles) && Array.isArray(taken)) {
+        let tk = ''; for (const r of M.tiles) tk += (typeof r === 'string' ? r : r.join('')) + '/';
+        let oc = ''; for (const e of taken) if (!e.invisible) oc += e.x + ',' + e.y + ';';
+        const en = [M.entryS, M.entryN].map(p => p ? p.x + ',' + p.y : '-').join('|'), dw = M._deckWalk ? [...M._deckWalk].join(',') : '';
+        key = map + '#' + M.w + 'x' + M.h + '#' + x0 + ',' + y0 + '#' + en + '#' + oc + '#' + dw + '#' + tk;
+        const hit = _pfEvMemo.get(key); if (hit) return { x:hit.x, y:hit.y }; } } catch (e) { key = null; }
+    const r = _es.call(this, map, taken, x0, y0);
+    if (key && r) { if (_pfEvMemo.size > 200) _pfEvMemo.clear(); _pfEvMemo.set(key, { x:r.x, y:r.y }); }
+    return r; }; }
+
+// ---- Perf pass, part 3c (5 Dec): get every shader ready while the screen is dark ---------------------------------
+// The graphics card builds a shader the first time it sees each kind of surface. Until now that happened in the
+// middle of play, the first time the camera turned toward something new, which on a desktop can freeze a frame for a
+// noticeable moment. Now, at the end of each fade to black (entering an area, a battle, a scene), every surface in
+// the scene, on screen or not, gets its shader built then, where nobody can see the pause.
+{ const _ft = fadeTo; fadeTo = async function (v, ms) {
+    if (v === 0) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99 && renderer.compile) renderer.compile(activeScene, activeCam); } catch (e) {} }
+    return _ft.call(this, v, ms); }; }
+// The same refresh also asked, for each person in a town, whether standing on a tile would cut the way through. That
+// small search now uses a little grid of numbers instead of building text labels for every tile it looks at. It
+// looks at exactly the same tiles, within five steps, and gives exactly the same answer.
+const _pfBpOrig = blocksPath;
+{ const R = 6, SZ = 2 * R + 1, busy = new Uint8Array(SZ * SZ), seen = new Uint8Array(SZ * SZ), qx = new Int8Array(SZ * SZ), qy = new Int8Array(SZ * SZ);
+  blocksPath = function (map, x, y, taken) {
+    const M = MAPS[map];
+    if (!M || !Array.isArray(M.tiles) || !Number.isInteger(x) || !Number.isInteger(y) || !Array.isArray(taken)) return _pfBpOrig.call(this, map, x, y, taken);
+    busy.fill(0);
+    for (const e of taken) { const ex = e.x, ey = e.y; if (typeof ex !== 'number' || typeof ey !== 'number') return _pfBpOrig.call(this, map, x, y, taken);
+      const dx = ex - x, dy = ey - y; if (Number.isInteger(dx) && Number.isInteger(dy) && dx >= -R && dx <= R && dy >= -R && dy <= R) busy[(dx + R) * SZ + dy + R] = 1; }
+    busy[R * SZ + R] = 1;
+    const free = (dx, dy) => { const row = M.tiles[y + dy], c = row ? row[x + dx] : undefined; return c != null && !SOLID.has(c) && c !== 'D' && !busy[(dx + R) * SZ + dy + R]; };
+    const N = [[1, 0], [-1, 0], [0, 1], [0, -1]], nb = []; for (const [dx, dy] of N) if (free(dx, dy)) nb.push([dx, dy]);
+    if (nb.length < 2) return nb.length === 0;
+    seen.fill(0); let h = 0, t = 0; seen[(nb[0][0] + R) * SZ + nb[0][1] + R] = 1; qx[t] = nb[0][0]; qy[t++] = nb[0][1];
+    while (h < t) { const a = qx[h], b = qy[h++]; for (const [dx, dy] of N) { const u = a + dx, v = b + dy; if (u < -5 || u > 5 || v < -5 || v > 5) continue; const k = (u + R) * SZ + v + R; if (seen[k] || !free(u, v)) continue; seen[k] = 1; qx[t] = u; qy[t++] = v; } }
+    return nb.some(([dx, dy]) => !seen[(dx + R) * SZ + dy + R]); }; }
 // =============================================================================
 //  h59 (5 Dec, Blaine): a thank-you letter for the testers. The first time a tester comes into the world after this
 //  update, a letter from Game Dev Blaine thanks them and gives 2,000 Marks, 20 Insight Quills and 12 Shards of Ash.
@@ -20050,7 +20177,7 @@ function updateWorld(dt, t) {
   }
   if (W.grass) {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), pos = new THREE.Vector3();
-    W.grassData.forEach((b, i) => { const near = Math.hypot(b.x - px, b.z - pz) < .7 ? .5 : 0; e.set(Math.sin(t * 1.8 + b.ph) * .12 + near * .5, b.ry, Math.cos(t * 1.4 + b.ph) * .1 - near * .3); q.setFromEuler(e); s.setScalar(b.s); pos.set(b.x, b.y, b.z); m4.compose(pos, q, s); W.grass.setMatrixAt(i, m4); });
+    const GD = W.grassData; for (let i = 0, n = GD.length; i < n; i++) { const b = GD[i], gx = b.x - px, gz = b.z - pz; const near = gx * gx + gz * gz < .49 ? .5 : 0; e.set(Math.sin(t * 1.8 + b.ph) * .12 + near * .5, b.ry, Math.cos(t * 1.4 + b.ph) * .1 - near * .3); q.setFromEuler(e); s.setScalar(b.s); pos.set(b.x, b.y, b.z); m4.compose(pos, q, s); W.grass.setMatrixAt(i, m4); }   /* perf (5 Dec): plain loop, no per-blade garbage */
     W.grass.instanceMatrix.needsUpdate = true;
   }
   updateParticles(dt, t, px, pz);
