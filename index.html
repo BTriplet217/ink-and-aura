@@ -6530,7 +6530,7 @@ async function viewMenu() {
 async function openMenu() {
   for (;;) {
     // 29 Nov: Bag and Map sit under the Satchel; Sound, View and Controls live together under Settings
-    const c = await choose(['Carried', { label:'Satchel', sub:'Manifs you keep but aren\'t carrying' }, { label:'Bag', sub:`${S.marks || 0} Marks` }, { label:'Map', sub:'The whole world' }, 'Codex', 'Aura', 'Journal', 'Save', { label:'Settings', sub:'Sound, view and controls' }, 'Credits', 'Close'], { start: openMenu.last || 0 });
+    const c = await choose(['Carried', { label:'Satchel', sub:'Manifs you keep but aren\'t carrying' }, { label:'Bag', sub:`${S.marks || 0} Marks` }, { label:'Map', sub:'The whole world' }, 'Codex', 'Aura', 'Journal', 'Save', { label:'Settings', sub:'Sound, view and controls' }, 'Credits', 'Close'], { start: openMenu.last || 0, layout: 'center' });   // 5 Dec: centred on desktop too, like on phones (Blaine)
     if (c < 0 || c === 10) return;
     openMenu.last = c;
     if (c === 9) { $('#hud').classList.add('hidden'); await showCredits(); $('#hud').classList.remove('hidden'); continue; }
