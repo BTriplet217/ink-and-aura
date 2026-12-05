@@ -153,7 +153,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #intro .cnote{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(560px,86vw);text-align:center;color:#efe2c4;font:500 19px/1.5 Lora,Georgia,serif;opacity:0;transition:opacity 1.2s ease;cursor:pointer}
 #intro .cnote.on{opacity:1}#intro .cnote p{margin:0 0 14px}#intro .cnote .cn2{font:400 14.5px/1.5 'Nunito Sans',sans-serif;color:#c9b894}#intro .cnote .cnk{margin-top:26px;font:700 12px 'Nunito Sans',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#c9a35a}
 #select{position:fixed;inset:0;z-index:31;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c);padding:16px 10px 150px}
-#namer{position:fixed;inset:0;z-index:32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c);padding:16px 10px 40px;overflow:auto;box-sizing:border-box}html.coarse #namer{justify-content:flex-start;padding-top:56px;padding-bottom:190px}#namerBack{position:absolute;left:12px;top:12px;cursor:pointer}#namerBack.hidden{display:none}
+#namer{position:fixed;inset:0;z-index:32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c);padding:16px 10px 40px;overflow:auto;box-sizing:border-box}html.coarse #namer{justify-content:flex-start;padding-top:56px;padding-bottom:190px}#namerBack{margin-top:4px;cursor:pointer}#namerBack.hidden{display:none}
 #namer.hidden{display:none}#namer h1{font:clamp(26px,6vw,40px) 'IM Fell English',serif;margin:0}#namer .sub{font-size:14px;color:var(--muted);text-align:center;max-width:520px}
 #nameIn{font:28px 'IM Fell English',serif;text-align:center;width:min(380px,86vw);padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:#fbf4e2;color:var(--ink);outline:none}#nameIn:focus{box-shadow:0 0 0 3px var(--gold)}
 #nameGrid{display:grid;grid-template-columns:repeat(10,minmax(28px,44px));gap:5px}#nameGrid div{background:#fbf4e2;border:2px solid var(--ink);border-radius:8px;text-align:center;font:800 16px system-ui,sans-serif;padding:7px 0;cursor:pointer;user-select:none}#nameGrid div.wide{grid-column:span 2}#nameGrid div.sel{background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
@@ -167,6 +167,13 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 .hero span{font-size:12px;color:var(--muted);font-weight:800;letter-spacing:1px;text-transform:uppercase}
 .hero.sel{background:rgba(243,231,201,.75);border-color:var(--ink);box-shadow:0 0 0 3px var(--gold)}
 .hero.sel img{transform:translateY(-6px) scale(1.03)}
+/* 4 Dec: after naming, the hero you chose stands on the page (replaces "So you're …?"); fades only */
+#heroArt{position:fixed;inset:0;z-index:33;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c)}#heroArt.hidden{display:none}
+#heroArt .hw{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:56px 10px 40px;box-sizing:border-box;cursor:pointer}html.coarse #heroArt .hw{padding-bottom:190px}
+#heroArt img{height:min(60vh,520px);width:auto;max-width:86vw;aspect-ratio:380/500;object-fit:contain;filter:drop-shadow(0 10px 14px rgba(27,21,18,.35));opacity:0;transition:opacity 1.2s ease}html.coarse #heroArt img{height:min(46vh,440px)}
+#heroArt .hn{font:clamp(26px,6vw,40px) 'IM Fell English',serif;opacity:0;transition:opacity 1.2s ease .3s}
+#heroArt .hk{font:700 12px 'Nunito Sans',sans-serif;letter-spacing:1.5px;text-transform:uppercase;color:#8a6a2a;opacity:0;transition:opacity .8s ease 1s}
+#heroArt.on img,#heroArt.on .hn,#heroArt.on .hk{opacity:1}#heroArt .hx{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:1;margin:0;white-space:nowrap}
 #bhud{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(560px,94vw);z-index:14;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
 @media (min-aspect-ratio:5/4){#bhud{left:16px;transform:none;width:min(560px,46vw)}}
 #bhud .fcs{display:flex;gap:6px;align-items:flex-start}
@@ -222,7 +229,7 @@ html:not(.coarse) #bottom{bottom:36px}   /* 1 Dec: on desktop the dialogue sits 
 #qty .qrow{display:flex;align-items:center;gap:10px}#qty .qn{font-size:28px;font-weight:700;min-width:54px;text-align:center}
 #qty input[type=range]{flex:1;accent-color:var(--gold2);height:28px}
 #qty button{font:inherit;border:0;border-radius:9px;background:var(--parch2);color:var(--ink);padding:8px 12px;min-width:40px;cursor:pointer}
-#qty .qb{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#qty .qb .go{background:var(--gold);font-weight:700}
+#qty .qb{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}#qty .qb button{height:42px;border-radius:21px;padding:0 20px;font:800 15px 'Nunito Sans';background:rgba(27,21,18,.88);color:var(--gold);border:1.5px solid rgba(232,184,74,.4)}#qty .qb .go{background:var(--gold);color:#1b1512;border-color:rgba(27,21,18,.55)}#qty .qb .qf{border-radius:21px}
 #qty .qd{font-size:13.5px;line-height:1.35;margin:4px 0 8px;color:var(--ink2)}
 #qty .qh{font-size:11px;color:var(--muted);margin-top:8px}#qty .qf{outline:3px solid var(--gold2);outline-offset:3px;border-radius:9px}
 @media (max-width:560px){#bhud{top:calc(6px + env(safe-area-inset-top));width:calc(100vw - 16px)}#bhud .fc{padding:5px 8px 6px;border-radius:10px}#bhud .nm{font-size:12px}#bhud .lv{font-size:10.5px}#bhud .int{font-size:13.5px;margin:0 0 2px}#bhud .int small{font-size:9px}#bhud .lbl{font-size:9px;margin:3px 0 2px}#bhud .bar{height:6px}#bhud .fcs .fc .mi{display:none}#bhud .fcs{gap:4px}}
@@ -233,9 +240,13 @@ html:not(.coarse) #bottom{bottom:36px}   /* 1 Dec: on desktop the dialogue sits 
 #tcomf .v{color:#f3e7cf;min-width:38px;text-align:center;text-shadow:0 1px 2px #000}
 :is(#dlg .txt,#dlg .who,#sheet p,#sheet h2,#sheet h3,#sheet .subt,#sheet li,#sheet td,#sheet small,#credits,#ecard p,#ecard h2,#ecard h3,#ecard li){-webkit-user-select:text;user-select:text;cursor:text}#sheet .opt *{-webkit-user-select:none;user-select:none;cursor:pointer}
 .closeHint{text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 2px;cursor:pointer}
-#sheet .closeHint{position:sticky;bottom:0;margin:10px 0 0;padding:9px 0 6px;background:linear-gradient(rgba(241,228,198,0),var(--parch) 38%);z-index:2}
-#credBar{position:fixed;right:16px;bottom:16px;z-index:61;display:flex;gap:8px}#credBar .tb{height:40px;padding:0 18px;font-size:14px}
+#sheet .closeHint{position:sticky;bottom:6px;width:fit-content;margin:10px auto 0;padding:4px 12px;background:var(--parch);color:var(--ink2);border:1.5px solid var(--ink);border-radius:10px;z-index:2}
+#credBar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:61;display:flex;gap:10px}
 #mapz{position:relative;overflow:hidden;touch-action:none;border-radius:12px;cursor:grab}#mapz svg{display:block;max-height:none!important}#mapz .mzb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mapz .mzb .tb{height:34px;width:34px;min-width:0;padding:0;font-size:20px}#mapz .mzh{position:absolute;left:10px;top:8px;font:700 11px 'Nunito Sans';color:#3a2c20;background:rgba(246,236,210,.85);padding:2px 8px;border-radius:8px}
+#sheet .mapClose{position:sticky;bottom:0;display:flex;justify-content:center;margin:10px 0 0;padding:12px 0 6px;z-index:2;pointer-events:none}#sheet .mapClose .tb{pointer-events:auto}#sheet .mapClose .tb{height:42px;padding:0 26px;font-size:15px;border-radius:21px}#sheet .mapKey{font-size:13px}
+/* 5 Dec: one close/back look everywhere: the big dark-and-gold pill; the main action beside it is the gold pill */
+.tb.big{height:42px;padding:0 24px;font-size:15px;border-radius:21px}.tb.go{background:var(--gold);color:#1b1512;border-color:rgba(27,21,18,.55)}
+#cho .opt.exit.tx,#sheet .row.exit.tx .opt,#cho .exitb{background:rgba(27,21,18,.88);color:var(--gold);border:1.5px solid rgba(232,184,74,.4);border-radius:21px;min-height:42px;padding:0 26px;font:800 15px 'Nunito Sans';justify-content:center;text-align:center;box-shadow:none;width:auto}#cho .opt.exit.tx,#cho .exitb{position:static;margin-top:4px;flex:none;align-self:center;justify-self:center;grid-column:1/-1}#cho.wexit{align-self:center;margin-bottom:6px;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}#cho .opt.exit.tx .sub,#sheet .row.exit.tx .opt .sub{color:rgba(232,184,74,.75);margin-left:10px}#cho .opt.exit.tx.sel,#sheet .row.exit.tx .opt.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,184,74,.35)}#sheet .row.exit.tx{position:sticky;bottom:0;display:flex;justify-content:center;margin:10px 0 0;padding:12px 0 6px;background:none;border:0;box-shadow:none;z-index:2;pointer-events:none}#sheet .row.exit.tx .opt{pointer-events:auto}#sheet .row.exit.tx .opt{width:auto}#cho .menuKey{grid-column:1/-1;justify-self:center;align-self:center;margin:4px 0 0;padding:4px 12px;background:var(--parch);color:var(--ink2);border:1.5px solid var(--ink);border-radius:10px}
 #volbar{display:flex;gap:inherit}#volbar .tb{min-width:0;padding:0 10px}#volbar .vlev{min-width:52px;justify-content:center;text-align:center}#volTog{padding:0 10px}
 img,canvas,svg{-webkit-user-drag:none;user-drag:none}
 #diffpath{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;opacity:0;transition:opacity 1.8s ease;color:#e9dcc0;font:italic 500 20px Lora,Georgia,serif}#diffpath.on{opacity:1}#diffpath button{font:700 16px 'Nunito Sans',sans-serif;color:#1b1512;background:var(--gold);border:2px solid #1b1512;border-radius:12px;padding:12px 26px;cursor:pointer;box-shadow:0 0 0 3px rgba(232,184,74,.35)}#diffpath button:focus-visible{outline:3px solid #fff3d6;outline-offset:3px}
@@ -248,9 +259,10 @@ img,canvas,svg{-webkit-user-drag:none;user-drag:none}
 <div id="toast"></div>
 <div id="intro" class="hidden"></div>
 <div id="title" class="hidden"><div id="tcard"><div class="l">Ink<span class="amp">&amp;</span></div><div class="r">Aura</div></div><div id="tsub">what will you carry?</div></div>
-<div id="namer" class="hidden"><div class="tb" id="namerBack" role="button" title="Go back">‹ Back</div><h1>What's your name?</h1><div class="sub" id="namerSub">People you meet will call you by it.</div>
-  <input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type a name"><div class="sub" id="namerHelp">Type it, or pick letters with the arrows / D-pad and A. B deletes. Start / Enter when done.</div><div id="nameGrid"></div></div>
+<div id="namer" class="hidden"><h1>What's your name?</h1><div class="sub" id="namerSub">People you meet will call you by it.</div>
+  <input id="nameIn" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type a name"><div class="sub" id="namerHelp">Type it, or pick letters with the arrows / D-pad and A. B deletes. Start / Enter when done.</div><div id="nameGrid"></div><div class="tb big" id="namerBack" role="button" title="Go back">Back</div></div>
 <div id="select" class="hidden"><h1>Who walks the Welkin?</h1><div class="sub">Choose who you'll play as.</div><div id="heroes"></div></div>
+<div id="heroArt" class="hidden"></div>
 <div id="ending" class="hidden"><div id="ecard" class="card"></div></div>
 <div id="bhud" class="hidden"></div>
 <div id="bloodv"></div><div id="banner"></div>
@@ -760,7 +772,7 @@ const CITIZENS = {
     { id:'v_hask', name:'Hask', moral:'cruel', temper:'judge', x:21, y:12, look:{ coat:'#5a4a3a', accent:'#9a8a6a', skin:'#c48d64', hair:'#2a1c14', legs:'#1b1512' },
       bright:'Hask: Archive brat. Thinks a smile fixes the world. My wife smiled every day till the fever took her.', plain:'Hask: I used to run caravans to Emberwick. Now nobody goes. Too much shouting, not enough buying.', dark:'Hask: Now you, I can talk to. The Choir pays well for strong feeling, you know. Very well.' },
     { id:'v_ida', moral:'kind', temper:'kind', name:'Ida', x:17, y:21, look:{ coat:'#4f7a8a', accent:'#f4cf5e', skin:'#8d5a3c', hair:'#141014', legs:'#2c3a4a', small:true },
-      bright:'Ida: Can I touch one? Your Manifs? Mum says they\'re just feelings that got lost.', plain:'Ida: The mosaic\'s a wheel. Opposites are across from each other. Like me and my brother.', dark:'Ida: Mum! MUM! ...She says not to talk to people who look like you.' }
+      bright:'Ida: Can I touch one? Your Manifs? Mom says they\'re just feelings that got lost.', plain:'Ida: The mosaic\'s a wheel. Opposites are across from each other. Like me and my brother.', dark:'Ida: Mom! MOM! ...She says not to talk to people who look like you.' }
   ],
   city: {
     JOY: [
@@ -4459,7 +4471,7 @@ function routeLayout(t) {
           distrust:'Teague: Oh, you\'re one of the bright ones. (He laughs.) No. I don\'t fight people who\'d cry about it afterwards.' },
         { id:'wim', x:7, y:9, dir:'down', role:'favor', name:'Wim', look:rLook('#5f8a3e', '#d9c6a0', '#d7a985', '#e2ddd4', { hat:'#6a5030' }), trust:trustIs.any },
         { id:'lark', moral:'kind', temper:'kind', x:15, y:22, dir:'left', role:'talk', name:'Lark', look:rLook('#f2a7c0', '#fff3d6', '#f0caa6', '#ffd36b', { small:true }), trust:trustIs.any,
-          lines:{ bright:'Lark: The fountain grants wishes. I wished for my mum to stop smiling all the time. She\'s still smiling. It\'s worse.', plain:'Lark: You can throw a coin in the fountain if you like. I take them out at night.', dark:'Lark: (She stops humming.) You don\'t look happy. Are you allowed to be here like that?' } }
+          lines:{ bright:'Lark: The fountain grants wishes. I wished for my mom to stop smiling all the time. She\'s still smiling. It\'s worse.', plain:'Lark: You can throw a coin in the fountain if you like. I take them out at night.', dark:'Lark: (She stops humming.) You don\'t look happy. Are you allowed to be here like that?' } }
       ];
       R.items = [{ id:'jg1', x:22, y:36, key:'cake', n:2 }, { id:'jg2', x:3, y:19, key:'charm' }];
       break; }
@@ -4869,7 +4881,7 @@ const ROOM_ITEMS = [['cake', 2], ['tonic', 1], ['salts', 1], ['charm', 1], ['hea
 
 // Per-feeling writing for city homes: a diary, the shrine-keeper's notes on the Heart, a resident under its weather, and how they are once it settles.
 const ROOM_TXT = {
-  JOY:{ diary:'"Day 40 of the festival. Nobody is allowed to stop. Mum cried in the pantry where no one could see, then came out smiling. I\'m scared of how good she is at it."',
+  JOY:{ diary:'"Day 40 of the festival. Nobody is allowed to stop. Mom cried in the pantry where no one could see, then came out smiling. I\'m scared of how good she is at it."',
     heart:'"Radiance flares at night now. When it does, the whole town laughs in its sleep. Some of them don\'t wake up laughing."',
     res:'I haven\'t stopped smiling since the Heart got restless. My face hurts. Please don\'t tell anyone.', calm:'I cried yesterday. Properly, for the first time in years. It was wonderful.' },
   HOPE:{ diary:'"Roof still leaks. It\'ll be fixed next week. It\'s been next week for six years."',
@@ -5335,7 +5347,7 @@ function fitLamps(M) {
 }
 function buildWorld(id) {
   if (MAPS[id] && typeof decoBlockReset === 'function') decoBlockReset(MAPS[id]);   // put back any tiles a prop filled last time
-  MAP_VISIT++; ENTC.t = 0; SETOBJS = []; SPIN.length = 0; if (S.flags && S.flags.dndOutside && id !== TOWNS.JOY.id && id !== DND_ID) S.flags.dndOutside = 0; if (id === 'r_tumbledown' && postWorld() && !S.flags.doom) applyRestoredFair();
+  MAP_VISIT++; ENTC.t = 0; SETOBJS = []; SPIN.length = 0; W.rays = [];   /* perf pass (4 Dec): W.rays kept every old area's light shafts, and with them the whole old area, in memory */ if (S.flags && S.flags.dndOutside && id !== TOWNS.JOY.id && id !== DND_ID) S.flags.dndOutside = 0; if (id === 'r_tumbledown' && postWorld() && !S.flags.doom) applyRestoredFair();
   if (world) { worldScene.remove(world); disposeTree(world); }
   world = new THREE.Group(); worldScene.add(world);
   const M = MAPS[id], V = worldVibe(id); fitLamps(M); applyOrders(id, M);
@@ -5452,7 +5464,7 @@ function softDot() { if (softDot.t) return softDot.t; const c = document.createE
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (softDot.t = new THREE.CanvasTexture(c));
 }
 function rebuildMinis() {
-  for (const m of W.minis) world.remove(m);
+  for (const m of W.minis) { world.remove(m); disposeTree(m); try { PERF.gone.delete(m); } catch (e) {} }   /* perf pass (4 Dec): the old minis were never freed, six more after every battle */
   W.minis = S.party.map(m => { const g = buildManif(m.sp, { mini:true, scale:.36 }); world.add(g); return g; });
 }
 // Once all ten Hearts are settled (or bound), every wild Manif in the Welkin has grown: Lv 38 to 46 everywhere,
@@ -5751,7 +5763,7 @@ function listChoose(items, o) {
     sheetEl.innerHTML = `<h2>${o.title}</h2><div class="subt">${o.sub || ''}</div>` + (items.length ? '' : `<p style="color:var(--muted)">${o.empty || 'Nothing here.'}</p>`);
     const rows = [];
     items.forEach((it, i) => { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<div class="opt">${o.render(it, i)}</div>`; rows.push(r.firstChild); sheetEl.appendChild(r); });
-    if (o.cancel !== false) { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<div class="opt" style="justify-content:center">Back</div>`; rows.push(r.firstChild); sheetEl.appendChild(r); }
+    if (o.cancel !== false) { const r = document.createElement('div'); r.className = 'row'; r.innerHTML = `<div class="opt" style="justify-content:center">Close</div>`; rows.push(r.firstChild); sheetEl.appendChild(r); }
     rows.forEach((el, i) => onTap(el, e => { if (!UI.list || !UI.list.res) return; if (i >= items.length) return pickList(true); UI.list.idx = i; selList(); pickList(); }));
     rows.forEach((el, i) => hoverSel(el, () => { if (UI.list && UI.list.res && i < items.length && UI.list.idx !== i) { UI.list.idx = i; selList(true); } }));
     UI.list = { n: items.length, idx: clamp(o.start || 0, 0, Math.max(0, items.length - 1)), res, o };
@@ -5770,7 +5782,7 @@ function chooseQty(title, max, info = () => '', start = 1, desc = '') {
     let el = $('#qty'); if (!el) { el = document.createElement('div'); el.id = 'qty'; document.body.appendChild(el); }
     let n = Math.max(1, Math.min(max, start)); const prev = selectHandler;
     el.innerHTML = `<h3></h3><div class="qi"></div><div class="qrow"><button data-d="-1" aria-label="One fewer">−</button><input type="range" min="1" max="${max}" step="1"><button data-d="1" aria-label="One more">+</button><span class="qn"></span></div>
-      <div class="qb"><button data-m="1">Max</button><button data-x="1">Cancel</button><button class="go" data-ok="1">Confirm</button></div><div class="qh">← → amount · ↓ buttons · LB/RB ±5 · Y max · A confirm · B cancel</div>`;
+      <div class="qb"><button data-m="1">Max</button><button data-x="1">Close</button><button class="go" data-ok="1">Confirm</button></div><div class="qh">← → amount · ↓ buttons · LB/RB ±5 · Y max · A confirm · B close</div>`;
     el.querySelector('h3').textContent = title; const rng = el.querySelector('input');
     if (desc) el.querySelector('h3').insertAdjacentHTML('afterend', `<div class="qd">${desc}</div>`);
     if (max <= 1) { el.querySelector('.qrow').style.display = 'none'; el.querySelector('[data-m]').style.display = 'none'; }
@@ -6405,7 +6417,7 @@ async function talkMaribel() {
   } else if (auraAtMost('shadowed')) await say('Maribel: ...You. Whatever you\'re carrying, carry it past my door.');
   else await say('Maribel: Hm. I can\'t read you yet. Come back when you\'ve made up your mind.');
 }
-async function talkTobin() { if (await deliverPie()) return; await say(['Tobin: Mum says every city out there is stuck on one feeling. The little villages on the way are mixed up, though. You find all sorts there.', 'Tobin: Wren says Manifs aren\'t good or bad. They\'re just weather. Maribel doesn\'t agree. Do you agree, {name}?', 'Tobin: See the house by the Fear road with the boards on its windows? There\'s a man on its step who only lets in people with shadows on them.', 'Tobin: The arches are coloured like the wheel. Opposite towns face each other across Vellum.', 'Tobin: I told the whole square {name} is going to settle all ten Hearts. {They} definitely {is}. Right?'][S.steps % 5]); }
+async function talkTobin() { if (await deliverPie()) return; await say(['Tobin: Mom says every city out there is stuck on one feeling. The little villages on the way are mixed up, though. You find all sorts there.', 'Tobin: Wren says Manifs aren\'t good or bad. They\'re just weather. Maribel doesn\'t agree. Do you agree, {name}?', 'Tobin: See the house by the Fear road with the boards on its windows? There\'s a man on its step who only lets in people with shadows on them.', 'Tobin: The arches are coloured like the wheel. Opposite towns face each other across Vellum.', 'Tobin: I told the whole square {name} is going to settle all ten Hearts. {They} definitely {is}. Right?'][S.steps % 5]); }
 async function talkLookout() {
   if (S.flags.lookoutMoved) return say('Lookout: Go on in. Sable\'s expecting you.');
   if (vibeClass() === 'tender') return say(pickA(['Lookout: Rough week? Sable likes the sad ones. Says they sell cheap. ...Forget I said that. Come back when you\'ve got some teeth.', 'Lookout: You don\'t want in here like that. They\'ll have the coat off your back and call it charity.']));
@@ -6514,7 +6526,7 @@ async function openMenu() {
     openMenu.last = c;
     if (c === 9) { $('#hud').classList.add('hidden'); await showCredits(); $('#hud').classList.remove('hidden'); continue; }
     if (c === 8) { await settingsMenu(); continue; }
-    if (c === 3) { showSheet(worldMapSheet()); await say(mapLine()); closeSheet(); continue; }
+    if (c === 3) { await mapScreen(); continue; }   // 4 Dec: no dialogue box over the map (h53_ui.js)
     if (c === 2) { await bagMenu(); continue; }
     if (c === 0) await partyMenu();
     if (c === 1) await satchelMenu();
@@ -6611,10 +6623,17 @@ function summaryHTML(m) {
     <p style="margin:0 0 6px;color:var(--muted);font-style:italic">${SPECIES[m.sp].desc}</p><p style="margin:0;font-size:13px">${personaLine(m)}</p>${manifWhereHTML(m)}`;
 }
 async function codexMenu() {
-  const i = await listChoose(CODEX, { title:'Codex of Manifs', sub: `${Object.keys(S.codex.kept).length} kept · ${Object.keys(S.codex.seen).length} met · of ${CODEX.length}`,
+  // 5 Dec (Blaine): an entry is its own page with a Back button (phones) or B hint, no dialogue box over the Manif; Back returns to the list
+  for (;;) {
+    const i = await listChoose(CODEX, { title:'Codex of Manifs', sub: `${Object.keys(S.codex.kept).length} kept · ${Object.keys(S.codex.seen).length} met · of ${CODEX.length}`, start: codexMenu.last || 0,
     render: sp => S.codex.seen[sp] ? `${manifIcon(sp)}<span class="rowname">${SPECIES[sp].name}<br><small>${SPECIES[sp].dyad ? TYPES[SPECIES[sp].type].name + ' + ' + TYPES[SPECIES[sp].type2].name : feelWord(sp)}${yoursOf(sp)}</small></span>${pillsOf(sp)}<span class="sub">${S.codex.kept[sp] ? 'Kept' : 'Met'}</span>` : `<span class="mi" style="background:#b8a688"></span><span class="rowname">???<br><small>${SPECIES[sp].dyad ? TYPES[SPECIES[sp].type].name + ' + ' + TYPES[SPECIES[sp].type2].name : TYPES[SPECIES[sp].type].name + ' family'}</small></span>` });
-  if (i >= 0 && S.codex.seen[CODEX[i]]) { const pic = manifPortrait(CODEX[i]); if (pic) showSheet(`<img src="${pic}" alt="${SPECIES[CODEX[i]].name}" style="display:block;width:170px;height:170px;margin:4px auto 8px;border-radius:14px;border:2px solid #3a2c20"><h2 style="text-align:center">${SPECIES[CODEX[i]].name}</h2><div class="subt" style="text-align:center">${pillsOf(CODEX[i])}</div>`); }
-  if (i >= 0) { const sp = CODEX[i]; await say(S.codex.seen[sp] ? `${SPECIES[sp].name}. ${SPECIES[sp].desc} (Every ${SPECIES[sp].name} you meet carries a different person's feeling.)` : 'You haven\'t met this Manif yet.'); }
+    if (i < 0) break;
+    codexMenu.last = i; const sp = CODEX[i];
+    if (!S.codex.seen[sp]) { await say('You haven\'t met this Manif yet.'); continue; }
+    const pic = manifPortrait(sp), nm = SPECIES[sp].name;
+    await readPage(`${pic ? `<img src="${pic}" alt="${nm}" style="display:block;width:170px;height:170px;margin:4px auto 8px;border-radius:14px;border:2px solid #3a2c20">` : ''}<h2 style="text-align:center">${nm}</h2><div class="subt" style="text-align:center">${pillsOf(sp)}</div>
+      <p style="margin:8px 4px 6px;text-align:center">${SPECIES[sp].desc}</p><p style="margin:0 4px 8px;text-align:center;font-size:13px;color:var(--muted);font-style:italic">Every ${nm} you meet carries a different person's feeling.</p>`);
+  }
   closeSheet();
 }
 function wheelSVG() {
@@ -6834,7 +6853,7 @@ async function bagMenu() {
     const i = await listChoose(keys, { title:'Bag', sub:`${S.marks || 0} Marks${S.veil > 0 ? ` · Veiled for ${Math.ceil(S.veil)}s` : ''}`, empty:'Nothing in your bag. Shops in every town sell supplies.', render:bagRow });
     if (i < 0) return closeSheet();
     const k = keys[i], it = ITEMS[k];
-    if (KEEPS[k]) { closeSheet(); await say('(' + KEEPS[k].name + '. ' + keepDesc(k) + ')'); return; }
+    if (KEEPS[k]) { await readPage(`<div style="display:flex;justify-content:center;margin:6px 0 4px">${itemIcon(k)}</div><h2 style="text-align:center">${KEEPS[k].name}</h2><div class="subt" style="text-align:center">Story</div><p style="margin:8px 4px;text-align:center">${keepDesc(k)}</p>`); continue; }   // 5 Dec: its own page, Back returns to the Bag
     if (it.veil) { S.items.veil--; S.veil = it.veil; closeSheet(); auraPulse = 1; await say('You drape the Grey Veil over your shoulders. For a while, everyone will read you as Neutral.'); continue; }
     if (it.home) { S.items.waystone--; closeSheet(); await fadeTo(1, 400); S.map = 'vellum'; S.x = 16; S.y = 18; S.dir = 'up'; buildWorld('vellum'); playMusic(themeFor('vellum')); await fadeTo(0, 400); toast('Vellum', 'Waystone'); return; }
     if (it.fieldUse) { closeSheet(); await it.fieldUse(); return; }
@@ -7051,7 +7070,7 @@ const FRAGS = {
   2:{ t:'Field ration card', x:`Issued to the Third Ink Regiment. "One vial Rage before the charge. One vial Calm after, for the wounded. Do not issue Calm before the charge. They will not run." A brown thumbprint smears the corner.` },
   3:{ t:'A page torn from a ledger', x:`"Bottles received from the Stillwell, month of Thaw: Grief, 1,140. Shame, 380. Fear, 2,006. Sold on at twice the price to the cities that made it." The handwriting is neat and small, and you have seen it before. You can't think where.` },
   4:{ t:'Orrin Vale, to the Council', x:`"The survivors cannot sleep. They see the pits when they close their eyes. Let me build a well beneath the Archive, and draw the war out of them like poison from a wound. They will not miss it."` },
-  5:{ t:'A child\'s drawing', x:`A crayon picture of a house, a tree, and a tall grey man with no face standing in the doorway. Underneath, in careful letters: "THE QUIET MAN COMES WHEN MUM STOPS CRYING".` },
+  5:{ t:'A child\'s drawing', x:`A crayon picture of a house, a tree, and a tall grey man with no face standing in the doorway. Underneath, in careful letters: "THE QUIET MAN COMES WHEN MOM STOPS CRYING".` },
   6:{ t:'Burial register, Cinderford', x:`Three hundred and eleven names in one week. Beside each one, the same clerk has written "ink" instead of a cause of death. On the last page: "They are not sick, and they are not hurt. They are emptying out what they felt."` },
   7:{ t:'Orrin Vale, private journal', x:`"It works. The grief goes down into the water and does not come back. But the water is changing. It has started to hold still even when the wind blows. Last night I heard it hum."` },
   8:{ t:'The first hymn of the Hollow Choir', x:`"Hush, hush, the war is done. Hush, the hurt is gone. Give it to the water. Give it all. Hush." The margin is crowded with tally marks, hundreds of them, in many different hands.` },
@@ -7671,15 +7690,15 @@ async function evHopeOrla() { const s = evS('HOPE');
 const LISSA = pLook('#5a8a9a', '#c8a060', SKINS[4], ['scarf'], { accent:'#e8f0f0' });
 async function evCalmLissa() { const s = evS('CALM');
   if (s.st === 0) {
-    await say('Lissa Tull: (She is sitting beside a sleeping woman on a doorstep, holding her hand.) Mum went down to the pond this morning to look at the crates. She walked back up, sat down here, and went to sleep. She won\'t wake up.');
+    await say('Lissa Tull: (She is sitting beside a sleeping woman on a doorstep, holding her hand.) Mom went down to the pond this morning to look at the crates. She walked back up, sat down here, and went to sleep. She won\'t wake up.');
     await say('Lissa Tull: Men in grey tipped crates into the pond three nights running. Now everyone who goes near it lies down on the bank and sleeps. Grandad went down to pull a crate out. He lay down on the bank like the rest, and he never woke up. The pond\'s sleep took him. I keep his cap on the mooring post.');
     await say('Lissa Tull: Shaking them does nothing. Shouting does nothing. But Old Ruddock\'s ferry horn used to wake the whole town for the spring fair. He always said it could wake the dead.');
     const c = await ask('Help Lissa?', ['I\'ll fetch the horn', 'Not now']); if (c !== 0) return;
     s.st = 1; return say('Lissa Tull: It hangs at the far end of the Reedwater Boardwalk, past the last lantern. Bring it to the pond and blow it right at the water. Don\'t stand there long, or you\'ll lie down too.');
   }
-  if (s.st === 1) return say('Lissa Tull: The ferry horn. At the end of the Reedwater Boardwalk. Please be quick. Mum\'s breathing is so slow.');
+  if (s.st === 1) return say('Lissa Tull: The ferry horn. At the end of the Reedwater Boardwalk. Please be quick. Mom\'s breathing is so slow.');
   if (s.st === 2) return say('Lissa Tull: You found it! Go to the edge of the pond, the one just down the lane with the sleepers on the bank, and blow it as loud as you can.');
-  return say(s.dark ? 'Lissa Tull: Mum sleeps most of the day now. Most of the town does. It\'s very peaceful. (Her voice isn\'t.)' : 'Lissa Tull: Mum woke up and asked what\'s for supper. We buried Grandad by the pond. He liked it there.');
+  return say(s.dark ? 'Lissa Tull: Mom sleeps most of the day now. Most of the town does. It\'s very peaceful. (Her voice isn\'t.)' : 'Lissa Tull: Mom woke up and asked what\'s for supper. We buried Grandad by the pond. He liked it there.');
 }
 async function evCalmHorn() { const s = evS('CALM'); if (s.st !== 1) return;
   s.st = 2; sfx('ok'); await say('(A dented brass ferry horn, hanging from a hook at the end of the boardwalk. It\'s heavier than it looks.)');
@@ -7820,7 +7839,7 @@ function eventEnts(map, taken) {
       if (!M._blk) M._blk = new Map(); for (const [dx, dy] of [[-1, 0], [1, 0], [-1, -1], [0, -1], [1, -1]]) { const c = (M.tiles[ty + dy] || [])[tx + dx]; if (c && !SOLID.has(c) && c !== 'D') decoBlock(M, tx + dx, ty + dy); } }   // the tower is big: its footprint is solid around the one fixed spot, the front step stays open   // out in the open square by the south gate, well away from the fountain
     mem('ev_maren', cx + 20, cy + 13, '(By the bell tower, someone keeps fresh flowers in a jar. A card tucked in them: "MAREN ASHBY. SHE THREW IT IN THE RIVER.")'); }
   // 7 FEAR
-  if (city('FEAR')) { const s = evS('FEAR'); at({ id:'ev_delphine', look:DELPHINE, name:'Delphine Crane', talk:evFearDelphine, mark:ask0('FEAR') }, cx - 4, cy); if (s.st >= 9 && !s.dark) at({ id:'ev_ossie', look:pLook('#4a3a6a', '#1a1218', SKINS[5], [], {}), name:'Ossie Crane', talk:() => say('Ossie Crane: Owls are just birds. Mum says. (He holds her coat.)') }, cx - 3, cy + 1);
+  if (city('FEAR')) { const s = evS('FEAR'); at({ id:'ev_delphine', look:DELPHINE, name:'Delphine Crane', talk:evFearDelphine, mark:ask0('FEAR') }, cx - 4, cy); if (s.st >= 9 && !s.dark) at({ id:'ev_ossie', look:pLook('#4a3a6a', '#1a1218', SKINS[5], [], {}), name:'Ossie Crane', talk:() => say('Ossie Crane: Owls are just birds. Mom says. (He holds her coat.)') }, cx - 3, cy + 1);
     if (s.hanged) mem('ev_gallows', cx + 5, cy - 3, '(A notice on the watch-house door: GRIEVE, M. TAKEN TO THE PRISON IN THE HILLS. NOT TO BE RELEASED.)'); }
   if (WAYTOWNS.FEAR && map === WAYTOWNS.FEAR.id && evS('FEAR').st < 9) at({ id:'ev_camp', model:EV_PROP.cage, talk:evFearCamp, mark:true, markH:1.8 }, 6, 2);   // an empty cage on a cart, left at the edge of the wood on the north side of town, and wheel ruts going in under the trees
   // 8 SHAME
@@ -8717,10 +8736,10 @@ const REACT = {
          cruel:['Too good for us, are you? Let\'s see how you like the gutter, you stuck-up prick.', 'Sneer at me again and I\'ll give you something to be disgusted about.', 'Oh, I know your type. Nose in the air, purse in the hand.'] }
 };
 // Bitter, cruel people can't stand someone glowing at them.
-const HATE_LIGHT = ['Fuck off with your sunshine. Some of us are trying to be miserable in peace.', 'Get that glow out of my face before I put my fist through it.', 'Oh, look. Little Miss Bloody Sunshine. Piss off.', 'You think you\'re better than us? Fuck you. Walk.', 'Smile at me one more time. Go on. I fucking dare you.', 'Take your happy shit somewhere it\'s wanted. It isn\'t wanted here.', 'Ugh, you\'re like staring at the sun. Go away.'];
+const HATE_LIGHT = ['Fuck off with your sunshine. Some of us are trying to be miserable in peace.', 'Get that glow out of my face before I put my fist through it.', 'Oh, look. A little bloody ray of sunshine. Piss off.', 'You think you\'re better than us? Fuck you. Walk.', 'Smile at me one more time. Go on. I fucking dare you.', 'Take your happy shit somewhere it\'s wanted. It isn\'t wanted here.', 'Ugh, you\'re like staring at the sun. Go away.'];
 const FLEE_LINES = ['(They take one look at you and run. They don\'t look back.)', '(They grab their bag and bolt for the nearest door.)', '(They back away, hands up, then turn and sprint.)', '(They make a small sound and run, leaving a shoe behind.)'];
 const PROTECT_LINES = ['Get the fuck away from her. Now.', 'Touch that kid and I\'ll break your arms. Both of them.', 'Back off. I don\'t care what you\'re carrying. Back. Off.', 'Go on, run along, sweetheart. Go home. (They step between you and the child.) You. Stay right there.'];
-const KID_LINES = ['Are you a Manif-catcher? Can I see one? Can I? Please?', 'My mum says don\'t talk to people with dark auras. Yours is all right though.', 'I found a beetle. Do you want to see the beetle?', 'When I grow up I\'m going to settle a Heart. A big one.', 'Why do grown-ups go grey? Will I go grey?', 'I can whistle. Listen. (They can\'t whistle.)'];
+const KID_LINES = ['Are you a Manif-catcher? Can I see one? Can I? Please?', 'My mom says don\'t talk to people with dark auras. Yours is all right though.', 'I found a beetle. Do you want to see the beetle?', 'When I grow up I\'m going to settle a Heart. A big one.', 'Why do grown-ups go grey? Will I go grey?', 'I can whistle. Listen. (They can\'t whistle.)'];
 const EXPLOIT_FAMS = ['SADNESS', 'FEAR', 'SHAME', 'CALM', 'HOPE'];
 const GONE = {};
 const DARK_FAM5 = ['SADNESS', 'FEAR', 'ANGER', 'SHAME', 'DISGUST'];
@@ -8872,6 +8891,7 @@ function auraGridSheet() {
     <div style="position:relative;aspect-ratio:1;border:2px solid var(--ink);border-radius:10px;overflow:hidden;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr)">${cells}${dots}
       <span style="position:absolute;left:${px}%;top:${py}%;transform:translate(-50%,-50%);width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid #fff3d6;box-shadow:0 0 10px ${TIERC[visTier()]}"></span></div>
     <span></span><div style="display:flex;justify-content:center;align-items:center;gap:56px;font-size:10px;color:var(--muted)"><span>heavy ←</span><span>→ light</span></div></div>
+    <p class="auraKey" style="text-align:center;font-size:12px;line-height:1.4;color:var(--muted);max-width:330px;margin:0 auto 6px">Side to side shows how heavy your feelings are. Up and down shows how much energy they have.</p>
     <p style="text-align:center;margin:4px 0"><b>${z.name}</b> · ${z.d}</p>${fam ? `<p style="text-align:center;font-size:13px;color:var(--muted);margin:2px 0">Mostly ${TYPES[leadFam() || fam].name}${z.read === 'hurt' ? ' (hurting, not dangerous)' : z.read === 'menace' ? ' (menacing)' : ''}: people react to that first. Kind people, fixers, avoiders, judges, opportunists and mirrors all react differently.</p>` : ''}`;
 }
 
@@ -8887,7 +8907,7 @@ function kidEnts(map, base) {
 
 const KID_TENDER = { SADNESS:['Are you sad? You can have my sweet. It\'s only a bit licked.', 'My nan says when you\'re sad you have to look at a dog. I\'ll find you a dog.', '(The child pats your arm, very seriously, twice.) There.'],
   FEAR:['Are you scared? I\'ll hold your hand. I\'m not scared of anything except geese.', 'You can stand behind me. I\'m small but I\'m loud.', 'Monsters aren\'t real in the day. It\'s day. So you\'re fine.'],
-  SHAME:['Did you do something bad? I broke a window once. It was fine after.', 'You\'re looking at the ground. There\'s a beetle there, look.', 'My mum says sorry fixes most things. Not windows, though.'] };
+  SHAME:['Did you do something bad? I broke a window once. It was fine after.', 'You\'re looking at the ground. There\'s a beetle there, look.', 'My mom says sorry fixes most things. Not windows, though.'] };
 const isChild = e => /^kid/.test(e.id) || !!(e.look && e.look.small);
 const VIBE_STEP_IN = {
   SADNESS:['Don\'t fill her head with hope. Hope\'s what broke her mother. Come inside, love.', 'She doesn\'t need you smiling at her. She needs to learn the world\'s cruel before it teaches her.'],
@@ -9186,7 +9206,7 @@ const GREY_LINES = ['...Yes. Whatever you say.', '...I was standing here when it
   '...You can go past. Nobody minds.', '...I had a shop. I think it was mine. It doesn\'t matter whose it is.', '...Is it time yet? For whatever comes next?', '...My hands were busy with something. I let go of it. It was easier.',
   '...You\'re the one who rang it. Everyone knows your face. It\'s a quiet face.', '...I don\'t mind. I don\'t mind. I don\'t mind.', '...The kettle boiled dry this morning. I watched it. It didn\'t seem important.', '...Order me. Please. It\'s so quiet when nobody does.',
   '...I used to argue with my neighbour every day. We stand next to each other now. It\'s very peaceful.', '...If you want the house, take the house.', '...Somebody was crying earlier. Then they stopped. Then it was quiet.', '...I think I was a person who liked mornings.'];
-const GREY_KID = ['...Mum hasn\'t called me in. I\'m waiting for her to call me in.', '...I was playing a game. I forget the rules.', '...Are you going to tell us what to do now? Everyone\'s waiting.', '...I\'m not scared. I\'m not anything.', '...My friend\'s standing over there. We don\'t play any more.', '...Is it bedtime? Nobody says.'];
+const GREY_KID = ['...Mom hasn\'t called me in. I\'m waiting for her to call me in.', '...I was playing a game. I forget the rules.', '...Are you going to tell us what to do now? Everyone\'s waiting.', '...I\'m not scared. I\'m not anything.', '...My friend\'s standing over there. We don\'t play any more.', '...Is it bedtime? Nobody says.'];
 function greyOne(e, map) {
   if (e.numb || e.body || e.item || e.note || e.invisible || e.animal || e.manif || e.manifComp || e.real || e.noComp || e.rift || !e.talk || !(e.look || e.model) || GREY_KEEP.test(e.id)) return e;
   if (e.model && !e.look) return e;   // things, not people
@@ -9896,7 +9916,7 @@ const SALT_V = REGION_VIBE({ sky:'#bfe0ea', fog:'#d0e8ee', fogNear:22, fogFar:58
     npc('hiker', 41, 11, 'left', 'Hitchhiker', lk('#8a5a3a', '#e8a83a', SK[1], '#7a3e1e', ['satchel', 'bandana']), async () => {
       if (auraSide() === 'shadow') { await sayAs('Hitchhiker', 'Oh. No, I\'m fine. I\'m waiting for a different cart. A cart that isn\'t you.');
         const c = await ask('The hitchhiker is alone on a long road, with a full pack.', ['Leave them be', 'Take the pack']); if (c === 1) { sin(2); pay(60); await say('You take the pack. They don\'t fight. They just stand there in the road while you go, and they\'re still standing there when you look back.'); } return; }
-      await sayAs('Hitchhiker', 'Walking to Saltmere. The whole way. My mum said if the sea came back she\'d see it before she died, and she didn\'t, so I\'m seeing it for her.'); }),
+      await sayAs('Hitchhiker', 'Walking to Saltmere. The whole way. My mom said if the sea came back she\'d see it before she died, and she didn\'t, so I\'m seeing it for her.'); }),
     npc('cyclist', 27, 11, 'right', 'Cyclist', lk('#c0503a', '#f3e7c9', SK[0], '#e2c070', ['cap', 'glasses']), () => sayAs('Cyclist', 'Saltmere\'s that way. Big city. Casino, boardwalk, the lighthouse. Don\'t play cards with anyone called Dex.')),
     npc('gulls', 14, 12, 'down', 'Old Gannet', lk('#4a4a5a', '#c8c0b8', SK[2], '#d8d0c0', ['tophat', 'stout']), () => sayAs('Old Gannet', sideLine({ light:'Gulls came back before the people did. I feed them. They hate me. It\'s a good arrangement.', even:'Watch your sandwich round here.', shadow:'Even the gulls won\'t come near you. Smart birds.' }))),
     npc('tourist', 56, 8, 'left', 'Lost tourist', lk('#e8a83a', '#fff3d6', SK[0], '#3a2414', ['satchel', 'glasses']), () => sayAs('Lost tourist', 'Is Moonmoss behind me? I came out of a gate in a wall and I\'ve been walking for an hour and nobody here talks slowly enough.')),
@@ -9979,7 +9999,7 @@ const SALT_V = REGION_VIBE({ sky:'#bfe0ea', fog:'#d0e8ee', fogNear:22, fogFar:58
     npc('sunbather', 19, 9, 'up', 'Sunbather', lk('#e8a83a', '#fff3d6', SK[1], '#7a3e1e', ['glasses']), () => sayAs('Sunbather', sideLine({ light:'Sit down, there\'s room. The sun\'s for everybody.', even:'You\'re in my light. A little bit.', shadow:'(She gathers up her towel and moves twenty feet away.)' }))),
     npc('surfer', 40, 10, 'up', 'Surfer', lk('#3a6a8a', '#f4cf5e', SK[4], '#141014', ['bandana']), () => sayAs('Surfer', 'Swells are clean today. Kai at the surf shack does lessons if you want to fall off a board in front of everyone.')),
     npc('castlekid', 26, 10, 'up', 'Sandcastle kid', lk('#f2a7c0', '#fff3d6', SK[0], '#e2c070', ['bun'], { small:true }), () => sayAs('Sandcastle kid', 'It\'s a lighthouse castle. The light is a shell. Don\'t step on it or I\'ll cry very loudly.')),
-    npc('castlemum', 28, 10, 'left', 'Sandcastle kid\'s mum', lk('#4f8a8a', '#f3e7c9', SK[0], '#7a3e1e', ['glasses']), () => sayAs('Kid\'s mum', 'Third castle today. The sea keeps taking them. She keeps building them. I think she\'s winning.')),
+    npc('castlemum', 28, 10, 'left', 'Sandcastle kid\'s mom', lk('#4f8a8a', '#f3e7c9', SK[0], '#7a3e1e', ['glasses']), () => sayAs('Kid\'s mom', 'Third castle today. The sea keeps taking them. She keeps building them. I think she\'s winning.')),
     npc('lifeguard_s', 36, 7, 'down', 'Lifeguard', lk('#c0503a', '#f3e7c9', SK[2], '#3a2414', ['cap']), () => sayAs('Lifeguard', 'Swim between the flags. The flags are mostly decorative but they make me feel useful.')),
     npc('icecream', 13, 13, 'down', 'Ice-cream cart', lk('#f2a7c0', '#fff3d6', SK[1], '#3a2414', ['apron', 'bakerhat']), async () => {
       const c = await ask('Ice-cream cart: Strawberry, salted caramel, or "Mystery Wave" (blue).', ['Strawberry (15 Marks)', 'Salted caramel (15 Marks)', 'Mystery Wave (15 Marks)', 'No thanks']); if (c < 0 || c > 2) return;
@@ -10319,8 +10339,8 @@ async function findWick() {
   await say('At the very end of the new street, where the rock still has drill marks, a boy is sitting cross-legged beside the old pipe. Curled against his knee is something small and round and warm, with a ring of tiny lights circling it.');
   await sayAs('Fennick', 'Shh. You\'ll scare it. It lives in here. It hums when it\'s lonely, and it\'s been lonely for ages. Nobody ever counts it, so it doesn\'t think it counts.');
   await sayAs('Fennick', 'I\'m not coming back unless it can come too. That\'s the rule. Everyone gets counted.');
-  const c = await ask('The little thing looks up at you. The pipe hums.', ['It can come. Let\'s go back together', 'Your mum must be worried']);
-  if (c === 1) await sayAs('Fennick', 'She\'s always worried. That\'s what mums are for. (He doesn\'t move.) Can it come?');
+  const c = await ask('The little thing looks up at you. The pipe hums.', ['It can come. Let\'s go back together', 'Your mom must be worried']);
+  if (c === 1) await sayAs('Fennick', 'She\'s always worried. That\'s what moms are for. (He doesn\'t move.) Can it come?');
   await sayAs('Fennick', 'Okay. Okay! Come on, you. Stay close.'); S.flags.wickQ = 2;
   await fadeTo(1, 400); ENTC.t = 0; buildWorld(S.map); await fadeTo(0, 400);
   return say('(Fennick and the little creature head back toward Old Saul. Go and see him.)');
@@ -10612,7 +10632,7 @@ const DND_FUN = {
 const DND_ROAST = {
   morwen:'Oh look, it\'s the plot twist nobody asked for. You\'re lucky my campaign has redemption arcs.',
   saffi:'Last time you were here I had to put my kid behind me. I\'ve got my eye on you, and my eye doesn\'t miss.',
-  brand:'Hey, it\'s the guy we threw out! Good to see you on the right side of the door this time. Ha. HA.',
+  brand:'Hey, it\'s the one we threw out! Good to see you on the right side of the door this time. Ha. HA.',
   tam:'Built a little alarm for the door after you. It plays "Positive Vibes Only" on a kazoo. You\'re welcome.'
 };
 // Real-people rule: anyone based on a real person is marked real:true. They never die or go numb; in the ruin they have left.
@@ -11453,7 +11473,7 @@ const TENDER = {
   way:'{name}: You look worn through. The road up to {city} is long. Rest here first.',
   numbed:['...You hurt. I remember hurting. I\'d give anything to hurt.', '...You\'re heavy. Like rain. I used to like rain.'],
   recovered:['I can feel things again. Including sorry for you. Sit with me a minute, {name}.', 'You look like I felt the day I woke up. It gets better. Then worse. Then better.'],
-  route:{ lark:'Lark: You look sad. My mum says sad people should smile. I think sad people should have cake. Here.', hollis:'Amias: You\'re waiting for someone too, aren\'t you? Sit. The bench is long.', ferry:'Old Ruddock: Sit a spell. The water doesn\'t need anything from you.', carver:'Etta: I carve names. If there\'s a name you\'d like carved, I\'ll do it for nothing.',
+  route:{ lark:'Lark: You look sad. My mom says sad people should smile. I think sad people should have cake. Here.', hollis:'Amias: You\'re waiting for someone too, aren\'t you? Sit. The bench is long.', ferry:'Old Ruddock: Sit a spell. The water doesn\'t need anything from you.', carver:'Etta: I carve names. If there\'s a name you\'d like carved, I\'ll do it for nothing.',
     ys:'Madame Ys: Your fortune: the heavy thing you carry is lighter than it was yesterday. I don\'t need cards for that one.', busker:'Sal: This one\'s for you. (She plays something slow and kind.)', hob:'Hob: Sorry. Sorry you\'re sad. Sorry. That one I mean.', widow:'Bettany: I know that look. Sit. I\'ll sharpen while you breathe.' }
 };
 function tenderCitizen(c, i, M) { const f = hurtFam();
@@ -12251,7 +12271,7 @@ const V_SAYINGS = ['a full kettle never sulks', 'the tide doesn\'t ask permissio
   'what you feed grows', 'sing when you\'re lost', 'carry less and walk further', 'the moon doesn\'t argue with the dark', 'you can\'t steer a boat that isn\'t moving', 'everyone\'s somebody\'s', 'look after the small things',
   'the sea keeps what it\'s given', 'go round, not through', 'the oldest roads are the kindest', 'nobody ever regretted a nap', 'there\'s no such thing as a spare hand', 'mud washes off, words don\'t'];
 // children
-const V_KIDKIN = ['big sister', 'little brother', 'gran', 'grandpa', 'best friend', 'cousin', 'baby sister', 'big brother', 'mum', 'dad', 'auntie', 'friend from school'];
+const V_KIDKIN = ['big sister', 'little brother', 'gran', 'grandpa', 'best friend', 'cousin', 'baby sister', 'big brother', 'mom', 'dad', 'auntie', 'friend from school'];
 const V_KIDSPOTS = ['the den', 'the secret tree', 'the hole in the fence', 'the bit under the bridge', 'the top of the wall', 'the haunted shed', 'the old boat', 'the bramble fort', 'the rock pool',
   'the hay loft', 'the cave', 'the step behind the chapel'];
 const V_KIDGAMES = ['knights and dragons', 'pirates', 'statues', 'hide and seek', 'shops', 'the floor is lava', 'tag', 'witches', 'kings and queens', 'ghosts', 'treasure hunters', 'sea monsters', 'marbles', 'conkers', 'hopscotch'];
@@ -12267,7 +12287,7 @@ const FEEL = { JOY:'that happy', HOPE:'that hopeful', CALM:'that calm', CONFIDEN
   SHAME:'that ashamed', DISGUST:'that sour', LOVE:'that full-hearted', CURIOUS:'that full of make-believe', BEACON:'that steady', BELONG:'that at home', HOLLOW:'that empty' };
 
 // family words and names that go together (no "my son Cordelia")
-const V_MALE_KIN = /^(brother|grandfather|uncle|son|grandpa|little brother|big brother|dad)$/, V_FEM_KIN = /^(sister|grandmother|aunt|daughter|big sister|gran|baby sister|mum|auntie)$/;
+const V_MALE_KIN = /^(brother|grandfather|uncle|son|grandpa|little brother|big brother|dad)$/, V_FEM_KIN = /^(sister|grandmother|aunt|daughter|big sister|gran|baby sister|mom|mum|auntie)$/;
 const V_FEM = new Set(['Ottilie', 'Wilhelmina', 'Petra', 'Maude', 'Ysolde', 'Gwenna', 'Delphine', 'Isolde', 'Marigold', 'Clementine', 'Rosalind', 'Edda', 'Philippa', 'Henrietta', 'Imelda', 'Winifred',
   'Agatha', 'Beatrix', 'Hester', 'Nell', 'Theodora', 'Briony', 'Millicent', 'Tamsin', 'Juniper', 'Esme', 'Primrose', 'Rosamund', 'Lettice', 'Ione', 'Mathilde', 'Cordelia', 'Bryony', 'Constance',
   'Dorcas', 'Elspeth', 'Philomena', 'Ottoline', 'Verity', 'Araminta', 'Perpetua', 'Cressida', 'Iolanthe', 'Thomasina']);
@@ -13319,6 +13339,7 @@ async function summary(m, list) {
   for (;;) {
     const cur = list[i]; showSheet(summaryHTML(cur) + (list.length > 1 ? `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
       <button id="sumPrev" style="min-height:44px;padding:0 16px;background:rgba(27,21,18,.88);color:var(--gold);border:1.5px solid rgba(232,184,74,.5);border-radius:20px;font:800 13px 'Nunito Sans';cursor:pointer">▲ Previous</button><span style="font-size:12px;color:var(--muted);font-weight:800">${i + 1} of ${list.length} · up/down to browse${padState && padState.used ? ' · right stick scrolls' : ''}</span><button id="sumNext" style="min-height:44px;padding:0 16px;background:rgba(27,21,18,.88);color:var(--gold);border:1.5px solid rgba(232,184,74,.5);border-radius:20px;font:800 13px 'Nunito Sans';cursor:pointer">Next ▼</button></div>` : '<p style="text-align:center;font-size:12px;font-weight:800;color:var(--muted);margin:10px 0 0">A or B to close</p>'));
+    sheetEl.insertAdjacentHTML('beforeend', closeHint('Back'));   // 5 Dec: Back button on a phone, "Press B to go back" otherwise
     UI.sheetStatic = false; sheetEl.scrollTop = 0;   // up/down page through Manifs here instead of scrolling
     const k = await new Promise(res => { selectHandler = b => { if (['up', 'down', 'left', 'right', 'a', 'b', 'menu'].includes(b)) { selectHandler = null; res(b); } };
       const pv = document.getElementById('sumPrev'), nx = document.getElementById('sumNext'); if (pv) pv.onclick = () => { selectHandler = null; res('up'); }; if (nx) nx.onclick = () => { selectHandler = null; res('down'); }; });
@@ -13394,11 +13415,11 @@ const EPI_DATA = {
     resist:['Orla Hollis: (Crouched in the signal box with the lamps out.) Dad and I were in the cellar when the Chord went over. It didn\'t get down there. Now I flash the lamps at night, so anyone awake knows they\'re not the only one.', 'Orla Hollis: You\'re going to put them out, aren\'t you.'],
     join:['Orla Hollis: (Grey sleeve.) I chalk the times now. Any times you like. People sit and wait, and nobody cries any more. Here. The Choir said you\'d want the takings.'], joinGift:[['hearth', 2], ['tonic', 3]] },
   CALM:{ who:'Lissa Tull', look:() => LISSA, ks:'ks_cap',
-    light:['Lissa Tull: We\'re saying goodbye to Grandad properly, at dusk, by the pond. Mum wants the horn blown for him.', 'Lissa Tull: But one of the Choir\'s crates is still down there, and something\'s come up out of it. It keeps lulling people to sleep at the water\'s edge. Can you settle it first?'],
+    light:['Lissa Tull: We\'re saying goodbye to Grandad properly, at dusk, by the pond. Mom wants the horn blown for him.', 'Lissa Tull: But one of the Choir\'s crates is still down there, and something\'s come up out of it. It keeps lulling people to sleep at the water\'s edge. Can you settle it first?'],
     lightDone:['(At dusk you blow the old horn over the pond, once, low and long. Lissa\'s mother holds her hand. Nobody falls asleep.)', 'Lissa Tull: He\'d want the cap to go somewhere. Not on the grave. Somewhere it\'d get some sun.'],
-    lightDark:['Lissa Tull: Half the town sleeps half the day. Mum sleeps most of it. I read to her.', 'Lissa Tull: The pond needs dredging, they say. To get the crates out. Nobody can afford it.'],
-    resist:['Lissa Tull: (Wide awake, sitting on the jetty with her feet in the cold water.) The cold keeps me up. I keep Mum\'s hands in the water too. She hates it. She\'s still in there.', 'Lissa Tull: Go away. You\'re the reason they all stopped.'],
-    join:['Lissa Tull: (Grey sleeve, a crate at her feet.) It\'s like sleeping, only you\'re awake for it. Mum\'s so peaceful. The Choir paid me in advance. It\'s yours.'], joinGift:[['iron', 3], ['quill', 2]] },
+    lightDark:['Lissa Tull: Half the town sleeps half the day. Mom sleeps most of it. I read to her.', 'Lissa Tull: The pond needs dredging, they say. To get the crates out. Nobody can afford it.'],
+    resist:['Lissa Tull: (Wide awake, sitting on the jetty with her feet in the cold water.) The cold keeps me up. I keep Mom\'s hands in the water too. She hates it. She\'s still in there.', 'Lissa Tull: Go away. You\'re the reason they all stopped.'],
+    join:['Lissa Tull: (Grey sleeve, a crate at her feet.) It\'s like sleeping, only you\'re awake for it. Mom\'s so peaceful. The Choir paid me in advance. It\'s yours.'], joinGift:[['iron', 3], ['quill', 2]] },
   CONFIDENCE:{ who:'Evander', look:() => IDRIS, ks:'ks_sash', alt:'Herald', altLook:() => HERALD,
     light:['Evander: (Grinning, hands wrapped.) You beat me in front of the whole city and it was the best day I\'ve had in twenty years. I train the young ones in the square every morning now. Not for a Proving. So they can stand up for each other. But I kept one hour a day for you.', 'Evander: No crowd. No herald. No purse. Just a fight between two people who\'ll both be wrong sometimes. Will you?'],
     lightDone:['Evander: (Flat on his back, laughing.) Again! I lost again! (He unties the sash and hands it up to you.) Keep it. I\'ve got nothing to prove now. It\'s wonderful.'],
@@ -13421,7 +13442,7 @@ const EPI_DATA = {
     resist:['Ewan: (Digging, in the rain, in the dark.) I bury them. The ones who stopped and didn\'t start again. Somebody has to cry for them, so I do. Every one.', 'Ewan: You can stop me. I\'ll still have cried.'],
     join:['Ewan: (Grey armband.) Funerals are so quick now. No crying. Just the spade. The Choir sends me a little for every one. You should have it.'], joinGift:[['tonic', 3], ['hearth', 2]] },
   FEAR:{ who:'Ossie Crane', look:() => ({ ...kidLook('FEAR', 9), coat:'#4a3a6a' }), greyWho:'Delphine Crane', greyLook:() => DELPHINE, ks:'ks_feather',
-    light:['Ossie Crane: Mum says I can stay up and look for a real owl in the Hushwood! A REAL one. If a grown-up comes.', 'Ossie Crane: There\'s a thing in the trees, though. A Fear one. It follows people. Mum says it\'s left over from the farmers. Will you make it go?'],
+    light:['Ossie Crane: Mom says I can stay up and look for a real owl in the Hushwood! A REAL one. If a grown-up comes.', 'Ossie Crane: There\'s a thing in the trees, though. A Fear one. It follows people. Mom says it\'s left over from the farmers. Will you make it go?'],
     lightDone:['(Out in the Hushwood, very late, a barn owl drops down onto a fence post and looks at Ossie, and Ossie looks back, and neither of them is frightened at all.)', 'Ossie Crane: It dropped a feather. That\'s a present. You have it, you were brave first.'],
     lightDark:['Delphine Crane: Ossie came home. Not all of them did. I see their mothers at the market.', 'Delphine Crane: We\'re trying to put a lamp on every lane in Hushwood. So nobody has to be in the dark out there again.'],
     resist:['Delphine Crane: (In the Hushwood, a lantern hooded, a line of children behind her.) I\'m taking them to the far places. Every child I can find who\'s still awake. Saltmere, Holdfast, anywhere the grey didn\'t get.', 'Delphine Crane: Stand aside. Please.'],
@@ -13707,7 +13728,7 @@ async function showCredits() {
 // wait for a key or the time, whichever comes first (A skips ahead gently; nothing flashes)
 function waitKey(ms) { return new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; selectHandler = null; res(); }; setTimeout(fin, ms); selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) fin(); }; }); }
 const CREDITS = [
-  ['Created by', 'Blaine Triplet'], ['Story, world and Manifs', 'Blaine Triplet'], ['Energy-creature paintings', 'Blaine Triplet'], ['Music', '<style>@keyframes credIn{to{opacity:1}}</style><div style="font-size:16px;font-style:italic;color:#c9a35a;opacity:0;animation:credIn 1.4s ease 1.8s forwards">Can you guess?</div><div style="margin-top:14px;opacity:0;animation:credIn 1.6s ease 4.4s forwards">Blaine Triplet</div>', 8200],   // the title, then the question, then the answer (26 Nov)
+  ['Created by', 'Blaine Triplet'], ['Story, world and Manifs', 'Blaine Triplet'], ['Energy-creature paintings', 'Blaine Triplet'], ['Music', '<div style="font-size:16px;font-style:italic;color:#c9a35a">Can you guess?</div><div style="margin-top:14px">Blaine Triplet</div>', 3600],   // 5 Dec (Blaine): fades in and out whole, like the others, so a skip can't cut the answer off
 ['At the Dragon\'s Table', 'Mary · Shannon · Liam · Tony · Blaine'], ['On the beach at Saltmere', 'Ashley'], ['In the cabin off the Pinewind', 'Heather'], ['In the ring at Highcrest', 'Everardo'],
   ['The Sharyn Lighthouse', 'For Mom. Strong and steady, who weathered a storm that lasted years and never once took her eyes off the light.'] ];
 
@@ -14005,8 +14026,8 @@ farRoad('r_scholars', { name:"The Scholars' Way", sub:'Highcrest to Quillsby', V
   // 3 · Halls of Residence
   IN(3).npcs = [npc('homesick', 5, 4, 'up', 'First-year', lk('#6a7a4a', '#f3e7c9', SK[2], '#3a2414', ['scarf']), talks('homesick', 'First-year', [
       { light:"I'm from Lowmere. I miss the rain. Isn't that stupid? Everyone here has opinions and nobody has rain.", even:"Do you know if they serve anything here that isn't a scone?", hurt:"You look how I feel. Want to sit? You don't have to say anything.", shadow:'(He pretends to be asleep with his eyes open.)' },
-      "My mum writes every week. Mostly about the weather. I read it out loud to make it rain in here.",
-      () => heartsN() >= 6 ? "She says Sorrowmere's rain is different now. Softer. I don't know what that means but I cried in the library." : "If you're ever in Lowmere, tell my mum I'm eating. I'm not, but tell her." ])),
+      "My mom writes every week. Mostly about the weather. I read it out loud to make it rain in here.",
+      () => heartsN() >= 6 ? "She says Sorrowmere's rain is different now. Softer. I don't know what that means but I cried in the library." : "If you're ever in Lowmere, tell my mom I'm eating. I'm not, but tell her." ])),
     npc('qh_rower', 10, 6, 'left', 'Rower', lk('#2a4a6a', '#f3e7c9', SK[3], '#e2c070', ['cap']), talks('qh_rower', 'Rower', [
       'Rowing practice at five. In the morning. On purpose. I\'m told this builds character. Mostly it builds blisters.',
       'We lost the boat race to Highcrest again. They had a Confidence Manif cheering on the bank. Not fair. Not illegal, but not fair.',
@@ -14156,7 +14177,7 @@ function universityPeople() { return [
   npc('qu_asker', 8, 23, 'up', 'Curious student', lk('#8a5a3a', '#f3e7c9', SK[1], '#141014', ['satchel']), talkAsker),
   npc('qu_lark', 21, 23, 'up', 'Student from Larkhollow', lk('#e8a83a', '#f3e7c9', SK[1], '#e2c070', ['scarf']), talks('qu_lark', 'Student from Larkhollow', [
     'I\'m from Larkhollow. Everybody back home smiles all the time. Here, people frown when they think. It took me a month to realise they weren\'t cross with me.',
-    () => S.ev && S.ev.JOY && S.ev.JOY.st === 9 ? (S.ev.JOY.dark ? 'My little brother doesn\'t laugh any more. He\'s very polite. I don\'t know what happened to him.' : 'My little brother wrote. Something about jars in the well, and glitter. He laughed so hard writing it the ink smudged.') : 'Mum says the children at home have gone quiet. I\'m going back at end of term to see.',
+    () => S.ev && S.ev.JOY && S.ev.JOY.st === 9 ? (S.ev.JOY.dark ? 'My little brother doesn\'t laugh any more. He\'s very polite. I don\'t know what happened to him.' : 'My little brother wrote. Something about jars in the well, and glitter. He laughed so hard writing it the ink smudged.') : 'Mom says the children at home have gone quiet. I\'m going back at end of term to see.',
     'I\'m studying Joy, with the lab assistant. We\'re the whole department. We have a very nice time.' ])),
   npc('qu_choirish', 27, 22, 'left', 'Student in grey', lk('#7a7a80', '#f3e7c9', SK[2], '#141014', ['scarf']), talks('qu_choirish', 'Student in grey', [
     { light:'Have you ever wondered if it\'d be easier not to feel anything? Just... a little less? (She looks away.) Sorry. Exam week.', even:'There\'s a society that meets on Thursdays. "The Quiet Club." They hand out grey scarves. I\'ve only been twice.', shadow:'You understand, don\'t you. The quiet. I can tell. (She smiles, a little too smoothly.)' },
@@ -15303,9 +15324,9 @@ function savePanel(o) { return new Promise(resolve => {
   let done = false; const close = v => { if (done) return; done = true; selectHandler = null; el.remove(); resolve(v); };
   const api = { close, note:t => { note.textContent = t; }, ta, el };
   for (const b of o.buttons) { const btn = document.createElement('button'); btn.textContent = b.label;
-    btn.style.cssText = `font:600 16px Lora,serif;padding:10px 16px;border-radius:10px;border:1px solid #8a6a3a;cursor:pointer;${b.main ? 'background:#d8a83a;color:#1a140e' : 'background:#3a2e22;color:#f3e7c9'}`;
+    btn.className = 'tb big' + (b.main ? ' go' : '');   // 5 Dec: the same pills as every other close and back
     btn.onclick = e => { e.stopPropagation(); b.fn(api); }; row.appendChild(btn); }
-  el.addEventListener('pointerdown', e => { if (e.target === el) close(null); });
+  // 5 Dec (U1): a click outside the panel does nothing, as with every other menu; Back, Done, Esc or B close it
   selectHandler = b => { if (b === 'b') close(null); };   // Escape / B closes; typing goes to the box
   document.body.appendChild(el); if (ta) setTimeout(() => { ta.focus(); if (ta.readOnly) ta.select(); }, 50);
 }); }
@@ -15337,11 +15358,11 @@ async function saveFile() {
   return savePanel({ title:'Save to a file', text:'Keep the file somewhere you can reach from your other device (Files, iCloud, Google Drive, email, a message to yourself). There, choose Menu → Save → Load from a file.',
     buttons:[...(navigator.canShare && navigator.canShare({ files:[file] }) ? [{ label:'Send to…', fn:async a => { try { await navigator.share({ files:[file], title:'Ink & Aura save' }); a.note('Sent.'); } catch (e) {} } }] : []),
       { label:'Download', main:true, fn:a => { const url = URL.createObjectURL(file), l = Object.assign(document.createElement('a'), { href:url, download:name }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); a.note('Saved as ' + name + '.'); } },
-      { label:'Done', fn:a => a.close(true) }] });
+      { label:'Close', fn:a => a.close(true) }] });
 }
 async function loadFile() {
   const json = await savePanel({ title:'Load from a file', text:'Pick the save file from your other device (ink-and-aura-save-….txt).',
-    buttons:[{ label:'Cancel', fn:a => a.close(null) }, { label:'Choose file', main:true, fn:a => { const inp = Object.assign(document.createElement('input'), { type:'file' });
+    buttons:[{ label:'Close', fn:a => a.close(null) }, { label:'Choose file', main:true, fn:a => { const inp = Object.assign(document.createElement('input'), { type:'file' });
       inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; try { a.close(await readSaveCode(await f.text())); } catch (e) { a.note('That file isn\'t an Ink & Aura save.'); } }; inp.click(); } }] });
   if (json) return loadJourney(json);
 }
@@ -15616,7 +15637,7 @@ worldMapSheet = function () {
   s += `<rect x="${x0}" y="${x0}" width="${w}" height="${w}" fill="url(#mvig)" pointer-events="none"/></svg>`;
   const settled = WHEEL.filter(t => S.hearts && S.hearts[t]).length, been = N.filter(seen).length;
   return `<h2>The Welkin</h2><div class="subt">Red ring: you are here. ♥: a Heart you settled. Each country is the colour of its feeling. Past the dashed Edge of the Welkin, in bronze, are the far places; the ones you haven't heard of are still under the fog.</div>${s}
-    <p style="text-align:center;font-size:13px;margin:8px 0 0">${settled} of ${WHEEL.length} Hearts settled · ${been} of ${N.length} places visited</p>`;
+    <p style="text-align:center;font-size:13px;margin:8px 0 0">${mapLine().replace(/\.$/, '')} · ${settled} of ${WHEEL.length} Hearts settled · ${been} of ${N.length} places visited</p>`;
 };
 // =============================================================================
 //  SCENERY (26 Nov)
@@ -16989,7 +17010,7 @@ const FACE_FIX = [
   ['(Brand rolls.) ...Okay.', 'fear'], ['Honestly? Respect.', 'happy'], ['I asked, very politely, if I could pet it', 'sad'], ['I ate the mystery mushroom', 'happy'],
   ['I could have tried for that golden fish', 'neutral'], ['Dana\'s probably fine', 'shame'],
   ['Not the swamp. Anything but the swamp', 'sad'], ['I always get to stay up for the boss fight', 'happy'], ['I\'m on snack duty', 'happy'], ['Somebody should go back for Dana', 'sad'],
-  ['I want Mom to burn something', 'happy'], ['plot twist nobody asked for', 'happy'], ['I\'ve got my eye on you', 'angry'], ['it\'s the guy we threw out', 'happy'], ['Positive Vibes Only', 'happy'],
+  ['I want Mom to burn something', 'happy'], ['plot twist nobody asked for', 'happy'], ['I\'ve got my eye on you', 'angry'], ['it\'s the one we threw out', 'happy'], ['Positive Vibes Only', 'happy'],
   ['Sorry, it\'s game night. Could you head out', 'neutral'], ['It\'s game night. Could you head out? Sorry. Vibes', 'fear'], ['Okay. Okay okay okay. Tam?', 'fear'],
   ['No hard feelings. Some hard feelings', 'angry'], ['Not with my kid here', 'angry'], ['these two won\'t be walking you anywhere', 'angry'], ['They won\'t enjoy it. They\'ll do it anyway', 'angry'], ['We told you so nicely', 'angry'],
   ['Are you okay out there? You sound different', 'sad'], ['One roll per visit', 'happy'], ['See what the cave thinks of you', 'happy'], ['A twenty gets loot', 'happy'],
@@ -17010,7 +17031,7 @@ const FACE_FIX = [
   ['Sorry you\'re sad. Sorry. That one I mean', 'sad'], ['She plays something slow and kind', 'sad'], ['Come here. No, you don\'t have to explain', 'sad'], ['That isn\'t weakness. It\'s just heavy', 'sad'],
   ['I\'m still glad you came back', 'happy'], ['Shame lies', 'sad'], ['It isn\'t the truth about the world', 'sad'],
   // ---- Vellum and the ten towns' folk (b2)
-  ['I\'ve got nothing worth taking. Please keep walking', 'fear'], ['Archive brat', 'disgust'], ['Can I touch one? Your Manifs', 'happy'], ['Mum! MUM!', 'fear'],
+  ['I\'ve got nothing worth taking. Please keep walking', 'fear'], ['Archive brat', 'disgust'], ['Can I touch one? Your Manifs', 'happy'], ['Mom! MOM!', 'fear'],
   ['We don\'t talk about the old cemetery', 'fear'], ['I smiled at the funeral', 'happy'], ['Are you allowed to look like that here', 'fear'],
   ['sold half the town a dry well', 'happy'], ['I... I trust you. I think', 'fear'], ['Nobody here fixes the roof', 'happy'], ['Could you be loud somewhere else', 'disgust'],
   ['Look at you! Head up, shoulders back', 'happy'], ['You know what you\'re doing, don\'t you? I can always tell', 'happy'],
@@ -17030,7 +17051,7 @@ const FACE_FIX = [
   ['See the badge at the top left', 'happy'], ['Wild Manifs wander wherever', 'happy'], ['Health is how much a Manif can take', 'happy'], ['Opposite feelings cut deepest', 'happy'],
   ['Out on the routes you\'ll meet Holders', 'happy'], ['Each city has a Heart at its shrine', 'neutral'], ['Your Codex is your record', 'happy'], ['When a Manif settles, you can keep it', 'happy'],
   // ---- the ten events (h28, h29)
-  ['They never did laugh again, you know', 'sad'], ['You found it! Go to the edge of the pond', 'happy'], ['Mum sleeps most of the day now', 'sad'], ['We buried Grandad by the pond', 'sad'],
+  ['They never did laugh again, you know', 'sad'], ['You found it! Go to the edge of the pond', 'happy'], ['Mom sleeps most of the day now', 'sad'], ['We buried Grandad by the pond', 'sad'],
   ['She is still holding the shoe. She doesn\'t look up', 'sad'], ['Across the square, the gallows', 'sad'], ['They say we\'re unclean', 'sad'], ['Gorse came and apologised', 'happy'],
   ['Wrong well, friend', 'happy'], ['Go back up the ladder and forget you saw this', 'angry'], ['Leave him. Come here. I want you to see this', 'neutral'],
   ['The 4:40 is on time', 'happy'], ['Any minute now', 'happy'], ['My daughter\'s meeting me', 'happy'], ['Don\'t look at him. (Nodding', 'fear'], ['Is it still Tuesday? It doesn\'t matter', 'happy'], ['It\'s for my son. It\'ll keep', 'happy'],
@@ -17089,7 +17110,7 @@ const FACE_FIX = [
   ['You carry light. We could use some', 'happy'], ['Come back when you know what you are', 'neutral'],
   ['The sky is TOO BIG', 'happy'], ['We counted the stairs once', 'happy'], ['We\'re not hiding. We\'re living', 'happy'], ['We got married in the Mess Hall', 'happy'], ['If they go out, we have six weeks', 'fear'], ['It hums. We don\'t talk about the pipe', 'fear'], ['Lettuce under lamps', 'happy'],
   ['This morning I counted seventy-nine', 'fear'], ['Someone\'s missing, and down here', 'fear'], ['Still seventy-nine', 'fear'], ['Eighty. Counted twice', 'happy'], ['Eighty-one.', 'happy'], ['It lived in the pipe', 'neutral'], ['It wants to go up top', 'happy'], ['Belonging, that one', 'happy'],
-  ['Fennick\'s desk is empty this morning', 'fear'], ['A small one? With a cap', 'fear'], ['The pipe\'s been humming louder all week', 'fear'], ['I\'m not coming back unless it can come too', 'angry'], ['She\'s always worried. That\'s what mums are for', 'sad'], ['Okay. Okay! Come on, you', 'happy'],
+  ['Fennick\'s desk is empty this morning', 'fear'], ['A small one? With a cap', 'fear'], ['The pipe\'s been humming louder all week', 'fear'], ['I\'m not coming back unless it can come too', 'angry'], ['She\'s always worried. That\'s what moms are for', 'sad'], ['Okay. Okay! Come on, you', 'happy'],
   ['Three thousand wheels', 'happy'], ['Sit, sit. You look like you\'ve walked all the way from Veilham', 'happy'], ['step back out of my kitchen', 'angry'], ['He doesn\'t climb down off the tractor', 'angry'], ['Daddy said hold firm', 'angry'], ['She\'s saving for a horse', 'happy'],
   ['Hell, I like you', 'happy'], ['You\'re too clean for a garage', 'disgust'], ['aren\'t you a breath of fresh air', 'happy'], ['We don\'t have what you\'re looking for', 'disgust'], ['That\'s my booth, but sit wherever', 'happy'],
   ['We don\'t want your kind in here', 'disgust'], ['Finish your coffee somewhere else', 'angry'], ['people have been watching you since you walked in', 'fear'], ['I\'m too old to care what', 'happy'], ['My Walter\'s in the cemetery', 'sad'], ['he\'d have wanted you to have this', 'happy'],
@@ -17099,7 +17120,7 @@ const FACE_FIX = [
   // ---- the ten roads: Holders and the people who need a hand (e2)
   ['The roses aren\'t going anywhere', 'happy'], ['Nobody guards anything on an empty stomach', 'happy'], ['She steps between you and the flowerbeds', 'angry'],
   ['Laughter is a weapon if you aim it right', 'happy'], ['Sometimes that means wiping off someone else\'s', 'happy'], ['I don\'t fight people who\'d cry about it afterwards', 'happy'],
-  ['I wished for my mum to stop smiling', 'sad'], ['I take them out at night', 'happy'], ['You don\'t look happy. Are you allowed', 'fear'],
+  ['I wished for my mom to stop smiling', 'sad'], ['I take them out at night', 'happy'], ['You don\'t look happy. Are you allowed', 'fear'],
   ['My daughter is on the 4:10', 'happy'], ['Whatever you\'re about to say about the train', 'sad'], ['I keep the signals lit', 'neutral'],
   ['Hope\'s the best recruiting tool there is', 'happy'], ['They make soldiers who never quit', 'happy'], ['You stopped mine dead', 'surprised'], ['You\'re waiting for something too', 'happy'],
   ['Mine don\'t fight to win', 'happy'], ['Sitting is underrated', 'happy'], ['You can hit them and they\'ll just look at you', 'sad'],
@@ -18850,19 +18871,23 @@ function keyLabel(k) {
   if (m === 'key') return { a:'Enter', b:'Esc', menu:'Tab' }[k];
   return null;
 }
-function closeText() { const m = inputKind(); return m === 'pad' ? `${keyLabel('b')} to close` : m === 'key' ? 'Esc to close' : m === 'touch' ? 'Tap here to close' : 'Click here, or press Esc, to close'; }
-function closeHint() { return `<p class="closeHint" role="button">${closeText()}</p>`; }
-sheetEl.addEventListener('click', e => { if (e.target.closest && e.target.closest('.closeHint')) { e.stopPropagation(); press('b'); } });
+// 5 Dec (Blaine): like the map, a screen you close shows a Close button on a phone, and "Press B to close" with a
+// keyboard or mouse (Esc still works). A controller names its own B button.
+function exitHintText(label = 'Close') { const w = 'close';   // 5 Dec (Blaine): every way out says Close
+  return inputKind() === 'pad' ? `${keyLabel('b')} to ${w}` : `Press B to ${w}`; }
+function closeText() { return exitHintText('Close'); }
+function closeHint(label = 'Close') { label = 'Close'; return inputKind() === 'touch' ? `<div class="mapClose"><div class="tb" role="button" data-exit>${label}</div></div>` : `<p class="closeHint" role="button">${exitHintText(label)}</p>`; }
+sheetEl.addEventListener('click', e => { if (e.target.closest && e.target.closest('.closeHint, [data-exit]')) { e.stopPropagation(); press('b'); } });
 function namerHelp(o = {}) {
-  const m = inputKind(), back = o.back ? ` ${o.back === 'Back' ? 'Back' : o.back} is at the top left.` : '';
+  const m = inputKind(), back = '';   // 5 Dec: the Back button sits under the letters now, so it needs no directions
   if (m === 'pad') return `Pick letters with the D-pad and ${keyLabel('a')}. ${keyLabel('b')} deletes. ${keyLabel('menu')} when done.${back}`;
   if (m === 'touch') return `Type it, or tap the letters. Tap OK when done.${back}`;
   if (m === 'key') return `Type it, then press Enter.${back}`;
   return `Type it, or click the letters. Press Enter or click OK when done.${back}`;
 }
 { const _q = chooseQty; chooseQty = function (...a) { const p = _q(...a), h = document.querySelector('#qty .qh'), m = inputKind();
-    if (h && a[1] <= 1) h.textContent = m === 'pad' ? `← → choose · ${keyLabel('a')} confirm · ${keyLabel('b')} cancel` : m === 'key' ? '← → choose · Enter confirm · Esc cancel' : m === 'touch' ? 'Tap Confirm, or Cancel.' : 'Click Confirm, or Cancel.';
-    else if (h) h.textContent = m === 'pad' ? `← → amount · ↓ buttons · LB/RB ±5 · ${keyLabel('a')} confirm · ${keyLabel('b')} cancel` : m === 'key' ? '← → amount · ↓ buttons · Enter confirm · Esc cancel' : 'Drag the slider or use − and +, then Confirm.';
+    if (h && a[1] <= 1) h.textContent = m === 'pad' ? `← → choose · ${keyLabel('a')} confirm · ${keyLabel('b')} close` : m === 'key' ? '← → choose · Enter confirm · Esc close' : m === 'touch' ? 'Tap Confirm, or Close.' : 'Click Confirm, or Close.';
+    else if (h) h.textContent = m === 'pad' ? `← → amount · ↓ buttons · LB/RB ±5 · ${keyLabel('a')} confirm · ${keyLabel('b')} close` : m === 'key' ? '← → amount · ↓ buttons · Enter confirm · Esc close' : 'Drag the slider or use − and +, then Confirm.';
     return p; }; }
 
 // ---- clicks outside a menu (U1, U2): do nothing at all. Menus close only with their own Back / close, Esc or B,
@@ -18882,7 +18907,7 @@ toolLabels();
 // ---- credits (U4): quicker cards, Skip and Back buttons, and Esc / B leaves from anywhere
 function credBar(btns) {
   const bar = document.createElement('div'); bar.id = 'credBar';
-  for (const [l, f] of btns) { const d = document.createElement('div'); d.className = 'tb'; d.setAttribute('role', 'button'); d.textContent = l; d.title = l;
+  for (const [l, f] of btns) { const d = document.createElement('div'); d.className = 'tb big'; d.setAttribute('role', 'button'); d.textContent = l; d.title = l;
     d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); bar.appendChild(d); }
   document.body.appendChild(bar); return bar;
 }
@@ -18893,7 +18918,7 @@ showCredits = async function () {
   document.body.appendChild(el); await wait(50); el.style.opacity = 1; let left = false, skip = false;
   const prevSel = selectHandler;
   selectHandler = b => { if (b === 'b' || b === 'menu') left = true; else if (b === 'a' || b === 'right') skip = true; };
-  const kb = keyLabel('b'), bar = credBar([['Skip ›', () => { skip = true; }], [kb ? `Back · ${kb}` : 'Back', () => { left = true; }]]);
+  const kb = keyLabel('b'), bar = credBar([['Skip', () => { skip = true; }], ['Close', () => { left = true; }]]);
   const card = async (html, ms) => { if (left) return; skip = false; el.innerHTML = `<div style="max-width:560px;padding:24px;opacity:0;transition:opacity .7s ease" id="credp">${html}</div>`; await wait(40); if ($('#credp')) $('#credp').style.opacity = 1;
     for (let t = 0; t < ms && !left && !skip; t += 100) await wait(100);
     if ($('#credp')) $('#credp').style.opacity = 0; await wait(left ? 150 : 650); };
@@ -18945,11 +18970,52 @@ function mapZoomInit() {
     }
     return _p(b); }; }
 
+// ---- the map screen (4 Dec, Blaine): no dialogue box over the map any more. On a phone a Close button sits at the
+// bottom of the map; with a keyboard or controller a line at the bottom says B closes it. B, Esc, X and the menu key
+// all close it, like the Journal. Where you are moved from the old dialogue line into the line under the map.
+function mapCloseBar() {
+  const m = inputKind();
+  if (m === 'touch') return `<div class="mapClose"><div class="tb" role="button" data-mapclose>Close</div></div>`;   // 5 Dec: reads like every other Close
+  return `<p class="closeHint mapKey" role="button">${exitHintText('Close')}</p>`;
+}
+// 5 Dec: a page you only read (a Codex entry, a keepsake): Back button on phones, the B line elsewhere, no dialogue box
+async function readPage(html, label = 'Back') { showSheet(html); sheetEl.insertAdjacentHTML('beforeend', closeHint(label));
+  await new Promise(res => { selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; }); }
+async function mapScreen() {
+  showSheet(worldMapSheet()); sheetEl.insertAdjacentHTML('beforeend', mapCloseBar());
+  const btn = sheetEl.querySelector('[data-mapclose]'); if (btn) onTap(btn, () => press('b'));
+  await new Promise(res => { selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
+  closeSheet();
+}
+
+// ---- every menu and sub-menu (5 Dec, Blaine): the same close controls as the map. A menu whose last row is Back, Close
+// or Done keeps that row (the keys and the order don't change); on a phone it is drawn as the round Close / Back button,
+// held at the bottom of the menu, and with a keyboard, mouse or controller a line under the menu says B closes it or goes
+// back. A menu with no such row can ask for one with { exit:'Back' }. Battles and plain questions in conversation are left
+// as they are; shop menus (Buy / Sell / Done) count as menus.
+const EXIT_ROWS = ['Back', 'Close', 'Done'];
+function exitLine(label) { return `<p class="closeHint menuKey" role="button" data-exit>${exitHintText('Close')}</p>`; }
+function exitMenus() { return typeof scene === 'undefined' || scene !== 'battle'; }
+{ const _ch = choose; choose = function (opts, o = {}) {
+    const p = _ch(opts, o), c = UI.cho;
+    try { if (c && exitMenus() && o.cancel !== false) {
+        const n = c.items.length, lab = String(c.items[n - 1] && c.items[n - 1].label), touch = inputKind() === 'touch';
+        if (EXIT_ROWS.includes(lab)) { const row = choEl.children[n - 1]; if (row) { row.classList.add('exit'); const ls = row.querySelector('span:not(.sub):not(.hint):not(.pill)'); if (ls) ls.textContent = 'Close'; if (touch) { row.classList.add('tx'); choEl.classList.add('wexit'); } else choEl.insertAdjacentHTML('beforeend', exitLine(lab)); } }
+        else if (o.exit && !o.baseText) { if (touch) { const b = document.createElement('div'); b.className = 'tb exitb'; b.setAttribute('role', 'button'); b.textContent = 'Close'; onTap(b, () => { if (UI.cho === c) pickChoice(true); }); choEl.appendChild(b); choEl.classList.add('wexit'); }
+          else choEl.insertAdjacentHTML('beforeend', exitLine(o.exit)); } } } catch (e) {}
+    return p; }; }
+choEl.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-exit]') && UI.cho) { e.stopPropagation(); press('b'); } });
+{ const _lc = listChoose; listChoose = function (items, o = {}) {
+    const p = _lc(items, o);
+    try { if (o.cancel !== false && exitMenus()) { const rows = sheetEl.querySelectorAll('.row'), last = rows[rows.length - 1];
+        if (last && last.textContent.trim() === 'Close') { last.classList.add('exit'); if (inputKind() === 'touch') last.classList.add('tx'); else sheetEl.insertAdjacentHTML('beforeend', exitLine('Back')); } } } catch (e) {}
+    return p; }; }
+
 // ---- naming your Manifs (F1). Only you see the name; leave it empty to go back to what it is.
 function yoursOf(sp) { const n = S.party.concat(S.satchel).filter(m => m.sp === sp && m.nick).map(m => m.nick); return n.length ? ` · yours: ${n.join(', ')}` : ''; }
 async function renameManif(m) {
   const sp = SPECIES[m.sp].name, prev = selectHandler;
-  const v = await nameEntry(`Only you see this name. Leave it empty to call it ${sp}.`, { title:`Name your ${sp}`, back:'Cancel', allowEmpty:true, start:m.nick || '', placeholder:sp });
+  const v = await nameEntry(`Only you see this name. Leave it empty to call it ${sp}.`, { title:`Name your ${sp}`, back:'Close', allowEmpty:true, start:m.nick || '', placeholder:sp });
   selectHandler = prev;
   if (v == null) return false;
   if (!v || v === sp) { const had = m.nick; delete m.nick; if (had) await say(`It's ${sp} again.`); }
@@ -18977,7 +19043,7 @@ async function soundMenu() {
   for (;;) { const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : 'On' }, { label:'Volume', sub:Math.round(VOL * 100) + '%' }, 'Back']);
     if (c < 0 || c === 2) return;
     if (c === 0) { audioInit(); toggleMute(); toast(AC.muted ? 'Sound off' : 'Sound on'); }
-    if (c === 1) { const v = await choose(['20%', '40%', '60%', '80%', '100%'], { start:Math.max(0, Math.round(VOL * 5) - 1) }); if (v >= 0) { if (AC.muted) toggleMute(); setVol((v + 1) / 5); } } } }
+    if (c === 1) { const v = await choose(['20%', '40%', '60%', '80%', '100%'], { start:Math.max(0, Math.round(VOL * 5) - 1), exit:'Back' }); if (v >= 0) { if (AC.muted) toggleMute(); setVol((v + 1) / 5); } } } }
 async function settingsMenu() {
   for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
     const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : Math.round(VOL * 100) + '%' }, { label:'View', sub:now }, { label:'Controls', sub:padState.connected ? 'Controller connected' : 'Controller and buttons' }, 'Back']);
@@ -19643,6 +19709,273 @@ async function ashUpset() {
 { const _ub = updateBattle; updateBattle = function (dt, t) { _ub(dt, t); if (!B || !B.opt || !B.opt.feelOnly || MEMSC.built) return; const now = performance.now();
     if (B.ashShakeT > now) { const k = (B.ashShakeT - now) / 900; bcam.position.x += (Math.random() - .5) * .16 * k; bcam.position.y += (Math.random() - .5) * .1 * k; }
     const P = B.foeModel && B.foeModel.userData.ashP; if (P && B.ashRedT && B.ashRedT < now) { B.ashRedT = 0; for (const l of P.lights) if (l.eye) { l.o.material.color.set('#f0e2c4'); l.o.scale.setScalar(1); } } }; }
+// ---------------------------------------------------------------- performance pass (4 Dec): fewer draw calls, same picture
+// Every little part of a house, an arch or a person was its own draw call (a city was 1,100 to 3,300 a frame, and
+// the same again for the sun's shadow). Once an area is built and before its first frame, the parts that never move
+// on their own are joined: inside each house, and inside each moving piece of a person (the body, each leg, arm and
+// hand), every part with the very same paint and outline becomes one mesh. Nothing is redrawn, recoloured or moved:
+// the joined mesh has exactly the triangles, colour, surface pattern and shadow its parts had.
+// Left exactly as they were: Manifs, the hero, anything that animates or is looked up later (faces, lamps, lighthouses,
+// rides, the belltower, glowing things, see-through things), metal and marble (their pattern is fixed to the part),
+// and anything the game keeps a handle on. PERF.merge = false turns it off.
+const PERF = { merge:true, last:null };
+let _pfKeyC = new WeakMap();   // fresh for every area: a key is only trusted while the area is being joined
+function pfMatKey(m) { if (m && typeof m === 'object' && _pfKeyC.has(m)) return _pfKeyC.get(m); const k = pfMatKey0(m); if (m && typeof m === 'object') _pfKeyC.set(m, k); return k; }
+function pfMatKey0(m) {
+  if (!m || Array.isArray(m)) return null;
+  if (!(m.isMeshToonMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial)) return null;
+  if (m.transparent || m.opacity < 1 || m.alphaTest > 0 || !m.visible || m.wireframe || m.vertexColors || m.alphaHash || m.clippingPlanes || m.stencilWrite) return null;
+  for (const k of ['map', 'alphaMap', 'aoMap', 'bumpMap', 'normalMap', 'displacementMap', 'emissiveMap', 'lightMap', 'specularMap', 'envMap', 'roughnessMap', 'metalnessMap', 'matcap'])
+    if (m[k]) return null;
+  let ck = ''; try { ck = m.customProgramCacheKey(); } catch (e) { return null; }
+  const wash = /^hd2d(\d+):(\d+)$/.exec(ck);
+  if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile && !wash) return null;   // only the game's own surface paint
+  if (wash && (wash[2] === '6' || wash[2] === '7')) return null;                                 // metal and marble are painted in the part's own space
+  let ud = ''; if (m.userData && Object.keys(m.userData).length) { try { ud = JSON.stringify(m.userData); } catch (e) { return null; } }
+  const c = x => x ? x.getHexString() : '-';
+  return [m.type, c(m.color), c(m.emissive), m.emissiveIntensity, m.side, m.flatShading, m.fog, m.toneMapped, m.depthTest, m.depthWrite, m.colorWrite, m.blending,
+    m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.gradientMap ? m.gradientMap.uuid : '-', ck, m.dithering, m.shininess, m.roughness, m.metalness, ud].join('|');
+}
+// what the game holds on to: every object or material named in any userData, a registry, or W
+function pfPins() {
+  const objs = new Set(), mats = new Set(), seen = new Set();
+  const scan = (v, d) => { if (!v || typeof v !== 'object' || seen.has(v)) return; seen.add(v);
+    if (v.isObject3D) { objs.add(v); return; } if (v.isMaterial) { mats.add(v); return; }
+    if (v.isBufferGeometry || v.isTexture || v.isColor || v.isVector3 || v.isVector2 || v.isEuler || v.isQuaternion || v.isMatrix4) return;
+    if (d <= 0) return;
+    if (v instanceof Map) { for (const [k, x] of v) { scan(k, d - 1); scan(x, d - 1); } return; }
+    if (v instanceof Set || Array.isArray(v)) { for (const x of v) scan(x, d - 1); return; }
+    if (Object.getPrototypeOf(v) !== Object.prototype) return;
+    for (const k in v) scan(v[k], d - 1); };
+  const tryScan = (f, d) => { try { scan(f(), d); } catch (e) {} };
+  for (const k in W) { const v = W[k]; if (v && v.isObject3D) objs.add(v); else tryScan(() => v, 3); }
+  tryScan(() => LAMP_POOLS, 3); tryScan(() => LIGHTHOUSES, 3); tryScan(() => SETOBJS, 3); tryScan(() => SPIN, 3); tryScan(() => FIREFLIES, 3);
+  tryScan(() => ORBS, 3); tryScan(() => SPOOKY, 3); tryScan(() => JUMPS, 2); tryScan(() => FACED, 2); tryScan(() => HAZE, 3); tryScan(() => FLY_LIGHTS, 3);
+  world.traverse(o => { const u = o.userData; if (!u) return; for (const k in u) { if (k === 'mesh') continue; const v = u[k]; if (v && typeof v === 'object') { seen.delete(v); scan(v, 4); } } });
+  return { objs, mats };
+}
+const _pfObr = THREE.Object3D.prototype.onBeforeRender;
+const pfSkipType = o => o.isSprite || o.isPoints || o.isLine || o.isLight || o.isCamera || o.isInstancedMesh || o.isSkinnedMesh || o.isBatchedMesh;
+// the part's transform relative to the piece it rides on, or null if it can't be joined without changing a thing
+function pfRel(o, R, needSimilar) {
+  const m = new THREE.Matrix4(); o.updateMatrix(); m.copy(o.matrix);
+  for (let p = o.parent; p && p !== R; p = p.parent) { p.updateMatrix(); m.premultiply(p.matrix); }
+  const e = m.elements; if (!e.every(Number.isFinite) || m.determinant() <= 1e-12) return null;
+  if (needSimilar) {   // scenery paint reads the part's normal through its own matrix, so only rotations and even scaling are exact
+    const ax = new THREE.Vector3(e[0], e[1], e[2]), ay = new THREE.Vector3(e[4], e[5], e[6]), az = new THREE.Vector3(e[8], e[9], e[10]);
+    const sx = ax.length(), sy = ay.length(), sz = az.length();
+    if (Math.abs(sx - sy) > 1e-4 * sx || Math.abs(sx - sz) > 1e-4 * sx) return null;
+    if (Math.abs(ax.dot(ay)) > 1e-4 * sx * sy || Math.abs(ax.dot(az)) > 1e-4 * sx * sz || Math.abs(ay.dot(az)) > 1e-4 * sy * sz) return null; }
+  return m;
+}
+function pfGeoOk(g) {
+  if (!g || !g.isBufferGeometry || !g.attributes.position || g.attributes.position.itemSize !== 3) return false;
+  if (Object.keys(g.morphAttributes || {}).length) return false;
+  if (g.drawRange.start !== 0 || g.drawRange.count !== Infinity) return false;
+  // (geometry groups only matter for a list of materials, which is never joined)
+  if (g.attributes.position.isInterleavedBufferAttribute || g.attributes.position.normalized) return false;
+  if (g.index && g.index.isInterleavedBufferAttribute) return false;
+  return true;
+}
+// join a list of [mesh, matrix] (same paint) into one mesh, placed at its own centre
+function pfJoin(list, needNormals) {
+  let nv = 0, ni = 0; for (const [o] of list) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), nrm = needNormals ? new Float32Array(nv * 3) : null, idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let vo = 0, io = 0;
+  for (const [o, m] of list) { const g = o.geometry, P = g.attributes.position, n = P.count; let N = g.attributes.normal;
+    if (needNormals && !N) { const c = g.clone(); c.computeVertexNormals(); N = c.attributes.normal; }
+    const e = m.elements, pa = P.array, po = vo * 3;
+    for (let i = 0; i < n; i++) { const x = pa[i * 3], y = pa[i * 3 + 1], z = pa[i * 3 + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+      pos[po + i * 3] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; pos[po + i * 3 + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; pos[po + i * 3 + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w; }
+    if (nrm) { nm.getNormalMatrix(m); const k = nm.elements;
+      if (N.isInterleavedBufferAttribute || N.itemSize !== 3 || N.normalized) { for (let i = 0; i < n; i++) { v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nrm[po + i * 3] = v.x; nrm[po + i * 3 + 1] = v.y; nrm[po + i * 3 + 2] = v.z; } }
+      else { const na = N.array; for (let i = 0; i < n; i++) { const x = na[i * 3], y = na[i * 3 + 1], z = na[i * 3 + 2];
+        let a = k[0] * x + k[3] * y + k[6] * z, b = k[1] * x + k[4] * y + k[7] * z, c = k[2] * x + k[5] * y + k[8] * z; const l = Math.sqrt(a * a + b * b + c * c) || 1;
+        nrm[po + i * 3] = a / l; nrm[po + i * 3 + 1] = b / l; nrm[po + i * 3 + 2] = c / l; } } }
+    if (g.index) { const I = g.index.array, cnt = g.index.count; for (let i = 0; i < cnt; i++) idx[io++] = I[i] + vo; } else for (let i = 0; i < n; i++) idx[io++] = vo + i;
+    vo += n; }
+  let cx = 0, cy = 0, cz = 0, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) { const x = pos[i * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
+  cx = (lo[0] + hi[0]) / 2; cy = (lo[1] + hi[1]) / 2; cz = (lo[2] + hi[2]) / 2;
+  for (let i = 0; i < nv; i++) { pos[i * 3] -= cx; pos[i * 3 + 1] -= cy; pos[i * 3 + 2] -= cz; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); if (nrm) geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.computeBoundingBox();
+  const f = list[0][0], out = new THREE.Mesh(geo, f.material);
+  out.castShadow = f.castShadow; out.receiveShadow = f.receiveShadow; out.renderOrder = f.renderOrder; out.frustumCulled = f.frustumCulled; out.layers.mask = f.layers.mask;
+  out.position.set(cx, cy, cz); out.userData.pfJoined = list.length; return out;
+}
+// Join what can be joined under R. rigid: every group is its own moving piece (people). Otherwise a group nobody
+// holds on to is just packaging, and its parts join the piece above it (houses, arches, walls).
+function pfMergeUnder(R, rigid, pins, st) {
+  const cands = new Map(), all = new Set();   // key -> [[mesh, matrix]]
+  const isPinned = o => pins.objs.has(o);
+  const walk = o => { for (const c of o.children) {
+    if (!c.visible || pfSkipType(c)) continue;
+    const ownObr = c.onBeforeRender !== _pfObr;
+    if (c.isMesh) {
+      if (isPinned(c) || ownObr) continue;   // held, or animates itself: left whole, with whatever hangs on it
+      const key = pins.mats.has(c.material) ? null : pfMatKey(c.material);
+      if (key && pfGeoOk(c.geometry) && !c.customDepthMaterial && !c.customDistanceMaterial && !(c.morphTargetInfluences && c.morphTargetInfluences.length)) {
+        const chars = /^hd2d([1-9]\d*):/.test(c.material.customProgramCacheKey ? c.material.customProgramCacheKey() : '');
+        const needSim = !c.material.isMeshBasicMaterial && !chars && /^hd2d0:/.test(c.material.customProgramCacheKey());
+        const m = pfRel(c, R, needSim);
+        if (m) { const k = key + '|' + c.castShadow + c.receiveShadow + '|' + c.renderOrder + '|' + c.frustumCulled + '|' + c.layers.mask + '|' + (needSim || !c.material.isMeshBasicMaterial ? 'n' : 'p');
+          (cands.get(k) || cands.set(k, []).get(k)).push([c, m]); all.add(c); } }
+      walk(c); continue; }
+    // a group
+    if (rigid || isPinned(c) || ownObr) { pfMergeUnder(c, rigid, pins, st); continue; }
+    walk(c); } };
+  walk(R);
+  // a part can only go if everything hanging on it goes too, and a lone part with no twin stays where it is
+  for (let changed = true; changed;) { changed = false;
+    const gone = new Map(), canGo = o => { if (gone.has(o)) return gone.get(o); let ok = all.has(o); if (ok) for (const c of o.children) if (!canGo(c)) ok = false; gone.set(o, ok); return ok; };
+    for (const list of cands.values()) { const keep = list.filter(([o]) => canGo(o));
+      for (const [o] of list) if (all.has(o) && (keep.length < 2 || !canGo(o))) { all.delete(o); changed = true; } } }
+  for (const [k, list] of cands) {
+    const keep = list.filter(([o]) => all.has(o)); if (keep.length < 2) continue;
+    const out = pfJoin(keep, k.endsWith('|n'));
+    for (const [o] of keep) o.parent.remove(o);
+    R.add(out); st.before += keep.length; st.after++; }
+}
+function pfWorld() {
+  if (!PERF.merge || !world) return;
+  _pfKeyC = new WeakMap(); const t0 = performance.now(), st = { before:0, after:0 }, pins = pfPins();
+  const people = new Set(); for (const g of Object.values(W.npcs || {})) if (g && g.userData && g.userData.inner && g.userData.legs && !g.userData.critter) people.add(g);
+  world.updateMatrixWorld(true);
+  for (const c of [...world.children]) {
+    if (!c.visible || pfSkipType(c)) continue;
+    if (people.has(c)) { pfMergeUnder(c, true, pins, st); continue; }
+    if (pins.objs.has(c) || c === W.player) continue;               // the hero, Manifs, rides, lamps and the like: untouched
+    if (c.isMesh) continue;
+    if (c.onBeforeRender !== _pfObr) continue;
+    let alive = false; c.traverse(o => { if (o.userData && (o.userData.body || o.userData.aura || o.userData.sculpt || o.userData.critter)) alive = true; });   // anything with a Manif inside
+    if (alive) continue;
+    pfMergeUnder(c, false, pins, st); }
+  world.updateMatrixWorld(true);
+  PERF.last = { ms:Math.round(performance.now() - t0), parts:st.before, into:st.after };
+}
+{ const _bw = buildWorld; buildWorld = function (...a) { const r = _bw.apply(this, a); try { pfWorld(); } catch (e) { console.warn('perf merge skipped', e); } return r; }; }
+
+// ---- Perf pass, part 2 (4 Dec): things taken off the stage were never freed --------------------------------------
+// Anything removed from the world or the battle stage with .remove() stayed in memory (and on the graphics card) for
+// the rest of the session: the six party minis rebuilt after every battle, wild Manifs that walked into a battle,
+// people who left the scene, the arena's weather after each battle, kept or settled foes. Over a long play that adds
+// up until the game slows and the tab can crash. Now every such object is noted, and when you change areas or a
+// battle ends, whatever is still off the stage is freed the same way the game already frees an old area (disposeTree,
+// which skips shared pieces). If something freed is ever put back, three.js simply uploads it again.
+PERF.gone = new Set(); PERF.freed = 0;
+{ const _rm = THREE.Object3D.prototype.remove;
+  THREE.Object3D.prototype.remove = function (...objs) {
+    if (this === world || this === battleScene || this === arena) for (const o of objs) if (o && o.parent === this) PERF.gone.add(o);
+    return _rm.apply(this, objs); }; }
+function pfSweep() {
+  for (const o of PERF.gone) { let r = o; while (r.parent) r = r.parent; if (r.isScene) continue;   // put back somewhere: keep it
+    try { disposeTree(o); PERF.freed++; } catch (e) {} }
+  PERF.gone.clear(); }
+{ const _bw = buildWorld; buildWorld = function (...a) { try { pfSweep(); } catch (e) {} return _bw.apply(this, a); }; }
+{ const _bt = battle; battle = async function (...a) { try { return await _bt.apply(this, a); } finally { try { pfSweep(); } catch (e) {} } }; }
+
+// ---- Perf pass, part 2: draw the new scene once while the screen is still dark ------------------------------------
+// The first frame of a new area or battle has to build shaders and send every model and picture to the graphics card,
+// which is the hitch you feel as the screen fades back in. Doing that one frame just before the fade-in starts, while
+// the fade is still fully dark, moves the work out of sight. Nothing on screen changes: the frame is behind the fade.
+{ const _ft = fadeTo; fadeTo = async function (v, ms) {
+    if (v === 0) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99) post.render(activeScene, activeCam, WASH.time.value); } catch (e) {} }
+    return _ft.call(this, v, ms); }; }
+// =============================================================================
+//  h59 (5 Dec, Blaine): a thank-you letter for the testers. The first time a tester comes into the world after this
+//  update, a letter from Game Dev Blaine thanks them and gives 2,000 Marks, 20 Insight Quills and 12 Shards of Ash.
+//  Once per person: the gift is written into the journey (S.flags.thanks1) AND onto this device (localStorage
+//  'ia_thanks1'), before the letter is even drawn, so closing it early or reloading during it can never give it twice.
+//  A tester is anyone who had played on this device before the update (a saved journey, an ending's save, or a camera
+//  view setting). A brand-new player is marked 'n' on their very first open and never sees it.
+//  Test build: nothing is saved there, so the letter (and the gift, for that session) comes every time the page opens.
+// =============================================================================
+const THANKS_KEY = 'ia_thanks1';   // this device: 'g' gift given, letter not finished · 'r' letter read · 'n' new player, no gift
+const THANKS_GIFT = [['marks', 2000, 'Marks'], ['quill', 20, 'Insight Quills'], ['ash', 12, 'Shards of Ash']];
+const thanksGet = () => { try { return localStorage.getItem(THANKS_KEY); } catch (e) { return 'n'; } };
+const thanksSet = v => { try { localStorage.setItem(THANKS_KEY, v); } catch (e) {} };
+// Read once, as the page loads, before a new journey can clear anything: had this device played before the update?
+const THANKS_TESTER = (() => { if (TEST_BUILD) return true; try { return ['inkaura_v4', 'inkaura_v4_beg', 'ia_view'].some(k => localStorage.getItem(k) != null); } catch (e) { return false; } })();
+if (!TEST_BUILD && thanksGet() == null && !THANKS_TESTER) thanksSet('n');
+let THANKS_SHOWN = false;   // at most once per page load
+
+function thanksGive() {
+  for (const [k, n] of THANKS_GIFT) { if (k === 'marks') pay(n); else S.items[k] = (S.items[k] || 0) + n; }   // the game's own pay() and Bag counts; the gift sound comes from rewardWatch
+  S.flags.thanks1 = 1;
+}
+// The wax seal (5 Dec, Blaine): poured red wax with an uneven edge, a raised rim, a pressed-in centre with a stamped
+// ring of beads, and a gilded B pressed into it, centred on its own ink (IM Fell English SC's B sits 689/2048 em above
+// the baseline at its middle, so the baseline goes that far below the seal's centre).
+const THANKS_SEAL = (() => {
+  const N = 72, pts = [];
+  for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2, r = 27.4 + 1.3 * Math.sin(3 * a + 1) + .9 * Math.sin(7 * a + 2.3) + .45 * Math.sin(11 * a + .4) + .25 * Math.sin(17 * a + 1.9);
+    pts.push([r * Math.cos(a), r * Math.sin(a)]); }
+  const f = n => n.toFixed(2), mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  let d = `M${f(mid(pts[N - 1], pts[0])[0])} ${f(mid(pts[N - 1], pts[0])[1])}`;
+  for (let i = 0; i < N; i++) { const p = pts[i], m = mid(p, pts[(i + 1) % N]); d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`; }
+  const beads = Array.from({ length:18 }, (_, i) => { const a = i / 18 * Math.PI * 2, x = 17.6 * Math.cos(a), y = 17.6 * Math.sin(a);
+    return `<circle cx="${f(x - .3)}" cy="${f(y - .3)}" r=".85" fill="#4a0f0d" opacity=".55"/><circle cx="${f(x + .25)}" cy="${f(y + .25)}" r=".7" fill="#f2a08e" opacity=".55"/><circle cx="${f(x)}" cy="${f(y)}" r=".7" fill="#a52c24"/>`; }).join('');
+  const F = 23, base = f(689 / 2048 * F), B = (dx, dy, fill, op = 1) => `<text x="${dx}" y="${f(+base + dy)}" text-anchor="middle" font-family="'IM Fell English SC',serif" font-size="${F}" fill="${fill}" opacity="${op}">B</text>`;
+  return `<svg class="seal" viewBox="-34 -34 68 68" aria-hidden="true"><defs>
+<radialGradient id="tyWax" cx="-10" cy="-12" r="44" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e2735f"/><stop offset=".3" stop-color="#bf3b2f"/><stop offset=".7" stop-color="#92241e"/><stop offset="1" stop-color="#5c1411"/></radialGradient>
+<linearGradient id="tyRim" x1="-1" y1="-1" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#f4a08c"/><stop offset=".45" stop-color="#b8362c"/><stop offset="1" stop-color="#4c0f0c"/></linearGradient>
+<linearGradient id="tyPit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c1d18"/><stop offset=".55" stop-color="#a42b23"/><stop offset="1" stop-color="#c4453a"/></linearGradient>
+<linearGradient id="tyGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe6ae"/><stop offset=".55" stop-color="#e8b84a"/><stop offset="1" stop-color="#b98428"/></linearGradient>
+<filter id="tySh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.4"/></filter></defs>
+<path d="${d}" transform="translate(1.2 2.4)" fill="#1b1512" opacity=".38" filter="url(#tySh)"/>
+<path d="${d}" fill="url(#tyWax)" stroke="#5c1411" stroke-opacity=".55" stroke-width=".7"/>
+<path d="${d}" fill="none" stroke="#ffc2b0" stroke-opacity=".28" stroke-width=".8" transform="translate(-.5 -.6) scale(.975)"/>
+<circle r="21.4" fill="none" stroke="url(#tyRim)" stroke-width="3.4"/>
+<circle r="19.6" fill="url(#tyPit)"/>
+<circle r="19.6" fill="none" stroke="#3e0c0a" stroke-opacity=".45" stroke-width=".8"/>
+<circle r="15.6" fill="none" stroke="#3e0c0a" stroke-opacity=".5" stroke-width=".9" transform="translate(-.35 -.35)"/>
+<circle r="15.6" fill="none" stroke="#f2a08e" stroke-opacity=".45" stroke-width=".7" transform="translate(.35 .35)"/>
+${beads}${B(-.6, -.7, '#3a0b09', .7)}${B(.6, .7, '#ffd9c8', .45)}${B(0, 0, 'url(#tyGold)')}</svg>`;
+})();
+const thanksEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+function thanksHtml() {
+  const coin = `<svg class="itico" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">${ICON_GLYPH.coin('#e8b84a')}</svg>`;
+  const rows = THANKS_GIFT.map(([k, n, label]) => `<div>${k === 'marks' ? coin : itemIcon(k)}<span>${n.toLocaleString('en-US')} ${label}</span></div>`).join('');
+  return `<div class="tyl">${THANKS_SEAL}<h3>A letter for you</h3>
+<p>Dear ${S.name ? thanksEsc(S.name) : 'tester'},</p>
+<p>Thank you for testing Ink &amp; Aura. Every bug you found, every note you sent and every hour you spent in the Welkin made this game better. I couldn't have got it this far without you.</p>
+<p>Please take these, with my thanks:</p>
+<div class="gifts">${rows}</div>
+<p class="put">(They're in your Bag now.)</p>
+<p class="from">Gratefully,</p><div class="sig">Game Dev Blaine</div></div>`;
+}
+async function thanksRead() {
+  showSheet(thanksHtml()); sheetEl.insertAdjacentHTML('beforeend', closeHint('Close'));
+  const t0 = performance.now();   // a press already on its way (the A that chose Continue) doesn't close it before it's seen
+  await new Promise(res => { selectHandler = b => { if (performance.now() - t0 < 600) return; if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
+  closeSheet();
+}
+async function thanksLetter() {
+  if (THANKS_SHOWN || !S || !S.flags || scene !== 'world') return;
+  if (TEST_BUILD) { THANKS_SHOWN = true; thanksGive(); await wait(700); return thanksRead(); }
+  const dev = thanksGet();
+  if (dev === 'r' || dev === 'n') return;
+  if (dev == null && !THANKS_TESTER) return thanksSet('n');
+  if (dev == null && !S.flags.thanks1) { thanksGive(); thanksSet('g'); autosave(); }   // given and saved before the letter shows
+  else if (!S.flags.thanks1 || S.flags.thanks1Read) return thanksSet('r');   // given already (this device, or a save brought from another one)
+  else thanksSet('g');   // given, but the letter was never finished: show it again, with nothing new
+  THANKS_SHOWN = true; await wait(700); await thanksRead();
+  S.flags.thanks1Read = 1; thanksSet('r'); autosave();
+}
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+#sheet .tyl{max-width:470px;margin:2px auto 0;padding:14px 22px 16px;background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.65),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(196,138,44,.14),transparent 55%),radial-gradient(ellipse at 0% 90%,rgba(196,138,44,.10),transparent 45%),#fbf4e2;border:1px solid rgba(196,138,44,.5);border-radius:6px;box-shadow:inset 0 0 36px rgba(196,138,44,.13),0 2px 6px rgba(27,21,18,.12);font:16px/1.55 'Lora',Georgia,serif;color:var(--ink2);-webkit-user-select:text;user-select:text}
+#sheet .tyl .seal{display:block;width:68px;height:68px;margin:0 auto -2px;overflow:visible}
+#sheet .tyl h3{font:24px 'IM Fell English',serif;text-align:center;margin:6px 0 12px;color:var(--ink)}
+#sheet .tyl p{margin:0 0 10px}
+#sheet .tyl .gifts{display:flex;flex-direction:column;gap:6px;width:fit-content;margin:4px auto 6px;padding:10px 16px;border:1px dashed rgba(106,90,72,.55);border-radius:10px;background:rgba(243,231,201,.55)}
+#sheet .tyl .gifts div{display:flex;align-items:center;gap:10px;font:600 16px 'Lora',Georgia,serif}
+#sheet .tyl .put{text-align:center;font-size:13px;color:var(--muted);font-style:italic}
+#sheet .tyl .from{text-align:right;margin:12px 0 0;font-style:italic}
+#sheet .tyl .sig{text-align:right;font:28px/1.2 'Gochi Hand',cursive;color:#3a2c20}
+@media (max-width:480px){#sheet .tyl .seal{width:62px;height:62px}#sheet .tyl{padding:12px 15px 14px;font-size:15px}#sheet .tyl h3{font-size:22px}#sheet .tyl .sig{font-size:25px}}
+</style>`);
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
@@ -19768,7 +20101,7 @@ function nameEntry(sub, o = {}) {
     inp.placeholder = o.placeholder || 'Type a name';
     if (typeof namerHelp === 'function') $('#namerHelp').textContent = namerHelp(o);
     const res = v => { bk.onclick = null; bk.classList.add('hidden'); res0(v); };
-    if (o.back) { bk.textContent = '‹ ' + o.back; bk.classList.remove('hidden'); bk.onclick = e => { e.stopPropagation(); selectHandler = null; el.classList.add('hidden'); inp.blur(); sfx('back'); res(null); }; } else bk.classList.add('hidden');
+    if (o.back) { bk.textContent = o.back; bk.classList.remove('hidden'); bk.onclick = e => { e.stopPropagation(); selectHandler = null; el.classList.add('hidden'); inp.blur(); sfx('back'); res(null); }; } else bk.classList.add('hidden');
     let upper = true, idx = 0;
     const cells = () => [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => upper ? c : c.toLowerCase()).concat(['-', "'", 'Space', 'Aa', '⌫', 'OK']);
     const draw = () => { const C = cells(); grid.innerHTML = C.map((c, i) => `<div data-i="${i}" class="${c.length > 1 ? 'wide' : ''}${i === idx ? ' sel' : ''}">${c}</div>`).join('');
@@ -19788,8 +20121,27 @@ function nameEntry(sub, o = {}) {
     el.classList.remove('hidden'); draw(); if (!document.documentElement.classList.contains('coarse')) setTimeout(() => inp.focus(), 60);
   });
 }
-async function askName(sub, back) {
-  for (;;) { const n = await nameEntry(sub, back ? { back:'Back' } : {}); if (n == null) return null; const y = await ask(`So you're ${n}?`, ['Yes', 'Change it'], { cancel:false }); if (y === 0) return n; }
+// 4 Dec: after the name screen, the hero you chose stands on the page in their art (this replaces "So you're …?" over the town).
+// A, Enter or a tap goes on to the story; B or "‹ Change name" goes back to the name screen with the name still typed in,
+// so a typo can still be fixed. Resolves true to go on, false to change the name. The card stays up until heroCardOff().
+function heroCard(hero, name) {
+  return new Promise(res => {
+    const el = $('#heroArt'), touch = inputKind() === 'touch' || matchMedia('(pointer: coarse)').matches;
+    el.classList.remove('on');
+    el.innerHTML = `<div class="hw"><img src="${PORTRAITS[hero]}" alt=""><div class="hn"></div><div class="hk">${touch ? 'Tap to continue' : padState.used ? keyLabel('a') + ' to continue' : 'Press Enter or click to continue'}</div></div>${touch ? '<div class="tb big hx" role="button" title="Change your name">Change name</div>' : `<p class="closeHint hx" role="button">${padState.used ? keyLabel('b') + ' to change name' : 'Press B to change name'}</p>`}`;   // 5 Dec: same close look as the menus
+    el.querySelector('.hn').textContent = name;
+    let ready = false;   // a short pause, so the press that finished the name doesn't also skip this
+    const end = go => { if (!ready) return; ready = false; selectHandler = null; sfx(go ? 'keep' : 'back'); if (!go) heroCardOff(); res(go); };
+    onTap(el.querySelector('.hw'), () => end(true)); onTap(el.querySelector('.hx'), () => end(false));
+    selectHandler = b => { if (b === 'a' || b === 'menu') end(true); else if (b === 'b') end(false); };
+    el.classList.remove('hidden'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+    setTimeout(() => { ready = true; }, 600);
+  });
+}
+function heroCardOff() { const el = $('#heroArt'); el.classList.add('hidden'); el.classList.remove('on'); el.innerHTML = ''; }
+async function askName(sub, back, hero) {
+  let start = '';
+  for (;;) { const n = await nameEntry(sub, Object.assign(back ? { back:'Close' } : {}, { start })); if (n == null) return null; if (!hero || !PORTRAITS[hero] || await heroCard(hero, n)) return n; start = n; }
 }
 // ---------------------------------------------------------------- flow -------
 // TEST BUILD ONLY: a ready-made late-game journey — three Hearts settled (Joy, Hope, Calm), a strong level-45 team
@@ -19844,19 +20196,19 @@ async function titleFlow() {
   else { S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
     $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
     titleComfort(); await fadeTo(0, 600); await titleGate();
-    while (true) { const opts = saved ? ['Continue', 'New Journey', 'Credits'] : ['New Journey', 'Credits']; c = await choose(opts, { layout:'center', cancel:false }); if (opts[c] !== 'Credits') { if (!saved) c = c + 1; break; } $('#title').classList.add('hidden'); await showCredits(); $('#title').classList.remove('hidden'); } }
+    while (true) { const opts = saved ? ['Continue', 'New Journey', 'Credits'] : ['New Journey', 'Credits']; c = await choose(opts, { layout:'center', cancel:false }); if (opts[c] !== 'Credits') { if (!saved) c = c + 1; break; } await showCredits(); } }   // 5 Dec: the title stays up under the credits, so it fades title → credits → title and the game never shows
   if (saved && c === 1) { const y = await ask('Start over? Your saved journey will be written over next time you save.', ['Start over', 'Go back'], { cancel:false }); if (y !== 0) { $('#title').classList.add('hidden'); return titleFlow(); } }
   if (!(saved && c === 0)) $('#title').classList.add('hidden');
   if (saved && c === 0) {   // Continue: the title fades straight to black, with no glimpse of the world behind it (29 Nov)
-    if (!saved.name) { $('#title').classList.add('hidden'); S = saved; saved.name = await askName('Before you go on: what should people call you?'); }
-    await fadeTo(1, 400); $('#title').classList.add('hidden'); S = saved; if (S.flags.restored) applyRestored(); buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
-    await fadeTo(0, 400); toast(MAPS[S.map].name, 'Welcome back'); return;
+    if (!saved.name) { $('#title').classList.add('hidden'); S = saved; saved.name = await askName('Before you go on: what should people call you?', false, saved.hero); }
+    await fadeTo(1, 400); heroCardOff(); $('#title').classList.add('hidden'); S = saved; if (S.flags.restored) applyRestored(); buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
+    await fadeTo(0, 400); toast(MAPS[S.map].name, 'Welcome back'); await thanksLetter(); return;   // 5 Dec: the testers' thank-you letter (h59), once
   }
   setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0;   // a new journey always opens on the original overhead view; change it any time after
   playMusic(THEMES.vellum);
   let hero, name;
-  for (;;) { hero = await characterSelect(hero); S = fresh(); S.hero = hero; name = await askName(undefined, true); if (name) break; }   // Back on the name screen returns to who you'll play as (U6)
-  await fadeTo(1, 400);
+  for (;;) { hero = await characterSelect(hero); S = fresh(); S.hero = hero; name = await askName(undefined, true, hero); if (name) break; }   // Back on the name screen returns to who you'll play as (U6)
+  await fadeTo(1, 400); heroCardOff();   // the hero's art fades to black, then the story begins as before
   S = fresh(); S.hero = hero; S.name = name; S.x = 16; S.y = 18; S.dir = 'up'; buildWorld('vellum');
   $('#intro').classList.remove('hidden'); scene = 'intro'; await contentNote(); await fadeTo(0, 400);
   await say('(In the Welkin, feelings don\'t stay inside people.)');   // the opening is told, not spoken: narration box
@@ -19868,6 +20220,7 @@ async function titleFlow() {
   await fadeTo(0, 500); toast('Vellum', 'The centre of the Welkin');
   S.dir = 'up'; npcFace.wren = 'down';   /* Wren stands between you and the Archive, which really is behind her (27 Nov) */
   await say('(Someone is standing right in front of you, waiting. Face them and press ' + (padState.used ? 'A' : 'Z, Space or A') + ' to talk.)');
+  await thanksLetter();   // 5 Dec: the testers' thank-you letter (h59), once
 }
 
 // ---------------------------------------------------------------- ending -----
@@ -20040,13 +20393,14 @@ async function testTitle() {
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
   titleComfort(); await fadeTo(0, 600); await titleGate();
   const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 200' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 200' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 200' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 200' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
+  if (c === 5) { await showCredits(); return testTitle(); }   // 5 Dec: title stays up under the credits (no flash of the world)
   if (c > 2) $('#title').classList.add('hidden');
-  if (c === 5) { await showCredits(); return testTitle(); }
   if (c === 3) { TEST_STOCK = true; return 'new'; }
   if (c === 4) { TEST_STOCK = false; return 'new'; }
   setView(false); camZoom = 2; camZoomV = null; camFree = null; camQ = 0; await fadeTo(1, 400); $('#title').classList.add('hidden'); S = makeTestSave(['final', 'good', 'dark'][c]); if (S.flags.restored) applyRestored();
   buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
   await fadeTo(0, 400); toast(MAPS[S.map].name, 'Test checkpoint · nothing is saved');
+  await thanksLetter();   // 5 Dec: the test build shows the testers' letter every time the page opens
 }
 async function finish(a) {
   await fadeTo(1, 500); $('#ending').classList.add('hidden');
