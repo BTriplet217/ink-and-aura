@@ -18020,7 +18020,7 @@ async function battle(foe, opt = {}) {
   else { B.foeMax = Math.round(maxHp(foe) * (final ? 4.2 : (opt.heart ? 2.7 : 1 + .45 * chorus.length) * climbHp())); foe.hp = B.foeMax;
   B.foeModel = final ? buildHush() : plainInk(buildManif(foe.sp, { scale: opt.heart ? 1.8 : 1.5 })); B.foeModel.position.copy(FOE_POS); battleScene.add(B.foeModel); }
   chorus.forEach((m, i) => placeChorusModel(m, i));
-  B.hero = buildHero(S.hero); B.hero.position.set(-1.75, .28, 3.3); B.hero.rotation.y = Math.PI; battleScene.add(B.hero);
+  B.hero = buildHero(S.hero); B.hero.position.set(-1.75, .28, 3.3); B.hero.rotation.y = Math.PI; B.hero.visible = false; battleScene.add(B.hero);   // 6 Dec (Blaine): "I don't want the player on any battle arena". Kept unseen, so a kept Manif still drifts to where you stand.
   if (!final) S.codex.seen[foe.sp] = 1;
   activeScene = battleScene; activeCam = bcam;
   $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
@@ -21627,7 +21627,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 function loopBody(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; const t = now / 1000;
   pollPad(dt);
-  if (UI.dlg) { const d = UI.dlg; if (d.shown < d.text.length) { d.shown = Math.min(d.text.length, d.shown + dt * (dlgEl.classList.contains('narr') ? 36 : 60)); if (d.shown >= d.text.length && !d.readyAt) d.readyAt = performance.now() + 160; } dlgShow(d, d.shown >= d.text.length ? d.text.length : d.shown); nxtEl.style.visibility = d.shown >= d.text.length && d.res ? 'visible' : 'hidden'; }
+  if (UI.dlg) { const d = UI.dlg; if (d.shown < d.text.length) { d.shown = Math.min(d.text.length, d.shown + dt * (dlgEl.classList.contains('narr') ? 72 : 100));   /* 6 Dec (Blaine): "make dialog(spoken and descriptive) move quicker as it types". Was 36 / 60 characters a second. */ if (d.shown >= d.text.length && !d.readyAt) d.readyAt = performance.now() + 160; } dlgShow(d, d.shown >= d.text.length ? d.text.length : d.shown); nxtEl.style.visibility = d.shown >= d.text.length && d.res ? 'visible' : 'hidden'; }
   else if (!dlgEl.classList.contains('hidden')) dlgEl.classList.add('hidden');
   auraPulse = Math.max(0, auraPulse - dt);
   // the touch pad shows while you can move: walking, or paddling a kayak (a script, but you steer it)
@@ -21851,6 +21851,7 @@ async function titleFlow() {
   for (;;) { hero = await characterSelect(hero); S = fresh(); S.hero = hero; name = await askName(undefined, true, hero); if (name) break; }   // Back on the name screen returns to who you'll play as (U6)
   await fadeTo(1, 400); heroCardOff();   // the hero's art fades to black, then the story begins as before
   S = fresh(); S.hero = hero; S.name = name; S.x = 16; S.y = 18; S.dir = 'up'; buildWorld('vellum');
+  if (TEST_BUILD && TEST_STOCK) return testStockStart();   // 6 Dec (Blaine): the stocked tester start skips the opening and Wren's introduction
   $('#intro').classList.remove('hidden'); scene = 'intro'; await contentNote(); await fadeTo(0, 400);
   await say('(In the Welkin, feelings don\'t stay inside people.)');   // the opening is told, not spoken: narration box
   await say('(They rise like weather. Sometimes they fall to earth and take a shape: Manifestations. Manifs, for short.)');
@@ -22029,11 +22030,23 @@ function testStock(st) {
   testAllItems(S); S.marks = 9000;
   rebuildMinis();
 }
+// Test build only (6 Dec, Blaine): the stocked start goes straight to Vellum. Pick a first Manif from a plain list, then everything
+// Wren's introduction would have given you is already yours, and every other Manif is at Lv 200 as before.
+async function testStockStart() {
+  const starters = ['CONTENTMENT', 'WISHFULNESS', 'WISTFULNESS'].filter(sp => SPECIES[sp]);
+  scene = 'world'; npcFace.wren = 'down'; placePlayer(true); $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden');
+  await fadeTo(0, 500); toast('Vellum', 'Test start · stocked');
+  const c = await ask('Test build: which Manif is your first?', starters.map(sp => ({ label:SPECIES[sp].name, pill:SPECIES[sp].type, sub:TYPES[SPECIES[sp].type].name })), { cancel:false });
+  const st = adopt(newManif(starters[c], 5)); st.canon = 1; S.canon[st.sp] = 1; S.party.push(st); S.codex.seen[st.sp] = 1; S.codex.kept[st.sp] = 1;
+  testStock(st); S.items.cake = (S.items.cake || 0) + 2; S.flags.wrenIntro = 1; delete S.flags.inIntro; rebuildMinis();
+  await say('(Test build: no introductions. Your Manifs are all at Lv 200, five more walk with you, and every other Manif is waiting in your Satchel.)');
+  await thanksLetter();
+}
 async function testTitle() {
   S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
   titleComfort(); await fadeTo(0, 600); await titleGate();
-  const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 200' }, { label:'After the good ending', sub:'The world restored · every Manif Lv 200' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 200' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 200' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
+  const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 200' }, { label:'After the light ending', sub:'The world restored · every Manif Lv 200' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 200' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 200' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
   if (c === 5) { await showCredits(); return testTitle(); }   // 5 Dec: title stays up under the credits (no flash of the world)
   if (c > 2) $('#title').classList.add('hidden');
   if (c === 3) { TEST_STOCK = true; return 'new'; }
