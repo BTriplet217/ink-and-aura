@@ -1685,7 +1685,7 @@ const WASH = { time:{ value:0 }, pave:{ value:0 }, night:{ value:0 },   // pave:
   shade:{ value:new THREE.Vector3(.6, .6, .8) }, warm:{ value:new THREE.Vector3(.32, .26, .14) }, cshade:{ value:new THREE.Vector3(.6, .56, .8) },
   grade:{ value:new THREE.Vector4(1, 1, 0, 0) }, gtint:{ value:new THREE.Vector3(1, 1, 1) },   // grade: saturation, contrast, on (0 = off), people's light-tint strength
   sky:{ value:new THREE.Vector3(0, 0, 0) },
-  look:{ value:new THREE.Vector4(1, 0, 1, 0) }, env:{ value:new THREE.Vector4(0, 0, 0, 0) } };   // pass 2 (h63): exposure, filmic strength (0 = off), saturation, teal in the deep shadows   // the open sky's colour, which people and Manifs catch along their shadowed edges (set by h61; zero = off)
+  look:{ value:new THREE.Vector4(1, 0, 1, 0) }, env:{ value:new THREE.Vector4(0, 0, 0, 0) }, lawn:{ value:new THREE.Vector3(0, 0, 0) } };   // lawn (h63, 7 Dec): x 1 = grass up to (y, z) in world x and z keeps its own sandy colour (the Sharyn Lighthouse headland)   // pass 2 (h63): exposure, filmic strength (0 = off), saturation, teal in the deep shadows   // the open sky's colour, which people and Manifs catch along their shadowed edges (set by h61; zero = off)
 const WASH_GLSL = `
 float wh3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float wn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -1709,7 +1709,7 @@ function WASH_LFB() {   // three's light loop, with the sun's shadow (wSh0) and 
 function washPatch(m, kind, surf = 'auto') {
   const chars = kind >= 1, SF = SURF_ID[surf] || 0;
   m.onBeforeCompile = sh => {
-    sh.uniforms.wTime = WASH.time; sh.uniforms.wPave = WASH.pave; sh.uniforms.wNight = WASH.night; sh.uniforms.wShade = WASH.shade; sh.uniforms.wWarm = WASH.warm; sh.uniforms.wCShade = WASH.cshade; sh.uniforms.wGrade = WASH.grade; sh.uniforms.wGTint = WASH.gtint; sh.uniforms.wSky = WASH.sky; sh.uniforms.wLook = WASH.look; sh.uniforms.wEnv = WASH.env; sh.uniforms.wMat = { get value() { return (m.userData && m.userData.wmat) || 0; } };   // 5 Dec, pass 2: what this piece of a figure is made of (h62): 1 cloth, 2 skin, 3 leather, 4 hair, 5 metal
+    sh.uniforms.wTime = WASH.time; sh.uniforms.wPave = WASH.pave; sh.uniforms.wNight = WASH.night; sh.uniforms.wShade = WASH.shade; sh.uniforms.wWarm = WASH.warm; sh.uniforms.wCShade = WASH.cshade; sh.uniforms.wGrade = WASH.grade; sh.uniforms.wGTint = WASH.gtint; sh.uniforms.wSky = WASH.sky; sh.uniforms.wLook = WASH.look; sh.uniforms.wEnv = WASH.env; sh.uniforms.wLawn = WASH.lawn; sh.uniforms.wMat = { get value() { return (m.userData && m.userData.wmat) || 0; } };   // 5 Dec, pass 2: what this piece of a figure is made of (h62): 1 cloth, 2 skin, 3 leather, 4 hair, 5 metal
     if (!chars) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', WASH_LFB());   // 5 Dec, pass 4: keep the sun's shadow and angle for the surface code
     sh.vertexShader = 'varying vec3 vWP; varying vec3 vWN; varying vec3 vOP;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp = vec4(transformed, 1.); vec3 wn = objectNormal;
@@ -1717,7 +1717,7 @@ function washPatch(m, kind, surf = 'auto') {
         wp = instanceMatrix * wp; wn = mat3(instanceMatrix) * wn;
         #endif
         vOP = wp.xyz; vWP = (modelMatrix * wp).xyz; vWN = normalize(mat3(modelMatrix) * wn); }`);
-    sh.fragmentShader = 'uniform float wTime; uniform float wPave; uniform float wNight; uniform vec3 wShade; uniform vec3 wWarm; uniform vec3 wCShade; uniform vec4 wGrade; uniform vec3 wGTint; uniform vec3 wSky; uniform float wMat; uniform vec4 wLook; uniform vec4 wEnv; varying vec3 vWP; varying vec3 vWN; varying vec3 vOP;\n' + WASH_GLSL + `
+    sh.fragmentShader = 'uniform float wTime; uniform float wPave; uniform float wNight; uniform vec3 wShade; uniform vec3 wWarm; uniform vec3 wCShade; uniform vec4 wGrade; uniform vec3 wGTint; uniform vec3 wSky; uniform float wMat; uniform vec4 wLook; uniform vec4 wEnv; uniform vec3 wLawn; varying vec3 vWP; varying vec3 vWN; varying vec3 vOP;\n' + WASH_GLSL + `
       // running-bond grid on whole texels, so mortar lines are always one texel wide
       float bond(vec2 c, float bw, float bh, out vec2 id){ float row = floor(c.y / bh); float x = c.x + mod(row, 2.) * floor(bw * .5); id = vec2(floor(x / bw), row);
         return (mod(x, bw) < 1. || mod(c.y, bh) < 1.) ? 1. : 0.; }
@@ -1826,7 +1826,7 @@ function washPatch(m, kind, surf = 'auto') {
             float sun = smoothstep(.55, .85, wn3(vWP * .45 + 11.)), shady = smoothstep(.6, .85, wn3(vWP * .5 + 31.));
             tint *= mix(vec3(1.), vec3(1.12, 1.08, .82), sun * .6) * mix(vec3(1.), vec3(.8, .9, .95), shady * .6);
             tint *= mix(vec3(1.), vec3(1.1, 1.06, .78), smoothstep(.72, .9, wn3(vWP * 7.3 + 2.)) * .5);
-            wGrassK = green ? 1. : 0.; float yel = smoothstep(.0, .25, dc.r / max(dc.g, .01) - .55);                                                       // 5 Dec: lawns that ran yellow-green under the warm sun
+            wGrassK = green ? 1. - wLawn.x * step(vWP.x, wLawn.y) * step(vWP.z, wLawn.z) : 0.; float yel = smoothstep(.0, .25, dc.r / max(dc.g, .01) - .55);                                                       // 5 Dec: lawns that ran yellow-green under the warm sun
             tint *= mix(vec3(1.), vec3(.86, .96, .92), wGrassK * wEnv.z * (.4 + .6 * yel)); pat *= 1. - .08 * wEnv.z * (1. - smoothstep(.3, .7, ce)); }   // dry blades   // grass: soft painted mottling
           else {   // paving: each area has its own pattern (27 Nov): 0 hub cobbles, 1 river cobbles, 2 flagstones, 3 setts, 4 basketweave brick,
                    // 5 wet slate, 6 diagonal setts, 7 broken cobbles, 8 running-bond brick, 9 basalt hexes, 10 packed dirt
@@ -2044,9 +2044,10 @@ function part(geo, color, pos, opt = {}) {
 // ---------------------------------------------------------------- heroes -----
 // Modelled on Blaine's concept sketches: male (ochre cape, olive trousers), female (long honey hair, fur-trimmed jacket, ruffled skirt), non-binary (undercut + violet topknot, brown hooded cape, skirt over trousers).
 const HERO = {
-  m:  { skin:'#f0c8a0', hair:'#6b3d1e', eye:'#5a3416', shirt:'#e9dcbc', jacket:'#9a6a34', cape:'#c09448', capeIn:'#8a6a3a', legs:'#5e5f36', boot:'#8a5a30', belt:'#6a4222', gold:'#d0a650' },
+  /* 7 Dec, pass 6y (Blaine: "Can we make player capes darker?"): both player capes and their linings about a third darker, same hue. Were m cape #c09448 / lining #8a6a3a, nb cape #7a5532 / lining #4e3622. */
+  m:  { skin:'#f0c8a0', hair:'#6b3d1e', eye:'#5a3416', shirt:'#e9dcbc', jacket:'#9a6a34', cape:'#80612c', capeIn:'#5a4526', legs:'#5e5f36', boot:'#8a5a30', belt:'#6a4222', gold:'#d0a650' },
   f:  { skin:'#f6d2b0', hair:'#b98546', eye:'#3f7fb8', shirt:'#f1e7d2', jacket:'#6e4426', corset:'#5a3720', skirt:'#3e322a', ruffle:'#efe4cc', fur:'#f3eee2', boot:'#8e5c30', belt:'#5e3c20', gold:'#cfa553' },
-  nb: { skin:'#e8bf98', hair:'#1f1a22', tuft:'#6a3a92', eye:'#7a5a24', shirt:'#e8dcc0', corset:'#6a4428', skirt:'#5a3e2a', cape:'#7a5532', capeIn:'#4e3622', legs:'#4e5034', boot:'#7e5430', belt:'#5a3820', gold:'#c9a24a' }
+  nb: { skin:'#e8bf98', hair:'#1f1a22', tuft:'#6a3a92', eye:'#7a5a24', shirt:'#e8dcc0', corset:'#6a4428', skirt:'#5a3e2a', cape:'#4f3721', capeIn:'#332316', legs:'#4e5034', boot:'#7e5430', belt:'#5a3820', gold:'#c9a24a' }
 };
 function buildHero(kind) {
   const C = HERO[kind], g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
@@ -5680,7 +5681,7 @@ function buildWorld(id) {
   const cols0 = fam && FAM_COL[fam] || V.partC;   // pass 5b: rain in light and mid tones so it shows on pale stone and on dark grass
   // 5 Dec (Blaine): the air in every place should read: rain as soft falling streaks, embers that glow and drift, and each kind big enough to see
   const PSIZE = { rain:.58, petals:.36, embers:.36, bubbles:.5, wisps:.36, fireflies:.32, sparks:.23, motes:.22, seeds:.6, pollen:.3, ash:.3, spores:.34 };
-  W.parts = makePoints(count, PSIZE[kind0] || .17, true, kind0 === 'rain' ? rainStreak() : kind0 === 'embers' || kind0 === 'fireflies' ? emberCore() : kind0 === 'wisps' ? null : kind0 === 'petals' ? petalTex() : kind0 === 'seeds' ? seedTex() : kind0 === 'bubbles' ? bubbleTex() : airRim());
+  W.parts = makePoints(count, PSIZE[kind0] || .17, true, kind0 === 'rain' ? rainStreak() : kind0 === 'embers' || kind0 === 'fireflies' ? emberCore() : kind0 === 'wisps' ? null : kind0 === 'petals' ? petalTex() : kind0 === 'seeds' ? seedTex() : kind0 === 'bubbles' ? bubbleTex() : kind0 === 'motes' ? airGlow() : airRim());
   W.parts.frustumCulled = false;
   if (kind0 === 'petals' || kind0 === 'seeds') varyPoints(W.parts, count);   // pass 6b: each petal and seed its own size and angle   // 5 Dec, pass 6: THE bug behind "no rain, no embers": the air follows you, but three.js measured its bounds once, where you came in, and stopped drawing it as soon as you walked away from there W.parts.material.opacity = .9; W.parts.userData.base = W.parts.material.size; W.parts.material.fog = false; W.parts.renderOrder = 8;   /* drawn after the ground haze and light shafts, which used to veil it by day */   // pass 5b: the air sits near you, so the distance haze shouldn't wash it out
   W.partData = Array.from({ length:count }, () => ({ life:-1 })); W.partKind = kind0; W.partC = cols0.map(c => { const k = new THREE.Color(c), hsl = k.getHSL({});
@@ -5725,6 +5726,10 @@ function rainStreak() { if (rainStreak.t) return rainStreak.t; const c = documen
 // A warm dot with a brighter core, for embers, sparks and fireflies: it glows by its colour, not by flaring (no additive blending).
 function emberDot() { if (emberDot.t) return emberDot.t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.22, 'rgba(255,255,255,.95)'); g.addColorStop(.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return (emberDot.t = new THREE.CanvasTexture(c)); }
+// 7 Dec (Blaine): "The white wisps in the air shouldn't have the black outline, just a faint glow". Drifting motes are a soft round glow, no rim.
+function airGlow() { if (airGlow.t) return airGlow.t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.28, 'rgba(255,255,255,.7)'); g.addColorStop(.6, 'rgba(255,255,255,.22)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return (airGlow.t = t); }
 // 5 Dec, pass 5b: petals, motes, sparks, bubbles and fireflies get a pale core inside a deeper rim of their own colour, so they read on sunlit stone as well as on dark grass
 function airRim() { if (airRim.t) return airRim.t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.36, 'rgba(255,255,255,1)'); g.addColorStop(.52, 'rgba(120,120,120,.95)'); g.addColorStop(.76, 'rgba(90,90,90,.4)'); g.addColorStop(1, 'rgba(90,90,90,0)');
@@ -5873,7 +5878,7 @@ function stepParts(P, data, kind, partC, dt, t, px, pz) {
     cols[i * 4] = p.c.r; cols[i * 4 + 1] = p.c.g; cols[i * 4 + 2] = p.c.b; cols[i * 4 + 3] = b;
   }
   P.geometry.attributes.position.needsUpdate = true; P.geometry.attributes.color.needsUpdate = true; if (szA) { P.geometry.attributes.aSize.needsUpdate = true; P.geometry.attributes.aRot.needsUpdate = true; }
-  P.material.opacity = kind === 'wisps' ? .7 : kind === 'rain' ? .8 : kind === 'ash' ? .85 : .95;
+  P.material.opacity = kind === 'wisps' ? .7 : kind === 'motes' ? .8 : kind === 'rain' ? .8 : kind === 'ash' ? .85 : .95;
 }
 
 // ---------------------------------------------------------------- camera -----
@@ -20916,7 +20921,7 @@ function applyLook(dt) {
   const want = T || { vig:0, exp:1, film:0, sat:1, teal:0 };
   for (const k of ['vig', 'exp', 'film', 'sat', 'teal']) C[k] += (want[k] - C[k]) * a;
   if (!T && C.k < .002) { C.k = 0; WASH.look.value.set(1, 0, 1, 0); WASH.env.value.set(0, 0, 0, 0); const v = lookVignette(); if (v) v.style.opacity = '0'; return; }
-  WASH.look.value.set(C.exp, C.film, C.sat, C.teal); WASH.env.value.set(C.k, C.k, C.k, C.k);   // smaller, deeper-set cobbles, weathered walls, texture kept further out
+  WASH.look.value.set(C.exp, C.film, C.sat, C.teal); WASH.env.value.set(C.k, C.k, C.k, C.k);   if (S.map === 'saltmere') WASH.lawn.value.set(1, 11.5, 10.5); else WASH.lawn.value.set(0, 0, 0);   // 7 Dec (Blaine): "Put the lighthouse on sand". The headland around the Sharyn Lighthouse keeps its sandy grass; the town's lawns are unchanged   // smaller, deeper-set cobbles, weathered walls, texture kept further out
   const v = lookVignette(); if (v) v.style.opacity = (C.vig * C.k).toFixed(3);
   if (!T) return;
   // 5 Dec: lime grass blades turn a living, slightly deeper green (golden fields like Highcrest keep their gold)
@@ -21219,7 +21224,7 @@ function buildHero3(kind) {
     cape.position.set(0, tY, -.004);
     const shW = top.x, neckS = bodySlice(g, tY + .02, tY + .07), geo = capeGeo2({ top:{ y:0, rx:rx0, rz:rz0 }, bot:{ y:-(tY - (kind === 'nb' ? .2 : .25)), rx:shW * 1.08, rz:rz0 + .04 }, aTop:kind === 'm' ? 2.5 : 2.38, aBot:1.95, folds:kind === 'm' ? 5 : 6, hemFront:.06,
       neck:{ rx:Math.max(.07, neckS.x + .018), rz:Math.max(.07, Math.max(neckS.zb, neckS.zf) + .02) }, lift:.05, jag:kind === 'nb' ? .09 : .07 });   // pass 5b: a yoke round the neck that rests on the shoulders, a closer fall, a ragged hem
-    const MP = capeMaps(kind, kind === 'm' ? '#c29a58' : new THREE.Color(C.cape).getStyle());
+    const MP = capeMaps(kind, kind === 'm' ? '#866631' : new THREE.Color(C.cape).getStyle());   // 7 Dec, pass 6y: was '#c29a58' (Blaine: "make player capes darker")
     const outM = toon('#ffffff', { side:THREE.FrontSide }); outM.map = MP.map; outM.alphaMap = MP.alpha; outM.alphaTest = .5; outM.needsUpdate = true;
     const inM = toon(C.capeIn, { side:THREE.BackSide }); inM.alphaMap = MP.alpha; inM.alphaTest = .5; inM.needsUpdate = true;
     const inkM = new THREE.MeshBasicMaterial({ color:0x1b1512, side:THREE.BackSide, alphaMap:MP.alpha, alphaTest:.5 });
