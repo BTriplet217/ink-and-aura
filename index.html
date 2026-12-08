@@ -20373,7 +20373,8 @@ function pfMergeUnder(R, rigid, pins, st) {
     const ownObr = c.onBeforeRender !== _pfObr;
     if (c.isMesh) {
       if (isPinned(c) || ownObr) continue;   // held, or animates itself: left whole, with whatever hangs on it
-      const key = pins.mats.has(c.material) ? null : pfMatKey(c.material);
+      let key = pins.mats.has(c.material) ? null : pfMatKey(c.material);
+      if (key && rigid && _pfColorPass && pfColorable(c.material)) key = 'C|' + key.replace(/^([^|]*)\|[^|]*\|/, '$1|*|');   // 7 Dec: a person's parts join across colours
       if (key && pfGeoOk(c.geometry) && !c.customDepthMaterial && !c.customDistanceMaterial && !(c.morphTargetInfluences && c.morphTargetInfluences.length)) {
         const chars = /^hd2d([1-9]\d*):/.test(c.material.customProgramCacheKey ? c.material.customProgramCacheKey() : '');
         const needSim = !c.material.isMeshBasicMaterial && !chars && /^hd2d0:/.test(c.material.customProgramCacheKey());
@@ -20392,18 +20393,55 @@ function pfMergeUnder(R, rigid, pins, st) {
       for (const [o] of list) if (all.has(o) && (keep.length < 2 || !canGo(o))) { all.delete(o); changed = true; } } }
   for (const [k, list] of cands) {
     const keep = list.filter(([o]) => all.has(o)); if (keep.length < 2) continue;
-    const out = pfJoin(keep, k.endsWith('|n'));
+    const out = k.startsWith('C|') ? pfJoinColor(keep, k.endsWith('|n'), k) : pfJoin(keep, k.endsWith('|n'));
     for (const [o] of keep) o.parent.remove(o);
     R.add(out); st.before += keep.length; st.after++; }
 }
+// ---- 7 Dec, lag pass: a person's parts of different colours join too -------------------------------------------------
+// Blaine: "Game lags a bit on the phone... can we go ahead and fix both". Each person in a town was still about ninety
+// draws a frame, because their coat, sleeves, buttons, belt and so on are each a different colour and the join above
+// only joins parts of one colour. Now, inside each moving piece of a person (body, each leg, arm and hand), parts with
+// the same paint apart from colour become one mesh that carries each part's own colour on its corners. The paint reads
+// the colour from there instead of from the material, so every pixel gets exactly the colour it had. Only people, and
+// only their plain-coloured parts: anything glowing, see-through, textured, held by the game or animated is left as it
+// was. PERF.colorJoin = false turns it off.
+PERF.colorJoin = true;
+let _pfCMats = new Map(), _pfColorPass = false;
+function pfColorable(m) {
+  if (!m || Array.isArray(m) || !m.color || m.vertexColors) return false;
+  if (m.isMeshBasicMaterial) return m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile;
+  if (!m.isMeshToonMaterial) return false;
+  let ck = ''; try { ck = m.customProgramCacheKey(); } catch (e) { return false; }
+  return /^hd2d[1-9]\d*:/.test(ck);   // the figure paint, which only ever reads the colour as diffuseColor
+}
+function pfJoinColor(list, needNormals, key) {
+  const c0 = list[0][0].material.color; if (list.every(([o]) => o.material.color.equals(c0))) return pfJoin(list, needNormals);   // one colour: as before
+  const out = pfJoin(list, needNormals), n = out.geometry.attributes.position.count, col = new Float32Array(n * 3), op = new Float32Array(n * 3); let vo = 0;
+  for (const [o] of list) { const c = o.material.color, P = o.geometry.attributes.position, cnt = P.count;
+    for (let i = 0; i < cnt; i++) { col[(vo + i) * 3] = c.r; col[(vo + i) * 3 + 1] = c.g; col[(vo + i) * 3 + 2] = c.b;
+      op[(vo + i) * 3] = P.getX(i); op[(vo + i) * 3 + 1] = P.getY(i); op[(vo + i) * 3 + 2] = P.getZ(i); } vo += cnt; }
+  out.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  let m = _pfCMats.get(key);
+  if (!m) { const src = list[0][0].material; m = src.clone(); m.color.setRGB(1, 1, 1); m.vertexColors = true;
+    // the figure paint lays its cloth weave, folds and skin grain out in each part's own space: each corner keeps the
+    // spot it had in its own part (aOP), so every pattern lands exactly where it did
+    if (src.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { const ob = src.onBeforeCompile, ck = src.customProgramCacheKey;
+      m.onBeforeCompile = (sh, r) => { ob.call(src, sh, r); sh.vertexShader = 'attribute vec3 aOP;\n' + sh.vertexShader.replace('vOP = wp.xyz;', 'vOP = aOP;'); };
+      m.customProgramCacheKey = () => ck.call(src) + ':op'; }
+    m.userData.pfColorJoin = true; _pfCMats.set(key, m); }
+  if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) out.geometry.setAttribute('aOP', new THREE.BufferAttribute(op, 3));
+  out.material = m; out.userData.pfColorJoin = list.length; return out;
+}
 function pfWorld() {
   if (!PERF.merge || !world) return;
-  _pfKeyC = new WeakMap(); const t0 = performance.now(), st = { before:0, after:0 }, pins = pfPins();
+  _pfKeyC = new WeakMap(); _pfCMats = new Map(); const t0 = performance.now(), st = { before:0, after:0 }, pins = pfPins();
   const people = new Set(); for (const g of Object.values(W.npcs || {})) if (g && g.userData && g.userData.inner && g.userData.legs && !g.userData.critter) people.add(g);
   world.updateMatrixWorld(true);
   for (const c of [...world.children]) {
     if (!c.visible || pfSkipType(c)) continue;
-    if (people.has(c)) { pfMergeUnder(c, true, pins, st); continue; }
+    if (people.has(c)) { pfMergeUnder(c, true, pins, st);
+      if (PERF.colorJoin) { _pfColorPass = true; try { pfMergeUnder(c, true, pins, st); } finally { _pfColorPass = false; } }   // then across colours
+      continue; }
     if (pins.objs.has(c) || c === W.player) continue;               // the hero, Manifs, rides, lamps and the like: untouched
     if (c.isMesh) continue;
     if (c.onBeforeRender !== _pfObr) continue;
@@ -20559,6 +20597,43 @@ const _pfBpOrig = blocksPath;
     seen.fill(0); let h = 0, t = 0; seen[(nb[0][0] + R) * SZ + nb[0][1] + R] = 1; qx[t] = nb[0][0]; qy[t++] = nb[0][1];
     while (h < t) { const a = qx[h], b = qy[h++]; for (const [dx, dy] of N) { const u = a + dx, v = b + dy; if (u < -5 || u > 5 || v < -5 || v > 5) continue; const k = (u + R) * SZ + v + R; if (seen[k] || !free(u, v)) continue; seen[k] = 1; qx[t] = u; qy[t++] = v; } }
     return nb.some(([dx, dy]) => !seen[(dx + R) * SZ + dy + R]); }; }
+
+// ---- 7 Dec, lag pass, part 2: rocks and bushes off screen are no longer drawn ---------------------------------------
+// The rocks along a town's edge, hedges and the like are drawn as one batch each for the whole map (in Larkhollow,
+// about 670 rocks of three kinds, each with its outline: over a million triangles a frame, plus the sun's shadow),
+// even though the camera only ever sees a corner of the map. Big batches are now cut into map squares, so a square
+// that is off screen, or outside the sun's shadow, is skipped. Every rock keeps its exact place, size, turn and colour,
+// and its outline, so what's on screen is the same. Only big, still batches nobody holds on to are cut (not the grass
+// that bends as you walk through it). PERF.chunk = false turns it off.
+PERF.chunk = true; PERF.chunkLast = null;
+const PF_CHUNK = 8, PF_CHUNK_MIN = 30000;
+function pfChunkOne(im, st) {
+  const g = im.geometry, tri = (g.index ? g.index.count : g.attributes.position.count) / 3, n = im.count;
+  if (n < 48 || n * tri < PF_CHUNK_MIN) return;
+  const cells = new Map(), e = im.instanceMatrix.array;
+  for (let i = 0; i < n; i++) { const k = Math.floor(e[i * 16 + 12] / PF_CHUNK) + ',' + Math.floor(e[i * 16 + 14] / PF_CHUNK); (cells.get(k) || cells.set(k, []).get(k)).push(i); }
+  if (cells.size < 3) return;
+  const P = im.parent, ic = im.instanceColor;
+  for (const list of cells.values()) {
+    const c = new THREE.InstancedMesh(g, im.material, list.length);
+    list.forEach((i, j) => { c.instanceMatrix.array.set(e.subarray(i * 16, i * 16 + 16), j * 16);
+      if (ic) { if (!c.instanceColor) c.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3); c.instanceColor.array.set(ic.array.subarray(i * 3, i * 3 + 3), j * 3); } });
+    c.instanceMatrix.needsUpdate = true; if (c.instanceColor) c.instanceColor.needsUpdate = true;
+    c.position.copy(im.position); c.quaternion.copy(im.quaternion); c.scale.copy(im.scale);
+    c.castShadow = im.castShadow; c.receiveShadow = im.receiveShadow; c.renderOrder = im.renderOrder; c.layers.mask = im.layers.mask; c.visible = im.visible;
+    c.frustumCulled = true; c.computeBoundingSphere(); c.userData.pfChunk = true; P.add(c); }
+  P.remove(im); st.batches++; st.into += cells.size;
+}
+function pfChunkWorld() {
+  if (!PERF.chunk || !world) return;
+  const t0 = performance.now(), st = { batches:0, into:0 }, pins = pfPins(), list = [];
+  world.traverse(o => { if (o.isInstancedMesh && o.parent && o.visible && o.frustumCulled && !pins.objs.has(o) && o.onBeforeRender === _pfObr && !o.morphTexture
+    && !Array.isArray(o.material) && !pins.mats.has(o.material) && !o.customDepthMaterial && !o.customDistanceMaterial && pfGeoOk(o.geometry) && o !== W.grass) list.push(o); });
+  for (const o of list) try { pfChunkOne(o, st); } catch (e) { console.warn('chunk skipped', e); }
+  world.updateMatrixWorld(true);
+  PERF.chunkLast = { ms:Math.round(performance.now() - t0), ...st };
+}
+{ const _bw = buildWorld; buildWorld = function (...a) { const r = _bw.apply(this, a); try { pfChunkWorld(); } catch (e) { console.warn('chunk pass skipped', e); } return r; }; }
 // =============================================================================
 //  h59 (5 Dec, Blaine): a thank-you letter for the testers. The first time a tester comes into the world after this
 //  update, a letter from Game Dev Blaine thanks them and gives 2,000 Marks, 20 Insight Quills and 12 Shards of Ash.
@@ -21619,6 +21694,47 @@ function calmPath(M, from, to, occ) { const k = (x, y) => x + ',' + y, prev = ne
   const legs = []; for (let i = 1; i < path.length; i++) { const [px, py] = path[i - 1], [x, y] = path[i], d = x > px ? 'right' : x < px ? 'left' : y > py ? 'down' : 'up';
     if (legs.length && legs[legs.length - 1].d === d) { legs[legs.length - 1].x = x; legs[legs.length - 1].y = y; legs[legs.length - 1].n++; } else legs.push({ x, y, d, n:1 }); }
   return legs; }
+
+// ---------------------------------------------------------------- 7 Dec, lag pass: steady frames on fast screens and slow phones
+// Blaine: "Game lags a bit on the phone. Haven't tested the desktop just yet but can we go ahead and fix both".
+// 1. Screens that refresh faster than 60 times a second (120 Hz phones, 144 Hz monitors) asked the game for a new
+//    picture every refresh: twice the work of a normal screen for movement nobody can tell apart, and a phone heats
+//    up and slows itself down. On those screens the game now draws every other refresh (60 or 72 a second). Movement
+//    still follows real time, so nothing moves faster or slower. 60 Hz and 90 Hz screens are untouched.
+// 2. If a device keeps falling well behind (under about 45 pictures a second for a few seconds in an area or a
+//    battle), the game draws with fewer pixels, one small step at a time, never below one game pixel per screen
+//    pixel. It steps back up when there's room again, and never goes back to a step that was too slow, so it settles
+//    instead of going back and forth (each new area gets one fresh try). A screen with fewer pixels than that to start with (most desktops) never changes.
+//    SMOOTH.cap = false or SMOOTH.adapt = false turn either off.
+const SMOOTH = { cap:true, adapt:true, ratio:null, base:null, floor:1, failed:new Set(), steps:0, hz:0 };
+{ const raw = [], ivs = []; let lastRaf = 0, lastRun = 0, quietUntil = 0, sum = 0, lastMap = null, fadeEl = null;
+  const med = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
+  const setRatio = r => { r = Math.round(r * 100) / 100; if (r === renderer.getPixelRatio()) return;
+    renderer.setPixelRatio(r); try { resize(); } catch (e) {} SMOOTH.ratio = r; SMOOTH.steps++; ivs.length = 0; sum = 0; };
+  const _lb = loopBody;
+  loopBody = function (now) {
+    // how often does this screen refresh?
+    if (lastRaf) { const d = now - lastRaf; if (d > 0 && d < 100) { raw.push(d); if (raw.length > 60) raw.shift(); } } lastRaf = now;
+    const hz = raw.length >= 30 ? med(raw) : 16.7; SMOOTH.hz = Math.round(1000 / hz);
+    if (SMOOTH.cap && hz < 10.5 && lastRun && now - lastRun < 12.5) return;   // a 120 Hz or faster screen: every other refresh
+    const gap = lastRun ? now - lastRun : 0; lastRun = now;
+    _lb.call(this, now);
+    if (!SMOOTH.adapt) return;
+    try {
+      if (SMOOTH.base == null) { SMOOTH.base = renderer.getPixelRatio(); SMOOTH.ratio = SMOOTH.base; }
+      const mp = typeof S !== 'undefined' && S ? S.map : null; if (mp !== lastMap) { lastMap = mp; SMOOTH.failed.clear(); }   // a new area gets its own chance
+      fadeEl = fadeEl || $('#fade');
+      const playing = (scene === 'world' || scene === 'battle') && !(fadeEl && +getComputedStyle(fadeEl).opacity > .01);
+      if (!playing || gap <= 0 || gap > 250 || now < quietUntil) { if (!playing) { ivs.length = 0; sum = 0; } return; }
+      ivs.push(gap); sum += gap; if (ivs.length > 360) sum -= ivs.shift();
+      const avg = sum / ivs.length, cur = renderer.getPixelRatio();
+      if (ivs.length >= 120 && avg > 1000 / 45 && cur > SMOOTH.floor + .01) {   // a few seconds well behind: one step down
+        SMOOTH.failed.add(Math.round(cur * 100)); setRatio(Math.max(SMOOTH.floor, cur - .25)); quietUntil = now + 2500; }
+      else if (ivs.length >= 360 && avg < 1000 / 57 && cur < SMOOTH.base - .01) {   // six seconds with room to spare: one step up, if that step held before
+        const up = Math.min(SMOOTH.base, cur + .25); if (!SMOOTH.failed.has(Math.round(up * 100))) { setRatio(up); quietUntil = now + 2500; } else { ivs.length = 0; sum = 0; } }
+    } catch (e) {}
+  };
+}
 // =============================================================================
 //  MAIN — loop, title, character select, intro, ending
 // =============================================================================
