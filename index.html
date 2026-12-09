@@ -25,7 +25,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #dlg .txt{display:block;height:4.5em;overflow:hidden}#dlg.narr .txt{height:4.5em}#dlg.hold .txt{overflow-y:auto}
 #dlg .who{position:absolute;top:-17px;left:16px;background:var(--ink);color:var(--gold);font:19px 'IM Fell English SC',serif;padding:3px 14px 4px;border-radius:8px;letter-spacing:.5px}
 .card .mu{display:block;font-weight:800;font-size:11px;letter-spacing:.02em;margin-top:2px}.card .mu.s{color:#2f7a33}.card .mu.w{color:#9a4a2a}
-#dlg .nm-it{color:#6a3d9a;font-weight:700}#dlg.narr .nm-it{color:#d6b8f4}#dlg.you .nm-it{color:#5e3590}.opt .itico{flex:0 0 auto;margin-right:10px}.opt .itx{display:flex;flex-direction:column;min-width:0;flex:1}.opt .itx .sub{margin-left:0;text-align:left}#toast .itico{vertical-align:middle;margin-right:4px}#dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
+#dlg .nm-it{color:#6a3d9a;font-weight:700}#dlg.narr .nm-it{color:#d6b8f4}#dlg.you .nm-it{color:#5e3590}.opt .itico{flex:0 0 auto;margin-right:10px}.opt .itx{display:flex;flex-direction:column;min-width:0;flex:1}.opt .itx .sub{margin-left:0;text-align:left}#toast .itico{vertical-align:middle;margin-right:4px}#dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}
+#dlg .nm-mf{color:#3d6b12;font-weight:700}
+#dlg.narr .nm-mf{color:#b9e27c}
+#dlg.you .nm-mf{color:#355e0f}#dlg.narr .nm-pl{color:#8fd6de}#dlg.narr .nm-pp{color:#f2b48a}#dlg.you .nm-pl{color:#0f5a63}#dlg.you .nm-pp{color:#7a3418}
 #dlg .sd{color:#5e4e3e;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:.94em}
 /* descriptions: what's happening, with no one speaking. A darker, quieter box, centred, in italics. */
 #dlg.narr{background:rgba(30,24,20,.92);color:#f6ecd6;font-style:italic;font-family:'Lora',Georgia,serif;font-weight:500;font-size:16px;line-height:1.5;letter-spacing:.01em;text-align:center;border-color:rgba(196,138,44,.6)}
@@ -244,7 +247,13 @@ html:not(.coarse) #bottom{bottom:36px}   /* 1 Dec: on desktop the dialogue sits 
 #sheet .closeHint{position:sticky;bottom:6px;width:fit-content;margin:10px auto 0;padding:4px 12px;background:var(--parch);color:var(--ink2);border:1.5px solid var(--ink);border-radius:10px;z-index:2}
 #credBar{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:61;display:flex;gap:10px}
 #mapz{position:relative;overflow:hidden;touch-action:none;border-radius:12px;cursor:grab}#mapz svg{display:block;max-height:none!important}#mapz .mzb{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}#mapz .mzb .tb{height:34px;width:34px;min-width:0;padding:0;font-size:20px}#mapz .mzh{position:absolute;left:10px;top:8px;font:700 11px 'Nunito Sans';color:#3a2c20;background:rgba(246,236,210,.85);padding:2px 8px;border-radius:8px}
-#sheet .mapClose{position:sticky;bottom:0;display:flex;justify-content:center;margin:10px 0 0;padding:12px 0 6px;z-index:2;pointer-events:none}#sheet .mapClose .tb{pointer-events:auto}#sheet .mapClose .tb{height:42px;padding:0 26px;font-size:15px;border-radius:21px}#sheet .mapKey{font-size:13px}
+#sheet .mapClose{position:sticky;bottom:0;display:flex;justify-content:center;margin:10px 0 0;padding:12px 0 6px;z-index:2;pointer-events:none}#sheet .mapClose .tb{pointer-events:auto}#sheet .mapClose .tb{height:42px;padding:0 26px;font-size:15px;border-radius:21px}
+/* 9 Dec (Blaine): no close button or hint ever sits on top of a menu item. Each is a solid strip at the bottom of the menu,
+   so rows scroll under it rather than behind a floating pill, and the chosen row is always kept above it. */
+#sheet{scroll-padding-bottom:68px}
+#sheet p.closeHint{position:sticky;bottom:0;width:auto;margin:10px 0 0;padding:8px 0 6px;background:var(--parch);border:0;border-radius:0;display:flex;justify-content:center;box-shadow:0 -6px 8px -6px rgba(27,21,18,.25)}
+#sheet p.closeHint>span{padding:4px 12px;background:var(--parch);color:var(--ink2);border:1.5px solid var(--ink);border-radius:10px}
+#sheet div.mapClose,#sheet .row.exit.tx.tx{background:var(--parch);box-shadow:0 -6px 8px -6px rgba(27,21,18,.25);pointer-events:auto}#sheet .mapKey{font-size:13px}
 /* 5 Dec: one close/back look everywhere: the big dark-and-gold pill; the main action beside it is the gold pill */
 .tb.big{height:42px;padding:0 24px;font-size:15px;border-radius:21px}.tb.go{background:var(--gold);color:#1b1512;border-color:rgba(27,21,18,.55)}
 #cho .opt.exit.tx,#sheet .row.exit.tx .opt,#cho .exitb{background:rgba(27,21,18,.88);color:var(--gold);border:1.5px solid rgba(232,184,74,.4);border-radius:21px;min-height:42px;padding:0 26px;font:800 15px 'Nunito Sans';justify-content:center;text-align:center;box-shadow:none;width:auto}#cho .opt.exit.tx,#cho .exitb{position:static;margin-top:4px;flex:none;align-self:center;justify-self:center;grid-column:1/-1}#cho.wexit{align-self:center;margin-bottom:6px;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}#cho .opt.exit.tx .sub,#sheet .row.exit.tx .opt .sub{color:rgba(232,184,74,.75);margin-left:10px}#cho .opt.exit.tx.sel,#sheet .row.exit.tx .opt.sel{border-color:var(--gold);box-shadow:0 0 0 3px rgba(232,184,74,.35)}#sheet .row.exit.tx{position:sticky;bottom:0;display:flex;justify-content:center;margin:10px 0 0;padding:12px 0 6px;background:none;border:0;box-shadow:none;z-index:2;pointer-events:none}#sheet .row.exit.tx .opt{pointer-events:auto}#sheet .row.exit.tx .opt{width:auto}#cho .menuKey{grid-column:1/-1;justify-self:center;align-self:center;margin:4px 0 0;padding:4px 12px;background:var(--parch);color:var(--ink2);border:1.5px solid var(--ink);border-radius:10px}
@@ -1641,6 +1650,12 @@ const auraAtLeast = id => ORDER.indexOf(shownTier()) >= ORDER.indexOf(id);
 const auraAtMost = id => ORDER.indexOf(shownTier()) <= ORDER.indexOf(id);
 const carriesType = t => S.party.some(m => typeOf(m) === t);
 const strongest = () => Math.max(1, ...S.party.concat(S.satchel).map(m => m.lvl));
+// 9 Dec (Blaine): ordinary NPC fights (cellars, muggers, grudges, Brannoch, the Proving...) run 5 to 40 by how far the story is,
+// about 5 below the Manifs you carry. Story bosses keep their own levels. Tester builds: always 30, for ease.
+function npcLv(d = 0) { if (window.IA_TEST) return 30;
+  const P = (S.party || []).filter(m => m && m.lvl), avg = P.length ? P.reduce((a, m) => a + m.lvl, 0) / P.length : 5;
+  const hearts = WHEEL.filter(t => S.hearts && S.hearts[t]).length, story = 5 + Math.round(35 * Math.min(10, hearts) / 10);
+  return Math.max(5, Math.min(40, Math.round(Math.min(story, avg - 5)) + d)); }
 const auraLine = () => auraWorldLine();   // h12_temper.js: what the world does about the aura you carry
 let auraPulse = 0;
 // before: the aura's name when the change started (auraName()), so the message matches the pill at the top of the screen
@@ -2662,7 +2677,27 @@ const PROP_KITS = {
   shroom: { parts:[{ g:'stem', c:['#e8dcc8'], p:[0,.18,0], s:[.45,.5,.45], ink:1.15 }, { g:'cap', c:['#b48ac8'], p:[0,.35,0], s:[.55,.5,.55], em:.25, ink:1.12 }, { g:'cap', c:['#9b70b6'], p:[.25,.2,.15], s:[.35,.32,.35], em:.25, ink:1.15 }], glow:['#c9a0e0', .4, .9] },
   brazier: { parts:[{ g:'post', c:['#2e2420'], p:[0,.35,0], s:[1.4,.8,1.4], ink:1.2 }, { g:'cyl', c:['#3a2a24'], p:[0,.72,0], s:[1.6,1,1.6], ink:1.12 }, { g:'cone', c:['#ff7a3a'], p:[0,.98,0], s:[.4,.6,.4], em:1 }], glow:['#ff6a2a', 1.0, 1.8] },
 };
-function buildKit(kit, spots, palette, rand = true) {
+// 9 Dec (Blaine, "things worth doing"): a gentle wind in the trees. The leafy crowns of the trees lean a few centimetres with the breeze, in
+// slow, rolling waves that cross the area (two slow sines, nothing sudden), and their outlines move with them. Trunks stay put.
+// It's done in the crowns' own shader (no extra draw calls, nothing per frame on the CPU), so it costs phones next to nothing.
+// Reduce motion turns it off. Nothing flashes or changes brightness: only the shape moves, and only a little.
+const WIND = { amp:{ value:.045 } };
+const WIND_VS = `#ifdef USE_INSTANCING
+  { vec3 ip9 = instanceMatrix[3].xyz; float ph9 = ip9.x * .37 + ip9.z * .23;
+    float g9 = sin(wTime9 * 1.05 + ph9) * .6 + sin(wTime9 * 2.17 + ph9 * 1.7 + 1.3) * .22 + .18;
+    float h9 = .55 + .45 * clamp(transformed.y + .5, 0., 1.);
+    // 9 Dec, speed pass: each crown's matrix is a turn times a stretch along its own axes, so bringing the breeze into the crown's
+    // own space is three dot products, not a full matrix inverse at every corner of every crown (exactly the same sway, far less work)
+    vec3 v9 = vec3(.94, 0., .34) * wWind9 * g9 * h9, c09 = instanceMatrix[0].xyz, c19 = instanceMatrix[1].xyz, c29 = instanceMatrix[2].xyz;
+    if (wWind9 > 0.) transformed += vec3(dot(c09, v9) / dot(c09, c09), dot(c19, v9) / dot(c19, c19), dot(c29, v9) / dot(c29, c29)); }
+  #endif
+  #include <project_vertex>`;
+function windPatch(m) { const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.onBeforeCompile = function (sh, r) { prev.call(this, sh, r); sh.uniforms.wTime9 = WASH.time; sh.uniforms.wWind9 = WIND.amp;
+    sh.vertexShader = 'uniform float wTime9; uniform float wWind9;\n' + sh.vertexShader.replace('#include <project_vertex>', WIND_VS); };
+  m.customProgramCacheKey = function () { return key.call(m) + ':wind'; }; return m; }
+function buildKit(kit, spots, palette, rand = true, wind = false) {
+  let inkW = null; const INK_WIND = () => inkW || (inkW = windPatch(INK.clone()));   // the outline that moves with the crowns (made with each area, like the crowns)
   const grp = new THREE.Group(); if (!spots.length) return grp;
   const mtx = new THREE.Matrix4(), col = new THREE.Color(), tmpQ = new THREE.Quaternion(), local = new THREE.Matrix4(), base = new THREE.Matrix4();
   const parts = Array.isArray(kit) ? kit : kit.parts || kit;
@@ -2670,8 +2705,9 @@ function buildKit(kit, spots, palette, rand = true) {
     const geo = G[pt.g], cols = pt.c || palette;
     const leafy = pt.pal != null && /^(ico|cone|droop)/.test(pt.g);
     const mat = toon('#ffffff', { ...(pt.mo || {}), ...(leafy ? { surf:'leaf' } : {}), ...(pt.em ? { emissive:new THREE.Color(cols[0]), emissiveIntensity:pt.em * .6 } : {}) });
+    const sway = wind && leafy; if (sway) windPatch(mat);   // 9 Dec: tree crowns move in the wind
     const im = new THREE.InstancedMesh(geo, mat, spots.length); im.castShadow = true; im.receiveShadow = true;
-    const io = pt.ink ? new THREE.InstancedMesh(geo, INK, spots.length) : null;
+    const io = pt.ink ? new THREE.InstancedMesh(geo, sway ? INK_WIND() : INK, spots.length) : null;
     spots.forEach(([x, y, z], k) => {
       const r = hsh(Math.round(x * 7), Math.round(z * 7), 3), s = rand ? .85 + r * .35 : 1, ry = rand ? r * 6.28 : 0;
       base.compose(V3(x, y, z), tmpQ.setFromEuler(new THREE.Euler(0, ry, 0)), V3(s, s, s));
@@ -2824,6 +2860,7 @@ const post = (() => {
   }
   let focusD = 12;
   return {
+    warmTarget() { return SETTINGS.cine ? rt : null; },   // 9 Dec: where the world is drawn, so shaders are built for the right target
     render(scene, cam, t) {
       WASH.time.value = t;
       if (!SETTINGS.cine) { renderer.setRenderTarget(null); renderer.render(scene, cam); return; }
@@ -3986,7 +4023,7 @@ const SET = {
     for (const s of [-1, 1]) { sBox(g, .12, 3.4, .12, '#7a6a5a', -.8, 1.6, s * .3, { rot:[0, 0, -.25] }); sBox(g, .12, 3.4, .12, '#7a6a5a', .8, 1.6, s * .3, { rot:[0, 0, .25] }); }
     const ring = part(new THREE.TorusGeometry(1.9, .06, 8, 40), '#d8b85a', [0, 0, 0], { ink:1.15 }); w.add(ring);
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const sp = sBox(w, 1.9, .04, .04, '#b89848', Math.cos(a) * .95, Math.sin(a) * .95, 0, { ink:0 }); sp.rotation.z = a;
-      if (i !== 5 || p.fixed) sBox(w, .4, .32, .36, pickA(['#c0503a', '#4f8a8a', '#e8a83a']), Math.cos(a) * 1.9, Math.sin(a) * 1.9 - .22, 0); }
+      if (i !== 5 || p.fixed || p.full) sBox(w, .4, .32, .36, pickA(['#c0503a', '#4f8a8a', '#e8a83a']), Math.cos(a) * 1.9, Math.sin(a) * 1.9 - .22, 0); }
     w.position.y = 3.1; if (!p.fixed) { w.rotation.z = .3; g.rotation.x = -.08; } else for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; const b = glow(i % 2 ? '#ffd98a' : '#8ad8e8', .2, .85); b.position.set(Math.cos(a) * 1.9, Math.sin(a) * 1.9, .1); w.add(b); } return g; },
   // a street lamp: the arm reaches out over the path (fitLamps turns it), and at night it throws a warm pool of light on the ground under the head
   lamp(p) { const g = new THREE.Group(), r = p.onPath ? .9 : .34, H = 1.72, ra = .2, iron = '#2a2a2c';   // round post, a curved arm, a hanging lantern (27 Nov; was a square L)
@@ -4621,7 +4658,7 @@ async function talkTrainer(R, n) {
   const c = await ask(n.ask, [n.role === 'war' ? 'Fight' : 'Spar', 'Not now']);
   if (c !== 0) return say(n.decline);
   if (!S.party.some(m => m.hp > 0)) return say(`${n.name}: Your Manifs can barely stand. Rest first, then come back.`);
-  const team = teamOf(n, R); await say(`${n.name} has ${team.length} Manif${team.length > 1 ? 's' : ''}.`);
+  const team = window.IA_TEST ? teamOf(n, R).map(([sp]) => [sp, 30]) : teamOf(n, R); await say(`${n.name} has ${team.length} Manif${team.length > 1 ? 's' : ''}.`);
   const ok = await trainerFight(n.name, team);
   if (!ok) return say(n.lose);
   S.flags[k] = 1; const marks = (n.role === 'war' ? 150 : 90) + R.lv[1] * (n.role === 'war' ? 11 : 8); pay(marks);
@@ -4997,7 +5034,7 @@ function routeEnts(map) {
   }
   const R = ROUTES[M.vibe];
   for (const n of R.npcs) { if (n.gone && n.gone()) continue; if (n.id === 'teodor' && S.flags.teodorOut) continue; if (n.id === 'marn' && S.flags.marnGone) continue;
-    out.push({ id:n.id, x:n.x, y:n.y, dir:n.dir, look:n.look, talk:() => talkRouteNpc(R, n) }); }
+    out.push({ id:n.id, x:n.x, y:n.y, dir:n.dir, look:n.look, ownVoice:n.role === 'talk' ? 1 : 0, talk:() => talkRouteNpc(R, n) }); }
   for (const nt of R.notes || []) out.push({ id:nt.id, note:true, x:nt.x, y:nt.y, talk:() => say(nt.text) });
   for (const it of R.items || []) if (!pickedUp(it.id)) out.push({ id:'it_' + it.id, item:true, x:it.x, y:it.y, talk:() => pickUp(it) });
   return out;
@@ -5026,9 +5063,10 @@ const FAVORS = {
     await say('Ada: I drove her. Prairie engine, two-six-two, the best logging locomotive this side of the mountains. She stopped on the siding the winter the pass froze.');
     await say('Ada: My stoker kept a logbook. It\'ll be in the station office. I\'ve never been able to open the door. Would you fetch it?'); },
   async moss(R) { const f = S.flags;
-    if (f.mossDone) return say('(Moss is fast asleep, finally, curled up on the warm planks.)');
+    if (f.mossDone) return say(MOSS_ABED);
     if (carriesType('CALM')) { f.mossDone = 1; const m = S.party.find(x => typeOf(x) === 'CALM'); await say(`Moss: Is that a ${nm(m)}? Can it… can it sit with me? Just for a bit?`);
-      await say(`(${nm(m)} drifts down and settles beside Moss. The child\'s breathing slows. In a minute, Moss is asleep.)`); await say('Ondine: (whispering) Thank you, {name}. That\'s the first time in four days. Take this. Please.'); return giveItem('iron', 2); }
+      await say(`(${nm(m)} drifts down and settles beside Moss. The child\'s breathing slows. In a minute, Moss is asleep.)`); await say('Ondine: (whispering) Thank you, {name}. That\'s the first time in four days. Take this. Please.'); await giveItem('iron', 2);
+      await say('(Ondine carries Moss inside to bed, then comes back out, very quietly.)'); ENTC.t = 0; syncEnts(S.map, ents(S.map)); return; }
     if (S.flags.mossAsked) return say('Moss: Did you find anyone calm yet? Everyone in Moonmoss says they\'re calm but they\'re just quiet.');
     S.flags.mossAsked = 1; await say('Moss: I can\'t sleep. There\'s lightning inside my head even when the sky\'s clear.'); await say('Ondine: Moss only settles when something truly calm is close by. If you carry a Calm Manif, would you let it sit with Moss a while?'); },
   async dov(R) { const f = S.flags;
@@ -5344,7 +5382,7 @@ async function homeTalk(roomId, who, want, fam) {
   if (want.k === 'item') { if (!(S.items[want.item] > 0)) return st ? say(`${n}: Still need that ${ITEMS[want.item].name}. Please.`) : null; const c = await ask(`Give ${n} a ${ITEMS[want.item].name}?`, ['Give it', 'Not now']); if (c !== 0) return; S.items[want.item]--; return reward(); }
   if (want.k === 'show') { const m = S.party.find(x => typeOf(x) === want.fam); if (!m) return st ? say(`${n}: No ${TYPES[want.fam].name} on you? Come back if you find some.`) : null; await say(`(You let ${nm(m)} out for a moment.)`); return reward(); }
   if (want.k === 'fight') { const c = await ask(`${n} points at the cellar door.`, ['Go down', 'Not now']); if (c !== 0) return;
-    const ok = await trainerFight(`${n}'s cellar`, [[spAt(want.fam, 1, roomId.length), Math.max(6, strongest() - 1)], [spAt(want.fam, 2, roomId.length + 1), Math.max(7, strongest())]]); if (ok) return reward(); }
+    const ok = await trainerFight(`${n}'s cellar`, [[spAt(want.fam, 1, roomId.length), npcLv(-1)], [spAt(want.fam, 2, roomId.length + 1), npcLv(0)]]); if (ok) return reward(); }
 }
 let HOME_N = 0;
 function extraRooms(parentId, from) {
@@ -5446,6 +5484,7 @@ function rayTex() { if (RAY_TEX) return RAY_TEX; const c = document.createElemen
   return (RAY_TEX = new THREE.CanvasTexture(c)); }
 let world = null;
 const W = { player:null, npcs:{}, minis:[], wilds:[], grass:null, grassData:[], ring:null, light:null, motes:null, parts:null, fog:[], heart:null, hg:null, water:null };
+const GRASS9 = { mesh:null, m4:new THREE.Matrix4(), q:new THREE.Quaternion(), e:new THREE.Euler(), s:new THREE.Vector3(), pos:new THREE.Vector3(), pm:new THREE.Matrix4(), fr:new THREE.Frustum(), sp:new THREE.Sphere(new THREE.Vector3(), 2.2) };   // 9 Dec, speed pass: reused every frame by the tall grass
 const BASE = .3, SLAB_TOP = -.2;
 
 // ---------------------------------------------------------------- terrain ----
@@ -5602,7 +5641,7 @@ function buildWorld(id) {
   if (M.kind === 'route' || M.kind === 'inside' || M.kind === 'city' || M.kind === 'way' || M.kind === 'region') world.add(buildRouteExtras(M, V));
   if (id === 'vellum' && Object.keys(S.hearts).length >= WN && !S.flags.hushDone) { const bc = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.4, 22, 24, 1, true), new THREE.MeshBasicMaterial({ color:'#cfe8ff', transparent:true, opacity:.3, side:THREE.DoubleSide, depthWrite:false })); bc.position.set(16, 11, 12.5); world.add(bc); const bg = glow('#e8f4ff', 7, .7); bg.position.set(16, 3.2, 12.5); world.add(bg); }
   for (const t of trees) t[1] = groundY(t[0], t[2]) - .04;
-  world.add(buildKit(TREE_KITS[V.trees], trees, V.treeC));
+  world.add(buildKit(TREE_KITS[V.trees], trees, V.treeC, true, true));   // 9 Dec: with the wind in their crowns
   if (V.prop && props.length) { const kit = PROP_KITS[V.prop]; world.add(buildKit(kit.parts, props, ['#888'])); if (kit.glow) for (const [x, y, z] of props) { const gl = glow(kit.glow[0], kit.glow[2], .7); gl.position.set(x, y + kit.glow[1], z); world.add(gl); } }
   W.water = null;
   if (hasWater) {
@@ -5961,7 +6000,7 @@ function renderEnt(e) {
       const gl = glow('#cfe8ff', 1.8, .55); gl.position.y = .3; rg.add(gl); rg.add(at(new THREE.Mesh(new THREE.CylinderGeometry(.5, .6, 2.4, 20, 1, true), new THREE.MeshBasicMaterial({ color:'#cfe8ff', transparent:true, opacity:.12, side:THREE.DoubleSide, depthWrite:false })), 0, 1.2, 0));
       rg.position.set(e.x, groundY(e.x, e.y), e.y); world.add(rg); W.npcs[e.id] = rg; return; }
     if (e.note && /^frag/.test(e.id)) { const g = fragmentModel(); g.rotation.y = hsh(e.x, e.y) * 2; g.position.set(e.x, groundY(e.x, e.y), e.y); world.add(g); W.npcs[e.id] = g; return; }   // an Archive Fragment: a sealed scroll in ink-blue light
-    if (e.note) { const pg = new THREE.Group(); pg.add(at(inkBox(.34, .02, .26, toon('#f3ead6'), .015), 0, .04, 0)); pg.add(at(inkBox(.2, .015, .03, toon('#5a4a3a'), 0), 0, .055, -.04)); const gl = glow('#fff6d8', .5, .4); gl.position.y = .2; pg.add(gl); pg.rotation.y = hsh(e.x, e.y) * 2; pg.position.set(e.x, groundY(e.x, e.y), e.y); world.add(pg); W.npcs[e.id] = pg; return; }
+    if (e.note) { const pg = new THREE.Group(); pg.add(at(inkBox(.34, .02, .26, toon('#f3ead6'), .015), 0, .04, 0)); pg.add(at(inkBox(.2, .015, .03, toon('#5a4a3a'), 0), 0, .055, -.04)); const gl = glow('#fff6d8', .5, .4); gl.position.y = .2; pg.add(gl); pg.rotation.y = hsh(e.x, e.y) * 2; pg.position.set(e.x, groundY(e.x, e.y) + (e.dy || 0), e.y); world.add(pg); W.npcs[e.id] = pg; return; }
     if (e.manif) { const g = buildManif(e.manif, { scale:e.big ? 1 : .7 }); g.position.set(e.x, groundY(e.x, e.y) + .2, e.y); const gl = glow(e.big ? '#ff4a3a' : '#c43a4a', 2.2, .5); gl.position.y = .6; g.add(gl);
       if (e.manif === 'ASH_X') ashWorldFloat(g, gl, groundY(e.x, e.y));   // 6 Dec, Blaine: Ash floats above the well floor, glow beneath it, not over its hood
       world.add(g); W.npcs[e.id] = g; return; }
@@ -6859,14 +6898,17 @@ async function talkHeart(t) {
   const T = TOWNS[t], sp = heartOf(t);
   await say(T.heartIntro);
   if (!S.flags.heartNamed) { S.flags.heartNamed = 1; await say('(For a moment you hear your own name in it, {name}, said the way someone who loves you would say it. Then it\'s gone.)'); }
-  const c = await ask(`The Heart of ${T.name}, ${SPECIES[sp].name}, turns toward you, overflowing with ${TYPES[t].name}. (Lv ${T.heart})`, ['Face it', 'Not yet']);
+  const c = await ask(`The Heart of ${T.name}, ${SPECIES[sp].name}, turns toward you. (Lv ${T.heart})`, ['Face it', 'Not yet']);
   if (c !== 0) return;
-  const r = await battle(newManif(sp, T.heart), { heart:t });
+  // 9 Dec, Blaine: "fade into the overworld after a battle and it is a statue, removing that middle bit". When there is no
+  // bind choice to make, the Heart settles and the shrine is rebuilt while the screen is still dark after the battle.
+  const canBind = !!(choir().bell && !S.flags.hushDone); let early = false;
+  const r = await battle(newManif(sp, T.heart), { heart:t, whileDark:canBind ? null : () => { S.hearts[t] = 1; early = true; ENTC.t = 0; buildWorld(S.map); } });
   if (r === 'blackout') return blackout();
   if (r === 'fled') return;
-  const wasBound = await maybeBind(t); if (wasBound === 'left') return;
-  S.hearts[t] = 1; if (W.heart) { world.remove(W.heart); W.heart = null; const M = MAPS[S.map], SH = M && (M.shrine || SHRINE); if (M && M.kind === 'city' && M.vibe === t) try { world.add(at(marbleHeart(t), SH.x, .85, SH.z)); } catch (_) {} }   // and the marble statue takes its place 
-  await fadeTo(1, 500); buildWorld(S.map); await fadeTo(0, 700);
+  const wasBound = early ? false : await maybeBind(t); if (wasBound === 'left') return;
+  if (!early) { S.hearts[t] = 1; if (W.heart) { world.remove(W.heart); W.heart = null; const M = MAPS[S.map], SH = M && (M.shrine || SHRINE); if (M && M.kind === 'city' && M.vibe === t) try { world.add(at(marbleHeart(t), SH.x, .85, SH.z)); } catch (_) {} }   // and the marble statue takes its place 
+  await fadeTo(1, 500); buildWorld(S.map); await fadeTo(0, 700); }
   await say(wasBound ? `The Heart of ${T.name} is bound. The Numbed stay grey, and every one of them is facing you.` : `The Heart of ${T.name} has settled. Colour creeps back into the faces of the Numbed. For the first time in years, the city can feel something else.`);
   await gainFrag(HEART_FRAG[t], 'In the stillness after, a scrap of old Archive paper drifts down from the shrine and lands at your feet.');
   { const nb = WHEEL.filter(k => bound()[k]).length, ns = Object.keys(S.hearts).length - nb; await say(nb ? `(${ns} of ${WN} Hearts settled, ${nb} bound.)` : `(${ns} of ${WN} Hearts settled.)`); }
@@ -6895,8 +6937,11 @@ async function viewMenu() {
 async function openMenu() {
   for (;;) {
     // 29 Nov: Bag and Map sit under the Satchel; Sound, View and Controls live together under Settings
-    const c = await choose(['Carried', { label:'Satchel', sub:'Manifs you keep but aren\'t carrying' }, { label:'Bag', sub:`${S.marks || 0} Marks` }, { label:'Map', sub:'The whole world' }, 'Codex', 'Aura', 'Journal', 'Save', { label:'Settings', sub:'Sound, view and controls' }, 'Credits', 'Close'], { start: openMenu.last || 0, layout: 'center' });   // 5 Dec: centred on desktop too, like on phones (Blaine)
-    if (c < 0 || c === 10) return;
+    const mo = ['Carried', { label:'Satchel', sub:'Manifs you keep but aren\'t carrying' }, { label:'Bag', sub:`${S.marks || 0} Marks` }, { label:'Map', sub:'The whole world' }, 'Codex', 'Aura', 'Journal', 'Save', { label:'Settings', sub:'Sound, view and controls' }, 'Credits', 'Close'];
+    if (TEST_BUILD) mo.splice(10, 0, { label:'Jump to…', sub:'Test build only: any place, person or story point' });   // 9 Dec: the tester jump panel (never in the live game)
+    const c = await choose(mo, { start: openMenu.last || 0, layout: 'center' });   // 5 Dec: centred on desktop too, like on phones (Blaine)
+    if (c < 0 || c === mo.length - 1) return;
+    if (TEST_BUILD && c === 10) { if (await testJump()) return; continue; }
     openMenu.last = c;
     if (c === 9) { $('#hud').classList.add('hidden'); await showCredits(); $('#hud').classList.remove('hidden'); continue; }
     if (c === 8) { await settingsMenu(); continue; }
@@ -7067,11 +7112,11 @@ const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] != null ? o[k] : '
 // ---------------------------------------------------------------- citizens ---
 function citizenEnts(map) {
   const M = MAPS[map], out = [];
-  if (M.kind === 'hub') for (const c of CITIZENS.vellum) out.push({ id:c.id, x:c.x, y:c.y, dir:'down', look:c.look, talk:() => say(vline(c, tenderCitizen(c))) });
+  if (M.kind === 'hub') for (const c of CITIZENS.vellum) out.push({ id:c.id, x:c.x, y:c.y, dir:'down', look:c.look, name:c.name, moral:c.moral, temper:c.temper, ownVoice:1, talk:() => say(vline(c, tenderCitizen(c))) });   // 9 Dec (Blaine): one mood per conversation; their own line already fits what you carry, so no stock reaction or gift first
   if (M.kind === 'city') CITIZEN_SPOTS.city.forEach(([x, y], i) => { const c = CITIZENS.city[M.vibe][i], nmx = CITIZEN_NAMES[(wIdx(M.vibe) * 2 + i) % 16];
-    out.push({ id:'cit' + i, x, y, dir: i ? 'up' : 'down', look:townLook(M.vibe, i ? 'local' : 'keeper'), talk:() => say(vline(c, tenderCitizen(null, i, M)).replace(/^[^:]+:/, nmx + ':')) }); });
+    out.push({ id:'cit' + i, x, y, dir: i ? 'up' : 'down', look:townLook(M.vibe, i ? 'local' : 'keeper'), ownVoice:1, talk:() => say(vline(c, tenderCitizen(null, i, M)).replace(/^[^:]+:/, nmx + ':')) }); });
   if (M.kind === 'way') { const [x, y] = CITIZEN_SPOTS.way[0], name = CITIZEN_NAMES[(wIdx(M.vibe) + 9) % 16];
-    out.push({ id:'cit0', x, y, dir:'down', look:townLook(M.vibe, 'local'), talk:() => say(fill(vline(CITIZENS.way, TENDER.way), { name, city:TOWNS[M.vibe].name })) }); }
+    out.push({ id:'cit0', x, y, dir:'down', look:townLook(M.vibe, 'local'), ownVoice:1, talk:() => say(fill(vline(CITIZENS.way, TENDER.way), { name, city:TOWNS[M.vibe].name })) }); }
   return out;
 }
 
@@ -7292,7 +7337,7 @@ async function angryShove(e) {
 // Go back to someone who shoved you and it gets physical: either they come at you with their own Manif, or they hit you and you choose whether to answer.
 async function grudgeFight(e) {
   const who = e.name || 'They', sayE = l => say((spk(e) + ': ') + l), fam = moodFamily(S.map) || 'ANGER';
-  const foe = () => { const lv = Math.max(4, strongest() - 2 + Math.floor(Math.random() * 3)); return newManif(spAt(fam, lv >= 30 ? 2 : lv >= 15 ? 1 : 0, e.id.length), lv); };
+  const foe = () => { const lv = window.IA_TEST ? 30 : npcLv(-2 + Math.floor(Math.random() * 3)); return newManif(spAt(fam, lv >= 30 ? 2 : lv >= 15 ? 1 : 0, e.id.length), lv); };
   const fight = async () => { const r = await battle(foe(), { owner:e.name || 'the stranger' }); if (r === 'blackout') await blackout(); };
   if (!S.party.some(m => m.hp > 0) || Math.random() < .5) {
     npcFace[e.id] = OPPD[S.dir] || 'down'; sfx('bighit'); MOOD.shake = Math.max(MOOD.shake, .4);
@@ -7398,6 +7443,7 @@ async function moodPreTalk(e) {
   if (playerThreat() && canRun(e)) { const m = fierceDark();
     await sayE(pickA([`(They flinch away from your ${nm(m)}.) Stay back! Please. I haven't done anything.`, `Don't come any closer with that thing. I mean it.`, `(They won't meet your eyes. Their voice shakes.) Whatever that ${nm(m)} wants, I don't have it.`])); return 'refuse'; }
   if (MOOD.tremorT > 0) { await sayE(mood === 'dread' ? pickA(['Did you feel that?! It\'s under the Archive. Under all of us.', 'Everyone\'s staying close to home. You should too, {name}.']) : pickA(['Did you feel that?! The Heart\'s getting worse every day.', 'Get inside! It always comes in twos!', '(They grab your sleeve.) Was that the shrine? Was that the shrine again?'])); return; }
+  if (e.ownVoice) return;   // 9 Dec: their own line carries the mood; no greeting or aside first
   const key = e.id, famT = moodFamily(S.map);
   if (famT && isFolk(e) && !isChild(e) && !(MOOD.vented = MOOD.vented || {})[key]) { MOOD.vented[key] = 1;
     if (VENT[famT]) { await sayE(deal('vent_' + famT, VENT[famT])); if (famT === 'ANGER') return 'refuse'; return; } }   // an angry first word is all you get
@@ -8006,6 +8052,7 @@ const pLook = (coat, hair, skin, gear = [], o = {}) => ({ coat, accent:o.accent 
 const SKINS = ['#f0c8a2', '#d9a882', '#b88468', '#8a5a3c', '#e8c0a0', '#6a4430'];
 // A Choir fight. Losing doesn't end the event: you come round somewhere safe and can go back.
 async function evFight(owner, team) {
+  if (window.IA_TEST) team = team.map(([sp]) => [sp, 30]);
   const ok = await trainerFight(owner, team);
   if (!ok) await say('(It isn\'t over. They\'re still there, and so is everyone they\'re hurting. You can go back when you\'re ready.)');
   return ok;
@@ -9149,7 +9196,7 @@ function leaveAfterTalk(e, ms, run) { if (!e) return; const k = S.map + ':' + e.
 const LEFT = new Set(), QUIET = new Set();   // 6 Dec (Blaine): map:id of people who left (gone) or the honey cake child who ran off (found again, they get a new line), for the rest of this visit
 const DARK_FAM5 = ['SADNESS', 'FEAR', 'ANGER', 'SHAME', 'DISGUST'];
 async function auraPreTalk(e) {
-  if (e.numb || greyMap(S.map)) return;   // the Numbed don't react to anything
+  if (e.numb || greyMap(S.map) || e.ownVoice) return;   // the Numbed don't react to anything
   if (!isFolk(e) || STAY_IDS.has(e.id) && e.id !== 'res_ilse') return;
   const fam0 = dominantFam(); if (!fam0 || !REACT[fam0]) return;
   const moral = moralOf(e), sayE = l => say((spk(e) + ': ') + l), z = zoneOf(), read = z.read, fam = leadFam() || fam0;
@@ -9164,7 +9211,7 @@ async function auraPreTalk(e) {
   // Bright auras set off bitter, cruel people.
   if (bright && moral === 'cruel' && (DARK_FAM5.includes(town) || Math.random() < .5)) {
     await sayE(deal('hatelight', HATE_LIGHT));
-    if (Math.random() < .4) { await say('(They come at you swinging.)'); const ok = await trainerFight(e.name || 'a bitter local', [[spAt(DARK_FAM5.includes(town) ? town : 'ANGER', 1, 2), Math.max(6, strongest() - 1)]]);
+    if (Math.random() < .4) { await say('(They come at you swinging.)'); const ok = await trainerFight(e.name || 'a bitter local', [[spAt(DARK_FAM5.includes(town) ? town : 'ANGER', 1, 2), npcLv(-1)]]);
       if (ok) await say(deal('beatdown', ['They end up on their back in the gutter, still swearing at you.', 'They stagger off holding their ribs, calling you every name they know.', 'They sit down hard against a wall, and laugh at nothing.'])); return 'refuse'; }
     return 'refuse';
   }
@@ -9172,7 +9219,7 @@ async function auraPreTalk(e) {
     await sayE(deal('jump', ['Nice coat. Give it here.', 'You\'re in the wrong street, friend. Empty your pockets.', 'Your sort owe me money. All of you. Pay up.']));
     const c = await ask('They pull a knife.', ['Fight', 'Pay 40 Marks']);
     if (c === 1 || (S.marks || 0) < 40) { S.marks = Math.max(0, (S.marks || 0) - 40); return say('(They take the Marks and spit at your feet.)').then(() => 'refuse'); }
-    const ok = await trainerFight(e.name || 'a mugger', [[spAt('DISGUST', 1, 1), Math.max(6, strongest() - 1)]]);
+    const ok = await trainerFight(e.name || 'a mugger', [[spAt('DISGUST', 1, 1), npcLv(-1)]]);
     if (ok) { await say('The knife skids away across the cobbles. They clutch their arm and run.'); pay(25); await say('(They dropped 25 Marks.)'); } return 'refuse';
   }
   // Sometimes it's the whole story of what you carry they comment on, not just the light or the dark of it.
@@ -9227,14 +9274,14 @@ async function meetBrannoch(z) {
   const c = await ask('Brannoch waits, cracking his knuckles.', ['Do the job', 'Turn on them', 'Walk away']);
   if (c === 2) { S.zq[z] = 1; return say('Brannoch: Shame. You looked like you had it in you.'); }
   if (c === 0) { pay(200); S.sins = (S.sins || 0) + 2; await say('The chandler is old. You lean on him until his hands shake, while his wife begs from the back room. He pays. Brannoch pays you.'); return zdone(z, '(You earned 200 Marks. Your hands are steady. That\'s the worst part.)'); }
-  const ok = await trainerFight('Brannoch', [[spAt('ANGER', 1, 1), Math.max(10, strongest())], [spAt('DISGUST', 2, 0), Math.max(11, strongest() + 1)]]); if (!ok) return;
+  const ok = await trainerFight('Brannoch', [[spAt('ANGER', 1, 1), npcLv(0)], [spAt('DISGUST', 2, 0), npcLv(1)]]); if (!ok) return;
   await say('Brannoch goes down in the gutter and stays there. His boys scatter. The chandler watches from the window, and then, very slowly, opens his door to you.');
   pay(80); await giveItem('iron'); zdone(z, 'Chandler: I don\'t know what you are. But thank you. (You earned 80 Marks.)');
 }
 async function meetTilly(z) {
   await say('Tilly: You\'re the brightest person I\'ve ever seen! Will you lead our parade? The big kids from the next street keep smashing it up. Their leader\'s got a Manif. A mean one.');
   const c = await ask('A dozen children look up at you.', ['Lead the parade', 'Not today']); if (c !== 0) { S.zq[z] = 1; return say('Tilly: Oh. Tomorrow? We\'ll wait.'); }
-  const ok = await trainerFight('the big kids', [[spAt('DISGUST', 0, 1), Math.max(6, strongest() - 3)], [spAt('ANGER', 0, 2), Math.max(7, strongest() - 2)]]); if (!ok) return;
+  const ok = await trainerFight('the big kids', [[spAt('DISGUST', 0, 1), npcLv(-3)], [spAt('ANGER', 0, 2), npcLv(-2)]]); if (!ok) return;
   await say('The parade goes all the way round the square: paper lanterns, a drum made from a bucket, a dog in a hat. People come out of their houses to watch. Somebody\'s grandmother cries.');
   await giveItem('charm'); zdone(z, 'Tilly: You\'re officially our captain now. Forever. That\'s the rules.');
 }
@@ -9376,7 +9423,7 @@ async function childTalk(e, z, town, menace) {
     if (adult) await stepIn(adult, e);
     { const pt = TALKING; if (adult) TALKING = adult; await say(`${who} gets over their fear of you and steps in between: "${deal('darkstep:' + moral, DARK_STEP_IN[moral])}"`); TALKING = pt; }
     if (menace && moral !== 'kind') { const c = await ask('They square up to you, the child pushed behind them.', ['Back off', 'Stand your ground']);
-      if (c === 1) { const ok = await trainerFight(who === 'A grown-up' ? 'an angry parent' : who, [[spAt(town || 'CONFIDENCE', 1, 0), Math.max(6, strongest() - 2)]]); if (ok) { S.sins = (S.sins || 0) + 1; await say('They go down hard, nose streaming. The child is already gone, running for the nearest door.'); } } }
+      if (c === 1) { const ok = await trainerFight(who === 'A grown-up' ? 'an angry parent' : who, [[spAt(town || 'CONFIDENCE', 1, 0), npcLv(-2)]]); if (ok) { S.sins = (S.sins || 0) + 1; await say('They go down hard, nose streaming. The child is already gone, running for the nearest door.'); } } }
     { const pt = TALKING; if (adult) TALKING = adult; await say(`(${who === 'A grown-up' ? 'The grown-up' : who} hurries the child away, looking back at you the whole time.)`); TALKING = pt; } leaveAfterTalk(e, 60000, false); leaveAfterTalk(adult, 60000, false); return 'refuse';   // they walk off together once the scene ends
   }
   if (z.x === 'light' && DARK_FAM5.includes(town) && n === 1 && adult) {
@@ -10288,10 +10335,12 @@ function regionEnts(map) {
   return out;
 }
 const LONG_NAMES = new Set();   // 6 Dec: people whose name is a description ("Old woman by the fire"), so their lines still get the speech box
-const npc = (id, x, y, dir, name, look, talk, o = {}) => (name && name.split(' ').length > 4 && LONG_NAMES.add(name), { id, x, y, dir, name, look, talk, folk:!!(look && look.small), ...o });
+const npc = (id, x, y, dir, name, look, talk, o = {}) => (name && name.split(' ').length > 4 && LONG_NAMES.add(name), { id, x, y, dir, name, look, talk, folk:!!(look && look.small), ownVoice:auraVoiced(talk), ...o });
+// 9 Dec (Blaine): one mood per conversation. Anyone whose own talk already follows your aura says only that: no stock opener, gift or greeting first.
+function auraVoiced(t) { if (typeof t !== 'function') return 0; if (t.aura) return 1; const src = String(t) + (t.src || ''); return /sideLine\(|auraSide\(\)|judged\(/.test(src) ? 1 : 0; }
 const sayAs = (name, line) => { if (name && name.split(' ').length > 4) LONG_NAMES.add(name); return say(`${name}: ${line}`); };
 // A person who likes some auras and not others. Liked: warm. Not liked: turned away, sometimes threatened.
-function judged(name, likes, warm, cold) { const f = () => { const s0 = auraSide(), L = Array.isArray(likes) ? likes : [likes], s = s0 === 'hurt' && !L.includes('hurt') ? 'even' : s0; const ok = likes === 'any' || (Array.isArray(likes) ? likes.includes(s) : likes === s); return ok ? warm() : cold(); }; f.src = [warm, cold].map(x => x ? (x.src || '') + '\n' + String(x) : '').join('\n'); return f; }   // .src: what the two moods' talks do, for the service badges
+function judged(name, likes, warm, cold) { const f = () => { const s0 = auraSide(), L = Array.isArray(likes) ? likes : [likes], s = s0 === 'hurt' && !L.includes('hurt') ? 'even' : s0; const ok = likes === 'any' || (Array.isArray(likes) ? likes.includes(s) : likes === s); return ok ? warm() : cold(); }; f.aura = 1; f.src = [warm, cold].map(x => x ? (x.src || '') + '\n' + String(x) : '').join('\n'); return f; }   // .src: what the two moods' talks do, for the service badges
 
 // ---------------------------------------------------------------- new items
 Object.assign(ITEMS, {
@@ -10480,7 +10529,7 @@ async function climbToGallery() {
   let keeper = null;
   try {
     await fadeTo(0, 700);
-    await say('At the top the lantern room is hot and bright and humming, and the whole city is under you: the boardwalk, the neon, the roofs, the coast road running back east toward everything you know.');
+    await say('At the top the lantern room is hot and bright and humming. The whole city is under you: the boardwalk, the neon, the roofs, the coast road running back east toward everything you know.');
     await galleryEvents(k => { keeper = k; });
     await ask('The wind up here smells of salt and lamp oil.', ['Climb back down']);
   } finally {
@@ -10498,7 +10547,7 @@ async function galleryEvents(setKeeper) {
     return; }
   const c = await ask('The great lamp turns slowly beside you. There\'s a breaker on the wall, marked in red.', ['Leave it', 'Throw the breaker']);
   if (c !== 1) return; S.flags.lightOut = 1; sin(3); sfx('nerve');
-  await say('The light goes out. The whole coast goes dark at once, like a held breath. Somewhere out on the water, a horn sounds, and keeps sounding, closer and closer to the rocks, and then the sound of a hull opening on stone carries all the way up to you.');
+  await say('The light goes out. The whole coast goes dark at once, like a held breath. Somewhere out on the water, a horn sounds. It keeps sounding, closer and closer to the rocks. Then the sound of a hull opening on stone carries all the way up to you.');
 }
 // --- the casino
 async function casinoCage() {
@@ -10531,7 +10580,7 @@ async function highCardGame() {
   if (me > him) { S.tokens += 10; sfx('keep'); await sayAs('Dex', pickA(['Well, well.', 'Lady Luck likes you tonight.', 'Don\'t get used to it.'])); } else await sayAs('Dex', pickA(['House.', 'Better luck, friend.', 'The deck giveth.']));
 }
 const PRIZES = [['Gilded Gull pin', 30, () => { S.items.charm = (S.items.charm || 0) + 2; return '2 Charms'; }], ['Bag of quills', 60, () => { S.items.quill = (S.items.quill || 0) + 3; return '3 Quills'; }],
-  ['Sea-glass tonic set', 120, () => { S.items.tonic = (S.items.tonic || 0) + 3; return '3 Bitter Tonics'; }], ['The Golden Gull', 400, () => { S.flags.goldenGull = 1; S.items.hearth = (S.items.hearth || 0) + 5; return 'a gold gull statuette (The Golden Gull), and 5 Mending Lights'; }]];
+  ['Sea-glass tonic set', 120, () => { S.items.tonic = (S.items.tonic || 0) + 3; return '3 Bitter Tonics'; }], ['The Golden Gull', 400, () => { S.flags.goldenGull = 1; S.items.hearth = (S.items.hearth || 0) + 5; return '5 Mending Lights, and bragging rights as the Golden Gull'; }]];
 async function prizeCounter() {
   S.tokens = S.tokens || 0; const c = await ask(`Prize counter: What\'ll it be? (${S.tokens} tokens.)`, PRIZES.map(([n, p]) => ({ label:n, sub:`${p} tokens`, disabled:S.tokens < p })).concat(['Just looking']));
   if (c < 0 || c >= PRIZES.length) return; const [n, p, give] = PRIZES[c]; if (S.tokens < p) return; S.tokens -= p; sfx('level'); await say(`You win ${give()}.`);
@@ -11084,8 +11133,8 @@ async function dndTalk(k) {
     await say('(Lio comes all the way out from behind his grown-ups. He looks at you for a long moment.)'); await sayAs('Lio', 'Okay. You\'re nice now. I can tell. Dragons can tell.');
   }
   if (k === 'morwen' && !S.flags.dndFossil) { S.flags.dndFossil = 1; await sayAs(n, 'Before you go: I use this as a mini for the ancient ammonite god. Long story. Campaign three. Here. It looks better on you.');
-    await say('(Morwen gives you a spiral fossil, coiled like a staircase. It\'s warm from the table lamp.)'); S.items.hearth = (S.items.hearth || 0) + 1; return; }
-  if (k === 'lio' && !S.flags.dndEgg) { S.flags.dndEgg = 1; S.items.lioEgg = 1; S.flags.eggStart = S.steps; await sayAs(n, 'This is my egg. It\'s a dragon egg. It might be a dragon. It might be anything. There\'s only one. You have to keep it in your bag and take it on a really, REALLY long walk, and then it hatches. Like three thousand steps. I counted.');
+    await say('(Morwen gives you a spiral fossil, coiled like a staircase. It\'s warm from the table lamp.)'); try { itemNote(`${itemIcon('k_fossil', 34)} ${KEEPS.k_fossil.name}`, 'Put in your Bag'); } catch (e) {} return; }
+  if (k === 'lio' && !S.flags.dndEgg) { S.flags.dndEgg = 1; S.items.lioEgg = 1; S.flags.eggStart = S.steps; try { itemNote(`${itemIcon('lioEgg', 34)} ${ITEMS.lioEgg.name}`, 'Put in your Bag'); } catch (e) {} await sayAs(n, 'This is my egg. It\'s a dragon egg. It might be a dragon. It might be anything. There\'s only one. You have to keep it in your bag and take it on a really, REALLY long walk, and then it hatches. Like three thousand steps. I counted.');
     await say('(Lio puts a speckled egg in your hands, very carefully, with both of his. It is the size of a fist and faintly humming. You tuck it into your Bag.)'); return; }
   const deck = DND_FUN[k], heard = S.flags.dndHeard = S.flags.dndHeard || {}, i0 = S.flags['dndLine_' + k] || 0;
   const ok = x => !(x.after && !heard[x.after]) && !(x.skip && heard[x.skip]) && !(x.id && heard[x.id]);   // one-off moments play once
@@ -12013,7 +12062,7 @@ async function snubAfterSave(e, sayE) {
   if (home) { await say(pickA(['(They turn back to what they were doing, as if you\'d already gone.)', '(They hold the door open for you, pointedly.)', '(They stay in their chair and stare at you until you leave.)'])); return 'refuse'; }
   const r = Math.random();
   if (moralOf(e) === 'cruel' && r < .3) { await say('(They square up to you.)');
-    const ok = await trainerFight(e.name || 'a sore loser', [[spAt(townFam() || 'ANGER', 1, 1), Math.max(8, strongest() - 1)]]); if (ok) await say(pickA(['(They pick themselves up, spit, and stalk off muttering.)', '(They limp away without another word.)']));
+    const ok = await trainerFight(e.name || 'a sore loser', [[spAt(townFam() || 'ANGER', 1, 1), npcLv(-1)]]); if (ok) await say(pickA(['(They pick themselves up, spit, and stalk off muttering.)', '(They limp away without another word.)']));
     leaveAfterTalk(e, 120000, false); return 'refuse'; }
   if (r < .65) { await say(pickA(['(They shove past you and storm off down the street.)', '(They turn on their heel and leave.)', '(They go inside and slam the door.)'])); leaveAfterTalk(e, 120000, false); return 'refuse'; }
   await say(pickA(['(They walk away without looking back.)', '(They turn their back on you.)'])); return 'refuse';
@@ -12878,6 +12927,7 @@ async function voicePreTalk(e) {
   // 3 Dec: people with business (job givers, shopkeepers, event and story people) get straight to it, without small talk about your Manifs
   if (hasBusiness(e)) return;
   if (S.flags.doom && !S.flags.atoned && !e.real && farRoot(S.map) && !(S.flags.cfHeard || {})[S.map + e.id]) { (S.flags.cfHeard = S.flags.cfHeard || {})[S.map + e.id] = 1; VOICED = S.map + ':' + e.id; if (await chordFarLine(e)) return; }   // the far places heard the Chord (h18): once per person
+  if (e.ownVoice) return;   // 9 Dec (Blaine): one mood per conversation; their own line already follows your aura (the Chord line above is news, so it stays)
   if (!S.party.length || S.flags.ruin || S.flags.doom && S.flags.hushDone) return;
   await sayVoice(e);
 }
@@ -14038,7 +14088,10 @@ function wellPeople() {
   const H = wellHelped(); for (const t of TOWN_ORDER) { const D = EPI_DATA[t]; if (!H.includes(t)) continue; const y = 30 - k * 3, x = k % 2 ? 11 : 1, face = k % 2 ? 'left' : 'right'; k++;   // 2 Dec: facing the path, not the wall
     const useAlt = evAlt(t);
     out.push({ id:'wf_' + t.toLowerCase(), real:t === 'CONFIDENCE' && !useAlt, x, y, dir:face, name:useAlt ? D.alt : D.who, look:useAlt ? D.altLook() : D.look(), folk:false, noComp:true, talk:() => wellTalk(t) }); }
-  if (!S.flags.ashDone) out.push({ id:'wf_ash', x:6, y:2, dir:'down', manif:'ASH_X', big:true, folk:false, talk:finaleAsh });
+  if (!S.flags.ashDone) { out.push({ id:'wf_ash', x:6, y:2, dir:'down', manif:'ASH_X', big:true, folk:false, talk:finaleAsh });
+    // 9 Dec, Blaine: "we are too close to it, we need to walk up to it, not inside of it". Its cloak spreads over the tiles around it, so
+    // those are solid now: you (and the Manifs following you) stop at the edge of its hem, and talking from any side starts the meeting.
+    for (const [x, y] of [[5, 1], [7, 1], [5, 2], [7, 2], [5, 3], [6, 3], [7, 3]]) out.push({ id:'wf_ash_' + x + y, x, y, invisible:true, talk:finaleAsh }); }
   return out;
 }
 // 2 Dec: the people you helped have their own words for this, the last walk down: what you did for them, and why they came
@@ -14134,15 +14187,20 @@ async function theEnd(side) {
   el.style.cssText = 'position:fixed;inset:0;z-index:60;background:#120e0b;color:#f3e7c9;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Lora,serif;opacity:0;transition:opacity 1.6s ease';
   document.body.appendChild(el); await wait(50); el.style.opacity = 1; await fadeTo(0, 10);
   // 6 Dec, Blaine: Skip and Close here too, like the credits. Skip moves on to the next card; Close goes straight to the end (Keep walking / New Journey).
-  let endClosed = false; const nudge = () => { const s = selectHandler; if (s) s('a'); };
+  let endClosed = false, endFin = null; const nudge = () => { if (endFin) endFin(); };
   const endBar = credBar([['Skip', nudge], ['Close', () => { endClosed = true; nudge(); }]]);
-  const show = async (html, ms) => { if (endClosed) return; el.innerHTML = `<div style="max-width:560px;padding:24px;opacity:0;transition:opacity 1.4s ease" id="credp">${html}</div>`; await wait(60); $('#credp').style.opacity = 1; await waitKey(ms); $('#credp').style.opacity = 0; await wait(1400); };
+  selectHandler = b => endBar.pad(b);   // 9 Dec, Blaine: Skip and Close work with a controller (left/right, A; B is Close)
+  const endWait = ms => new Promise(res => { let done = false; const fin = () => { if (done) return; done = true; endFin = null; res(); }; endFin = fin; setTimeout(fin, ms); });
+  const show = async (html, ms) => { if (endClosed) return; el.innerHTML = `<div style="max-width:560px;padding:24px;opacity:0;transition:opacity 1.4s ease" id="credp">${html}</div>`; await wait(60); if ($('#credp')) $('#credp').style.opacity = 1; if (!endClosed) await endWait(ms); if ($('#credp')) $('#credp').style.opacity = 0; await wait(endClosed ? 500 : 1400); };
   for (const pg of pages) await show(`<div style="font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#c9a35a;margin-bottom:10px">${pg.h}</div><div style="font-size:19px;line-height:1.55">${pg.p}</div>`, 5200);
   await show(`<div style="font-size:34px;letter-spacing:.02em">Ink <i>&amp;</i> Aura</div><div style="font-size:14px;color:#c9a35a;margin-top:10px">${grey ? 'The quiet you chose' : 'Every feeling was somebody\'s'}</div>`, 4200);
   { for (const [h, p, ms] of CREDITS) { if (endClosed) break; await show(`<div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#c9a35a;margin-bottom:8px">${h}</div><div style="font-size:18px;line-height:1.6">${p}</div>`, ms || 2800); } }
   await show(`<div style="font-size:16px;line-height:1.6">${grey ? 'The Welkin is quiet.' : 'The Welkin is loud, and it is its own.'}<br><br><span style="color:#c9a35a">Thank you for carrying them.</span></div>`, 5000);
-  endBar.remove(); el.innerHTML = '';
+  endBar.remove(); el.innerHTML = ''; selectHandler = null;
+  // 9 Dec, Blaine: after Close the screen stayed dark until a press. This last choice sat behind the dark ending screen; it now shows on top of it.
+  const bot = $('#bottom'), bz = bot.style.zIndex; bot.style.zIndex = 62;
   const c = await choose([{ label:'Keep walking', sub:'The story is over. The world is still here.' }, { label:'New Journey', sub:'Start again from the beginning' }], { cancel:false });
+  bot.style.zIndex = bz;
   if (c === 1) { el.style.opacity = 0; await wait(1600); el.remove(); try { localStorage.removeItem(SAVE_KEY); } catch (e) {} runScript(titleFlow); return; }
   // 2 Dec: move you home behind the black first, so the well floor never shows for a moment after the credits
   await fadeTo(1, 10); S.map = 'vellum'; S.x = 16; S.y = 18; S.dir = 'down'; healAll(); ENTC.t = 0; buildWorld('vellum'); playMusic(themeFor('vellum'));
@@ -14314,7 +14372,7 @@ async function sayLine(name, L) {
   return sayAs(name, L);
 }
 const rotIdx = (k, n) => { S.rot = S.rot || {}; const i = (S.rot[k] || 0) % n; S.rot[k] = i + 1; return i; };
-function talks(id, name, lines) { const f = async () => { S.rot = S.rot || {}; const i = (S.rot[id] || 0) % lines.length; S.rot[id] = i + 1; return sayLine(name, lines[i]); }; f.src = lines.map(String).join('\n'); return f; }   // .src lets the service markers read what they do
+function talks(id, name, lines) { const f = async () => { S.rot = S.rot || {}; const i = (S.rot[id] || 0) % lines.length; S.rot[id] = i + 1; return sayLine(name, lines[i]); }; f.src = lines.map(String).join('\n'); if (lines.some(l => l && typeof l === 'object' && !Array.isArray(l))) f.aura = 1; return f; }   // .src lets the service markers read what they do
 const look = (id, x, y, name, text) => npc(id, x, y, 'up', name, null, typeof text === 'function' ? text : () => say(text), { invisible:true });
 const sign = (id, x, y, text) => look(id, x, y, 'Sign', text);
 
@@ -14756,7 +14814,7 @@ farRoad('r_switchback', { name:'The Switchback', sub:'The Long Siding to Whitecr
     look('wp_holes', 1, 1, 'Pigeonholes', '(Pigeonholes, one for every house. The one marked VALE is stuffed so full of envelopes that the wood has bowed.)')];
   REGION_NPCS.whitecrown = () => [
     sign('wc_sign', 17, 18, 'WHITECROWN. Above the snowline. ← The Switchback. ↑ The Kettle & Crown, the Schoolhouse. ↓ The Vale House (please knock), the Post Office.'),
-    look('wc_dome', 30, 5, 'Ski hut', '(A wooden hut full of skis, sleds and one very old pair of snowshoes nobody will admit to owning. A sign: BORROW, DON\'T KEEP.'),
+    look('wc_dome', 30, 5, 'Ski hut', '(A wooden hut full of skis, sleds and one very old pair of snowshoes nobody will admit to owning. A sign: BORROW, DON\'T KEEP.)'),
     look('wc_cable', 8, 4, 'Cable car', () => say(postgame() && epiSide() === 'light' ? '(The cable car runs now. It creaks up the wire, empty, and creaks down again full of children from the Siding who have never seen snow.)' : '(The red cable car hangs halfway up its wire, empty. A sign on the pylon: CLOSED UNTIL THERE IS A REASON.)')),
     npc('mayor_w', 17, 14, 'down', 'Old Pieter', lk('#4a3a3a', '#e8dcc0', SK[0], '#f4f1e8', ['scarf', 'beard', 'cap']), judged('Old Pieter', ['light', 'even', 'hurt'], talks('mayor_w', 'Old Pieter', [
       "Whitecrown. Population forty. Forty-one when the cable car works. We've got the stars, the cocoa and the Vale house, and we don't go in the Vale house.",
@@ -14805,7 +14863,7 @@ async function giveLocket(to) {
   delete S.items.locket; S.flags.locketTo = to;
   if (to === 'wren') { await say("Wren: (She opens it, and goes very still.) Mama painted these. I was nine. Corvin had just told me a joke about a goat. (She laughs, and then she cries, and then both.) Thank you. I didn't think anything of us was left.");
     S.items.ribbon = 1; S.items.quill = (S.items.quill || 0) + 3; await say('(Wren gives you a blue hair ribbon, "the only other thing I kept", and 3 Insight Quills.)'); }
-  else { await say('The Conductor: (He turns the locket over and over in the dark.) She used to hold it up to my face when I was sulking, to show me what I looked like when I smiled. (A long pause.) Get out. Please.');
+  else { await say('The Conductor: (He turns the locket over and over in the dark.) She used to hold it up to my face when I was sulking. She wanted to show me what I looked like when I smiled. (A long pause.) Get out. Please.');
     S.items.soldier = 1; S.items.ember = (S.items.ember || 0) + 5; await say('(He presses a tin soldier into your hand without looking at you. And 5 Ember Draughts. "For the brave one. Whichever of us that was.")'); }
   return true;
 }
@@ -15278,7 +15336,7 @@ MAPS.quillsby_up.room.npcs = [
   npc('qg_hart', 4, 7, 'left', 'Archivist Hart', lk('#3a3a4a', '#e8dcc0', SK[3], '#8a8078', ['glasses', 'bun']), talkHart),
   look('qg_case1', 6, 4, 'Glass case', '(The first page of Orrin Vale\'s The Weather Inside, in his own hand. The first line is crossed out and written again three times: "Every feeling is somebody\'s.")'),
   look('qg_case2', 9, 4, 'Glass case', '(A child\'s desk lid, brought up from the basement, carved all over with little Manifs. In one corner, two sets of initials: W.V. and C.V., and a heart, and under it, in different handwriting, "C. is a goose".)'),
-  look('qg_case3', 12, 4, 'Glass case', '(A green bottle, unopened. The label says CALM, FOR THE WOUNDED, and the date of the war. The card says: "The University has decided not to open it. We are still deciding why."))'),
+  look('qg_case3', 12, 4, 'Glass case', '(A green bottle, unopened. The label says CALM, FOR THE WOUNDED, and the date of the war. The card says: "The University has decided not to open it. We are still deciding why.")'),
   look('qg_window', 9, 9, 'Window seat', () => say(`(A window seat over the quad. Students on the grass, the fountain, the bell tower. ${nightNow() ? 'The lamps are on along the high street.' : 'Someone is asleep on the lawn with a book over their face.'})`)),
   npc('qg_crispjr', 14, 8, 'up', 'Visiting scholar', lk('#5a3a5a', '#f3e7c9', SK[5], '#141014', ['glasses', 'scarf']), talks('qg_crispjr', 'Visiting scholar', [
     'I came from over the sea to read Orrin\'s first draft. Where I come from, nobody keeps a feeling, they just buy them in bottles. I wanted to see the people who keep theirs.',
@@ -17970,7 +18028,7 @@ function renderBHUD() {
   // also shows Understanding. Small enough on a phone to leave the arena in view.
   const card = (g, f, max, on) => { const ft = typeOf(f), fr = Math.max(0, f.hp / max), tr = SPECIES[f.sp].tier || 0, li = B.final ? 2 : clamp(Math.ceil(fr * (tr + 1)) - 1, 0, tr);
     const name = B.final ? 'The Hush' : (B.opt.heart ? 'Heart · ' : '') + nm(f);
-    const feel = f.hp <= 0 ? 'Settled' : B.final ? `Wearing ${TYPES[ft].name}` : SPECIES[f.sp].dyad ? `${TYPES[ft].name} + ${TYPES[SPECIES[f.sp].type2].name}` : `${TYPES[ft].name}${tr ? ' · ' + ['mild', 'core', 'intense'][li] : ''}`;
+    const feel = 'Health';   // 9 Dec, Blaine: "The placement that says Joy - Intense should simpley say Health for simplicity" (every card, every Manif)
     let low = '';
     if (on && B.final) low = `<div class="lbl"><span>Phase ${phaseOf()} of 3</span><span>${B.numb.size ? 'Numbing your Chorus' : ''}</span></div>`;
     else if (on && !B.group) low = `<div class="lbl"><span>Understanding ${Math.round(B.res)}%</span><span>${B.opt.rogue ? (B.opt.rogue === 'rogue' ? 'A rogue Manif' : 'An Elder Manif') : B.opt.owner ? 'Held by ' + B.opt.owner : 'Keep ' + keepChance() + '%'}</span></div><div class="bar res"><i style="width:${B.res}%"></i></div>`;
@@ -18037,7 +18095,7 @@ async function battle(foe, opt = {}) {
   if (final) { await say(opt.mirror ? 'The Hush unfolds from the still water. It has your face. It moves the way you move.' : 'The Hush unfolds from the still water. It has no face. It has every face.'); }
   else if (B.group) await say(`${opt.owner} sends out ${B.group.map(g => nm(g.m)).join(', ').replace(/, ([^,]*)$/, ' and $1')} together${B.reserve.length ? `, with ${B.reserve.length} more waiting` : ''}!`);
   else if (opt.feelOnly) await say('The grief of Ash rises out of the heap, slowly, like smoke that remembers being a city.');
-  else await say(opt.heart ? `The Heart of ${TOWNS[opt.heart].name} rises, ${word}.` : opt.rogue ? `${opt.rogue === 'rogue' ? 'A rogue' : 'An Elder'} ${nm(foe)} turns toward you, ${word}.` : opt.owner ? `${opt.owner} sends out ${nm(foe)}, ${word}.` : `A wild ${nm(foe)} turns toward you, ${word}.`);
+  else await say(opt.heart ? `The Heart of ${TOWNS[opt.heart].name} rises.` : opt.rogue ? `${opt.rogue === 'rogue' ? 'A rogue' : 'An Elder'} ${nm(foe)} turns toward you.` : opt.owner ? `${opt.owner} sends out ${nm(foe)}.` : `A wild ${nm(foe)} turns toward you.`);
   S.canon = S.canon || {}; if (!final && !S.canon[foe.sp]) { S.canon[foe.sp] = 1; if (ECHOES[foe.sp]) foe.canon = 1; }
   await say(`${final ? 'Hush' : nm(foe)}: "${echoesOf(foe)[0]}"`);
   await say(chorus.length > 1 ? `Your Chorus steps forward: ${chorus.map(nm).join(', ')}.` : `${nm(chorus[0])} steps forward.`);
@@ -18057,6 +18115,7 @@ async function battle(foe, opt = {}) {
   if (result === 'won' && B.final && !(B.opt && B.opt.mirror) && B.foe && B.foe.sp === 'HUSH' && W.heart && MAPS[S.map] && MAPS[S.map].kind === 'still') { world.remove(W.heart); W.heart = null; try { world.add(at(marbleHush(), 10.5, .85, 3.5)); } catch (_) {} }
   activeScene = worldScene; activeCam = camera; scene = 'world'; B = null; setTimeout(autosave, 800);
   rebuildMinis(); $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden');
+  if (result === 'won' && typeof opt.whileDark === 'function') try { opt.whileDark(); } catch (e) { console.warn('after-battle swap skipped', e); }   // 9 Dec, Blaine: a settled Heart is already marble when the screen fades in
   playMusic(themeFor(S.map));
   await fadeTo(0, 320);
   return result;
@@ -18610,12 +18669,18 @@ const bondGuard = m => bondsOf(m).reduce((v, b) => v * (b.k === 'steady' ? .8 : 
 const bondReach = m => bondsOf(m).some(b => b.k === 'echo') ? 1.3 : 1;
 const bondTag = m => { const L = bondsOf(m); if (!L.length) return ''; const b = L[0]; return ` · ${BOND_INFO[b.k].name}${L.length > 1 && L[1].k !== b.k ? ' / ' + BOND_INFO[L[1].k].name : ''}`; };
 async function announceBonds() {
-  const seen = new Set(), lines = [];
+  // 9 Dec (Blaine): every bond in your Chorus goes in one box, so the start of a battle is shorter.
+  // Pairs of the same kind that share a Manif join up ("Wishfulness, Jubilation and Faith are in tune").
+  const groups = [], seen = new Set();
   for (let i = 0; i < B.chorus.length - 1; i++) { const a = B.chorus[i], b = B.chorus[i + 1]; if (!a || !b || a.hp <= 0 || b.hp <= 0) continue; const k = bondKind(a, b); if (!k) continue;
     const key = [a.eid || a.sp, b.eid || b.sp].join(); if (seen.has(key)) continue; seen.add(key);
-    lines.push({ steady:`${nm(a)} and ${nm(b)} steady each other. Side by side, they take less harm.`, tune:`${nm(a)} and ${nm(b)} are in tune. Side by side, they express themselves more strongly.`,
-      echo:`${nm(a)} and ${nm(b)} echo each other. Side by side, Reaching Out lands deeper.`, feed:`${nm(a)} and ${nm(b)} feed each other. They express themselves much more strongly, and they wear down more easily.` }[k]); }
-  for (const l of lines) await say(l);
+    const last = groups[groups.length - 1]; if (last && last.k === k && last.ms[last.ms.length - 1] === a) last.ms.push(b); else groups.push({ k, ms:[a, b] }); }
+  if (!groups.length) return;
+  const and = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1];
+  const byKind = new Map(); for (const g of groups) { if (!byKind.has(g.k)) byKind.set(g.k, []); byKind.get(g.k).push(and(g.ms.map(nm))); }
+  const SAY = { tune:'are in tune, so they hit harder', steady:'steady each other, so they take less harm', echo:'echo each other, so Reaching Out lands deeper', feed:'feed each other, so they hit much harder but wear down faster' };
+  const parts = [...byKind].map(([k, names]) => `${names.join(', and ')} ${SAY[k]}.`);
+  await say(parts.join(' '));
 }
 
 // ── The arena ─────────────────────────────────────────────────────────────────
@@ -19335,7 +19400,7 @@ function keyLabel(k) {
 function exitHintText(label = 'Close') { const w = 'close';   // 5 Dec (Blaine): every way out says Close
   return inputKind() === 'pad' ? `${keyLabel('b')} to ${w}` : `Press B to ${w}`; }
 function closeText() { return exitHintText('Close'); }
-function closeHint(label = 'Close') { label = 'Close'; return inputKind() === 'touch' ? `<div class="mapClose"><div class="tb" role="button" data-exit>${label}</div></div>` : `<p class="closeHint" role="button">${exitHintText(label)}</p>`; }
+function closeHint(label = 'Close') { label = 'Close'; return inputKind() === 'touch' ? `<div class="mapClose"><div class="tb" role="button" data-exit>${label}</div></div>` : `<p class="closeHint" role="button"><span>${exitHintText(label)}</span></p>`; }
 sheetEl.addEventListener('click', e => { if (e.target.closest && e.target.closest('.closeHint, [data-exit]')) { e.stopPropagation(); press('b'); } });
 function namerHelp(o = {}) {
   const m = inputKind(), back = '';   // 5 Dec: the Back button sits under the letters now, so it needs no directions
@@ -19365,9 +19430,13 @@ toolLabels();
 
 // ---- credits (U4): quicker cards, Skip and Back buttons, and Esc / B leaves from anywhere
 function credBar(btns) {
-  const bar = document.createElement('div'); bar.id = 'credBar';
+  const bar = document.createElement('div'); bar.id = 'credBar'; const els = [];
   for (const [l, f] of btns) { const d = document.createElement('div'); d.className = 'tb big'; d.setAttribute('role', 'button'); d.textContent = l; d.title = l;
-    d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); bar.appendChild(d); }
+    d.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); }); bar.appendChild(d); els.push(d); }
+  // 9 Dec, Blaine: usable with a controller. Left/right picks a button (it turns gold, steadily), A presses it, B is Close.
+  bar.sel = 0; const mark = () => els.forEach((d, i) => d.classList.toggle('go', i === bar.sel && inputKind() !== 'touch')); mark();
+  bar.pad = b => { if (b === 'left' || b === 'right') { bar.sel = (bar.sel + (b === 'right' ? 1 : els.length - 1)) % els.length; mark(); return; }
+    if (b === 'a') { mark(); btns[bar.sel][1](); return; } if (b === 'b' || b === 'menu') btns[btns.length - 1][1](); };
   document.body.appendChild(bar); return bar;
 }
 showCredits = async function () {
@@ -19376,8 +19445,8 @@ showCredits = async function () {
   el.addEventListener('pointerdown', e => e.stopPropagation());
   document.body.appendChild(el); await wait(50); el.style.opacity = 1; let left = false, skip = false;
   const prevSel = selectHandler;
-  selectHandler = b => { if (b === 'b' || b === 'menu') left = true; else if (b === 'a' || b === 'right') skip = true; };
   const kb = keyLabel('b'), bar = credBar([['Skip', () => { skip = true; }], ['Close', () => { left = true; }]]);
+  selectHandler = b => bar.pad(b);
   const card = async (html, ms) => { if (left) return; skip = false; el.innerHTML = `<div style="max-width:560px;padding:24px;opacity:0;transition:opacity .7s ease" id="credp">${html}</div>`; await wait(40); if ($('#credp')) $('#credp').style.opacity = 1;
     for (let t = 0; t < ms && !left && !skip; t += 100) await wait(100);
     if ($('#credp')) $('#credp').style.opacity = 0; await wait(left ? 150 : 650); };
@@ -19435,7 +19504,7 @@ function mapZoomInit() {
 function mapCloseBar() {
   const m = inputKind();
   if (m === 'touch') return `<div class="mapClose"><div class="tb" role="button" data-mapclose>Close</div></div>`;   // 5 Dec: reads like every other Close
-  return `<p class="closeHint mapKey" role="button">${exitHintText('Close')}</p>`;
+  return `<p class="closeHint mapKey" role="button"><span>${exitHintText('Close')}</span></p>`;
 }
 // 5 Dec: a page you only read (a Codex entry, a keepsake): Back button on phones, the B line elsewhere, no dialogue box
 async function readPage(html, label = 'Back') { showSheet(html); sheetEl.insertAdjacentHTML('beforeend', closeHint(label));
@@ -19453,7 +19522,7 @@ async function mapScreen() {
 // back. A menu with no such row can ask for one with { exit:'Back' }. Battles and plain questions in conversation are left
 // as they are; shop menus (Buy / Sell / Done) count as menus.
 const EXIT_ROWS = ['Back', 'Close', 'Done'];
-function exitLine(label) { return `<p class="closeHint menuKey" role="button" data-exit>${exitHintText('Close')}</p>`; }
+function exitLine(label) { return `<p class="closeHint menuKey" role="button" data-exit><span>${exitHintText('Close')}</span></p>`; }
 function exitMenus() { return typeof scene === 'undefined' || scene !== 'battle'; }
 { const _ch = choose; choose = function (opts, o = {}) {
     const p = _ch(opts, o), c = UI.cho;
@@ -19529,7 +19598,7 @@ const gameDay = () => Math.floor((S.mins || 0) / 1440);
     if (wait > 0) return say(`Herald: ${P.wins ? 'Our champion!' : 'Back for more?'} The next Proving is in ${wait === 1 ? 'one day' : wait + ' days'}. Evander's already training for it.`);
     await say('Herald: It\'s Proving week! Three bouts, friendly rules, and Evander waiting at the end. The whole town\'s turned out.');
     if (await ask('Enter this week\'s Proving?', ['Enter', 'Not now']) !== 0) return;
-    const lv = d => Math.max(1, Math.min(MAXLV(), Math.max(evLv('CONFIDENCE') + d, strongest() - 3 + d)));
+    const lv = d => window.IA_TEST ? 30 : Math.max(evLv('CONFIDENCE') + d, npcLv(d));
     const bouts = [['Dace Morrow', 'Herald: First bout! Dace Morrow, quarry foreman, still undefeated against mules!', [[spAt('CONFIDENCE', 1, 0), lv(-2)]]],
       ['Hilde Garrow', 'Herald: Second bout! Hilde Garrow, who still hasn\'t apologised for anything!', [[spAt('CONFIDENCE', 1, 1), lv(-1)], [spAt('CONFIDENCE', 1, 2), lv(-1)]]],
       ['Evander', 'Herald: The final! Evander, champion of Highcrest!', [[spAt('CONFIDENCE', 2, 0), lv(0)], [spAt('CONFIDENCE', 2, 1), lv(1)]]]];
@@ -19576,15 +19645,38 @@ function nmPlaces() { if (NM.pl) return NM.pl; const s = new Set(['Welkin', 'Arc
 const NM_SURNAME_NOT = new Set(['Vale', 'Hale', 'Vane', 'Crane', 'Hart', 'Marsh', 'Moss', 'Rowe', 'Opal', 'Rose', 'Sear', 'Gilt', 'Lowe', 'Mags', 'Saul', 'Bram', 'Teague']);
 // titles that go with a name ("Constable Aldous Mercer", "Cantor Hesk") are coloured with it
 const NM_TITLES = ['Constable', 'Cantor', 'Sister', 'Brother', 'Deacon', 'Mother', 'Father', 'Elder', 'Keeper', 'Warden', 'Captain', 'Sergeant', 'Officer', 'Deputy', 'Sheriff', 'Doctor', 'Dr\\.', 'Professor', 'Mrs\\.?', 'Mr\\.?', 'Miss', 'Mistress', 'Madame', 'Widow', 'Granny', 'Grandpa', 'Old', 'Gaffer', 'Postmistress', 'Signalman', 'Brakeman', 'Foreman', 'Medic', 'Barker', 'Scavenger', 'Butcher', 'Strongman', 'Archivist', 'Librarian', 'Innkeep', 'Barkeep', 'Engineer', 'Registrar', 'Quartermaster', 'Reverend', 'Choirmistress'];
-function notePerson(who) { who = String(who || '').trim(); if (!who || NM.pp.has(who) || NM_NOT.has(who) || nmPlaces().has(who)) return;
+function notePerson(who) { who = String(who || '').trim(); if (!who || NM.pp.has(who) || NM_NOT.has(who) || nmPlaces().has(who) || nmManifs().has(who) || nmNicks().has(who)) return;
   const w = who.split(' '); if (w.length > 3 || !w.every(x => /^[A-Z][a-z'’-]+$/.test(x)) || (typeof ROLE_WORDS !== 'undefined' && ROLE_WORDS.has(w[0]))) return;
   NM.pp.add(who); NM.re = null; }
+// 9 Dec (Blaine): every Manif named in dialogue is marked too (its own colour): each kind's name, each family, and the names you gave yours.
+// Only when written with a capital, so the plain feeling ("I fear", "such joy") stays plain; at the start of a sentence it's skipped
+// when it's plainly a verb ("Trust me", "Hope so", "Calm down"), and as part of a longer proper name (the Hollow Choir).
+let NM_MF = null;
+function nmManifs() { if (NM_MF) return NM_MF; const s = new Set();
+  try { for (const k in SPECIES) { const n = SPECIES[k] && SPECIES[k].name; if (n) s.add(String(n).replace(/^The /, '')); } } catch (e) {}
+  try { for (const k in TYPES) if (TYPES[k] && TYPES[k].name) s.add(String(TYPES[k].name)); } catch (e) {}
+  for (const x of [...s]) if (x.length < 3 || /[^A-Za-z' -]/.test(x)) s.delete(x);
+  return (NM_MF = s); }
+function nmNicks() { const s = new Set(); try { for (const m of [].concat(S.party || [], S.satchel || [])) { const n = m && m.nick && String(m.nick).trim(); if (n && n.length >= 2) s.add(n); } } catch (e) {} return s; }
+const NM_MF_VERB = /^\s+(?:me|you|him|her|them|us|it|its|that|this|these|those|the|a|an|your|my|his|their|our|what|how|why|when|where|who|about|if|so|down|up|off|out|we|I|everyone|nobody|anyone|someone|somebody|yourself|myself|not|to|for|with|ya)\b/;
+function nmMfOk(t, a, b) { const nm = t.slice(a, b), after = t.slice(b);
+  if (/^ (?!Manif)[A-Z][a-z]/.test(after)) return false;   // the Hollow Choir, Hollow Way: someone's proper name
+  const before = t.slice(0, a).replace(/["“'‘\s]+$/, '');
+  if (before && !/[.!?…:;—]$/.test(before)) return true;   // mid-sentence with a capital: a Manif
+  if (NM_MF_VERB.test(after)) return false;
+  if (/^(?:Hush|Imaginative|Curious)$/.test(nm) && /^[,.!?…]/.test(after)) return false;
+  return true; }
 function nameMarks(t) { if (!t || t.length < 3) return [];
-  if (!NM.re) { const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), all = [...nmItems()].map(x => [x, 'nm-it']).concat([...nmPlaces()].map(x => [x, 'nm-pl']), [...NM.pp].map(x => [x, 'nm-pp'])).sort((a, b) => b[0].length - a[0].length);
+  { const nk = [...nmNicks()].join('|'); if (nk !== NM.nk) { NM.nk = nk; NM.re = null; } }
+  if (!NM.re) { const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), all = [...NM.pp].filter(x => !nmManifs().has(x)).map(x => [x, 'nm-pp']).concat([...nmManifs()].map(x => [x, 'nm-mf']), [...nmNicks()].map(x => [x, 'nm-mf']), [...nmItems()].map(x => [x, 'nm-it']), [...nmPlaces()].map(x => [x, 'nm-pl'])).sort((a, b) => b[0].length - a[0].length);
     NM.kind = new Map(all);   // no lookbehind (older Safari can't parse it): the character before is captured instead
     try { NM.re = new RegExp(`(^|[^A-Za-z'’])(The )?((?:(?:${NM_TITLES.join('|')}) (?=[A-Z]))?(?:${all.map(a => esc(a[0])).join('|')}))(?![A-Za-z’]|'[a-rt-z])`, 'g'); NM.tre = new RegExp(`^(?:${NM_TITLES.join('|')}) `); } catch (e) { NM.re = /$^/g; } }
   const out = []; let m; NM.re.lastIndex = 0;
-  try { while ((m = NM.re.exec(t))) { const k = NM.kind.get(m[3]) || NM.kind.get(m[3].replace(NM.tre, '')); const a0 = m.index + m[1].length; if (k) out.push([k === 'nm-pl' && m[2] ? a0 : a0 + (m[2] ? m[2].length : 0), a0 + (m[2] ? m[2].length : 0) + m[3].length, k]); if (m[0].length === 0) NM.re.lastIndex++; } } catch (e) {}
+  try { while ((m = NM.re.exec(t))) { const k = NM.kind.get(m[3]) || NM.kind.get(m[3].replace(NM.tre, '')); const a0 = m.index + m[1].length; if (k) { let s0 = k === 'nm-pl' && m[2] ? a0 : a0 + (m[2] ? m[2].length : 0); const e0 = a0 + (m[2] ? m[2].length : 0) + m[3].length;
+      if (k === 'nm-mf') { const bare = m[3].replace(NM.tre, ''); s0 = e0 - bare.length; if (nmMfOk(t, s0, e0)) out.push([s0, e0, k]); }
+      // 9 Dec (Blaine): 'Archive' is marked only when it means the Archive in Vellum (the Archive, Wren's Archive), not in Archive Fragments, old Archive paper and the like
+      else if (m[3] === 'Archive' && (/^ [A-Z]/.test(t.slice(e0)) || !(m[2] || /(?:(?:^|[^A-Za-z])[Tt]he|['’]s)\s*$/.test(t.slice(0, s0))))) {}
+      else out.push([s0, e0, k]); } if (m[0].length === 0) NM.re.lastIndex++; } } catch (e) {}
   return out; }
 
 // ---- H11 (30 Nov): after the Grand Chord, every grey town goes quiet the moment you walk in
@@ -19603,6 +19695,7 @@ const ICON_GLYPH = (() => {
   const E = (x, y, rx, ry, f) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f || 'none'}" ${st}/>`, R = (x, y, w, h, r, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f || 'none'}" ${st}/>`;
   const HI = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/>`;
   return {
+    fossil: c => C(20, 21, 13, c) + P('M20 21c0-2 3-2 3 0s-2 5-6 4-5-6-1-9 10-1 9 5-6 11-12 10', 'none'),
     cake: c => E(20, 31, 15, 4, '#efe6d6') + P('M8 19v9c0 3 24 3 24 0v-9', c) + E(20, 19, 12, 4, '#f6e2b0') + P('M10 20c2 4 4 0 6 3s4-1 6 2 4-2 6 1', 'none') + C(20, 13, 3, '#c8323c'),
     bottle: c => R(17, 5, 6, 5, 1.5, '#a0784c') + P('M17 10h6v4c5 2 7 6 7 11v8c0 2-2 3-4 3H14c-2 0-4-1-4-3v-8c0-5 2-9 7-11z', c) + HI('M14 20v9'),
     vial: c => R(16, 4, 8, 5, 1.5, '#7a6a5a') + P('M17 9h6v20a3 3 0 0 1-6 0z', c) + P('M15 9h10', '') + HI('M19 13v12'),
@@ -19687,6 +19780,7 @@ const KEEPS = {
   k_cloth:{ name:'Strip of Grey Cloth', art:['cloth', '#6a6870'], has:() => { const c = choir(); return c.rank >= 1 && !c.mercer && !S.flags.greySleeve; }, desc:'A Choir armband. Sable says you\'ll wear it on your sleeve once you\'ve earned it.' },
   k_oil:{ name:'Lamp Oil and Matches', art:['oilcan', '#a84a2a'], has:() => { const c = choir(); return !!c.oil && !c.burned; }, desc:'Lamp oil and a tin of matches, from beside the stopped train on the Long Siding. Cantor Hesk wants the door of Siding Station burned.' },
   k_bell:{ name:'The Hollow Bell', art:['bell', '#8a8690'], has:() => !!choir().bell && !(S.flags.atoned && !S.flags.doom), desc:'It makes no sound when you ring it. Ring it over a Heart, and the Heart goes grey and kneels.' },
+  k_fossil:{ name:'Spiral Fossil', art:['fossil', '#c8b48e'], has:() => !!S.flags.dndFossil, desc:'From Morwen. Coiled like a staircase, and once the ancient ammonite god of her third campaign. It doesn\'t do anything. It looks better on you.' },
   k_codex:{ name:'Codex of Orrin Vale', art:['book', '#8a6a2a'], has:() => !!choir().codex && !S.flags.hushDone && !S.flags.doom, desc:'Heavier than any book should be, and warm. It\'s the only thing holding the Hush shut.' },
 };
 function keepsHeld() { const out = []; for (const [k, v] of Object.entries(KEEPS)) { try { if (v.has()) out.push(k); } catch (e) {} } return out; }
@@ -19714,7 +19808,7 @@ function nmItems() { if (NM_IT) return NM_IT; const s = new Set();
     if (n.includes(' ') && !/'/.test(n)) s.add(n.toLowerCase()), !/s$/.test(n) && s.add(n.toLowerCase() + 's'); };
   try { for (const v of Object.values(ITEMS)) if (v && v.name && !/^(Ash|Potato)$/.test(v.name)) add(v.name); } catch (e) {}
   for (const v of Object.values(KEEPS)) add(v.name);
-  for (const n of ['Hollow Bell', 'Codex of Orrin Vale', 'Hollow Vial', 'ferry horn', 'grey cloth', 'Warden\'s Oath', 'Glitter Card', 'Vale Locket']) add(n);
+  for (const n of ['Archive Fragments', 'Archive Fragment', 'Hollow Bell', 'Codex of Orrin Vale', 'Hollow Vial', 'ferry horn', 'grey cloth', 'Warden\'s Oath', 'Glitter Card', 'Vale Locket']) add(n);
   return (NM_IT = s); }
 
 // ---- 1 Dec: after A Way Back, Wren is home on the Archive step, unharmed, and hurt. She's cool with you for a while, then comes round.
@@ -19727,9 +19821,51 @@ const WREN_SORE = [
     const F = S.flags; if (F.atoned && MAPS[S.map].kind === 'hub' && (F.wrenSore || 0) < WREN_SORE.length) { await say(WREN_SORE[F.wrenSore || 0]); F.wrenSore = (F.wrenSore || 0) + 1; }
     return _tw.apply(this, a); }; }
 
-// 3 Dec: once a Calm Manif has sat with her, Moss really is asleep, curled up on the planks
-{ const _e0 = ents0; ents0 = function (map) { const out = _e0(map); if (!S.flags.mossDone) return out;
-    return out.map(e => e && e.id === 'moss' && e.look && !e.model ? { ...e, model:sleeperModel(e.look), look:undefined, faces:false } : e); }; }
+// 8 Dec (Blaine): once a Calm Manif has sat with her, Moss is carried indoors. She's gone from the boardwalk and asleep in her bed
+// in Ondine's Hut, on her back under a blanket, head on the pillow. Leaving and coming back keeps her there (S.flags.mossDone is saved).
+const MOSS_ABED = '(Moss is fast asleep in bed, finally, tucked under the blanket.)';
+function mossBedModel(look, bedC) { return () => { const g = new THREE.Group(), p = buildPerson(look); try { setFace(p, 'sleep'); } catch (e) {}   // eyes shut
+    p.rotation.x = -Math.PI / 2; g.add(p);   // on her back, head toward the pillow end (north)
+    g.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(p), len = b.max.z - b.min.z, k = len > 1.36 ? 1.36 / len : 1;
+    p.scale.multiplyScalar(k); p.scale.z *= .62; g.updateMatrixWorld(true); b.setFromObject(p);   // lying flat: front-to-back depth (now height) eased so she sinks into the mattress
+    // Her spot is the foot half of the bed (y + 1, so you can talk to her from beside it), and the game keeps each person's model on
+    // their spot, so the whole model is drawn one tile north inside the group: head on the pillow, feet toward the foot board.
+    p.position.x -= (b.min.x + b.max.x) / 2; p.position.z += -1.4 - b.min.z; p.position.y += .47 - b.min.y;
+    g.updateMatrixWorld(true); b.setFromObject(p);
+    // the blanket: a thin quilt from her shoulders to the foot of the mattress that follows her shape (raised over her body, falling
+    // to the mattress at the sides and the foot) instead of one tall box
+    const zN = b.min.z + (b.max.z - b.min.z) * .3, z0 = zN, z1 = Math.max(z0 + .3, Math.min(.06, b.max.z + .08)), BASE = .475, TH = .028, HALF = .39;
+    const parts = []; p.traverse(o => { if (!o.isMesh || !o.visible) return; const mb = new THREE.Box3().setFromObject(o); if (mb.isEmpty() || (mb.min.z + mb.max.z) / 2 < zN) return; parts.push(mb); });
+    const NX = 15, NZ = 13, hTop = [], hW = [];
+    for (let j = 0; j < NZ; j++) { const zc = z0 + (z1 - z0) * j / (NZ - 1), r = (z1 - z0) / (NZ - 1) * .7; let t = BASE, w = .12;
+      for (const mb of parts) if (mb.max.z > zc - r && mb.min.z < zc + r) { t = Math.max(t, mb.max.y); w = Math.max(w, Math.abs(mb.min.x), Math.abs(mb.max.x)); }
+      hTop.push(t + .012); hW.push(Math.min(HALF - .04, w)); }
+    for (let pass = 0; pass < 2; pass++) for (let j = 1; j < NZ - 1; j++) hTop[j] = Math.max(hTop[j], (hTop[j - 1] + hTop[j + 1]) / 2 - .005);   // soften dips between limbs
+    hTop[NZ - 1] = BASE + (hTop[NZ - 1] - BASE) * .35;   // the foot end settles onto the mattress
+    const sm = (a, c, v) => { const t = Math.min(1, Math.max(0, (v - a) / (c - a))); return t * t * (3 - 2 * t); };
+    const pos = [], idx = [], at = (i, j, lo) => (lo ? NX * NZ : 0) + j * NX + i;
+    for (const lo of [0, 1]) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = -HALF + 2 * HALF * i / (NX - 1), zz = z0 + (z1 - z0) * j / (NZ - 1);
+      const f = 1 - sm(hW[j] * .55, Math.min(HALF, hW[j] + .1), Math.abs(x)), y = BASE + (hTop[j] - BASE) * f - (lo ? TH : 0); pos.push(x, y, zz); }
+    for (let j = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = at(i, j, 0), b2 = at(i + 1, j, 0), c = at(i, j + 1, 0), d = at(i + 1, j + 1, 0);
+      idx.push(a, c, b2, b2, c, d); const A = at(i, j, 1), B = at(i + 1, j, 1), C = at(i, j + 1, 1), D = at(i + 1, j + 1, 1); idx.push(A, B, C, B, D, C); }
+    const rim = []; for (let i = 0; i < NX; i++) rim.push([i, 0]); for (let j = 1; j < NZ; j++) rim.push([NX - 1, j]); for (let i = NX - 2; i >= 0; i--) rim.push([i, NZ - 1]); for (let j = NZ - 2; j > 0; j--) rim.push([0, j]);
+    for (let k = 0; k < rim.length; k++) { const [i1, j1] = rim[k], [i2, j2] = rim[(k + 1) % rim.length]; const a = at(i1, j1, 0), b2 = at(i2, j2, 0), A = at(i1, j1, 1), B = at(i2, j2, 1); idx.push(a, b2, A, b2, B, A); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const quiltC = new THREE.Color(bedC || '#7a9a98').lerp(new THREE.Color('#efe6d2'), .35).getStyle(), quilt = new THREE.Mesh(geo, toon(quiltC)); quilt.castShadow = quilt.receiveShadow = true;
+    const hull = geo.clone(), hp = hull.attributes.position, hn = hull.attributes.normal; for (let v = 0; v < hp.count; v++) hp.setXYZ(v, hp.getX(v) + hn.getX(v) * .014, hp.getY(v) + hn.getY(v) * .014, hp.getZ(v) + hn.getZ(v) * .014);
+    g.add(quilt, new THREE.Mesh(hull, INK));
+    return g; }; }
+function mossHutId() { return Object.keys(MAPS).find(k => MAPS[k] && MAPS[k].kind === 'inside' && MAPS[k].name === 'Ondine\'s Hut'); }
+{ const _eb = entsBase; entsBase = function (map) { const out = _eb(map), hut = mossHutId(), M = MAPS[map];
+    // 8 Dec (Blaine): the child's drawing no longer lies on the floor by the bed; it's on the table, read from the table's open side
+    if (hut && map === hut) { const tb = (M.set || []).find(p => p.k === 'table' && !p.tip), i = out.findIndex(e => e && e.id === 'note' && e.note);
+      if (tb && i >= 0) out[i] = { ...out[i], x:tb.x, y:tb.y, dy:.65 }; }
+    if (!S.flags.mossDone) return out;
+    if (hut && M && map === MAPS[hut].route) return out.filter(e => !(e && e.id === 'moss'));
+    if (hut && map === hut) { const bed = (M.set || []).find(p => p.k === 'bed');
+      if (bed) out.push({ id:'moss_bed', name:'Moss', model:mossBedModel(rLook('#7a9a98', '#d9e0c8', '#f0caa6', '#3a2a20', { small:true }), bed.c),
+        x:bed.x, y:bed.y + 1, dir:'down', story:true, faces:false, stay:true, talk:() => say(MOSS_ABED) }); }
+    return out; }; }
 // 3 Dec: the sleeping student in the Quillsby halls is really lying down asleep, not standing
 { const _e0 = ents0; ents0 = function (map) { return _e0(map).map(e => e && e.id === 'qh_sleeper' && e.look && !e.model ? { ...e, x:10, y:1, dy:.34, faces:false, model:() => { const o = new THREE.Group(), g = sleeperModel(e.look)(); g.rotation.y = Math.PI / 2; g.position.z = -.3; o.add(g); return o; } } : e); }; }
 // =============================================================================
@@ -20189,11 +20325,12 @@ const MS_SCENES = [
     const bowl = new THREE.Mesh(new THREE.SphereGeometry(.16, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), toon('#f0f0e8')); bowl.position.set(-.1, .82, 0); sc.add(bowl); const soup = new THREE.Mesh(new THREE.CircleGeometry(.14, 16), toon('#e0a040')); soup.rotation.x = -Math.PI / 2; soup.position.set(-.1, .81, 0); sc.add(soup);
     return { pos:[.8, 2.8, 5.6], at:[0, .6, -.4], sky:'#3a2e24' }; },
   sc => { msGround(sc, '#8a7a6a', 'stone'); msBox(sc, 14, 2.2, 1.2, '#9a8a78', 0, 1.1, -1.4, { surf:'stone' }); for (let i = 0; i < 9; i++) msBox(sc, .7, .5, 1.2, '#9a8a78', -6 + i * 1.5, 2.45, -1.4, { surf:'stone' });
-    for (const x of [-3, -.5, 2, 4.5]) { const p = msPerson(sc, x, -1.4, 0, 'ANGER', x * 3 & 7, { dark:true }); p.position.y = 2.2; msBox(sc, .05, 1.2, .05, '#3a2a2a', x + .3, 3.4, -1.4); msBox(sc, .5, .35, .03, '#c8302a', x + .55, 3.8, -1.4); }
+    for (const [x, k] of [[-3.75, 7], [-.75, 7], [2.25, 6], [5.25, 5]]) { const p = msPerson(sc, x, -1.4, 0, 'ANGER', k, { dark:true });   /* 9 Dec, Blaine: in the gaps beside the bricks, not inside them (same people) */ p.position.y = 2.2; msBox(sc, .05, 1.2, .05, '#3a2a2a', x + .3, 3.4, -1.4); msBox(sc, .5, .35, .03, '#c8302a', x + .55, 3.8, -1.4); }
     return { pos:[0, 3.4, 7], at:[0, 2, -1], sky:'#e8a070' }; },
-  sc => { msGround(sc, '#5a4c44', 'stone', 14); for (let i = 0; i < 6; i++) msBox(sc, 2, .3, .6, '#7a6a5a', 0, 2.1 - i * .35, -2.6 + i * .6, { surf:'stone' }); msBox(sc, 1.2, 2, .1, '#4a3022', 2.6, 1, -2.2);
+  sc => { msGround(sc, '#5a4c44', 'stone', 14); for (let i = 0; i < 6; i++) msBox(sc, 2, .3, .6, '#7a6a5a', 0, 2.1 - i * .35, -2.6 + i * .6, { surf:'stone' }); msBox(sc, 1.2, 2, .1, '#4a3022', 2.6, 1, -2.85);
+    msBox(sc, 9, 3.4, .2, '#4a3e36', 0, 1.7, -3.05, { surf:'stone' }); for (const sx of [-1, 1]) msBox(sc, .2, 3.4, 6.8, '#4a3e36', sx * 4.4, 1.7, .3, { surf:'stone' });   // 9 Dec, Blaine: "there should be walls"
     for (let i = 0; i < 4; i++) msPerson(sc, -2.4 + i * .8, 1, .3, ['FEAR', 'HOPE', 'CALM', 'JOY'][i], i, { old:i % 2 === 0 }); msSet(sc, 'candle', 1.4, .4); return { pos:[0, 2.6, 5.6], at:[0, .9, -.6], sky:'#1e1814' }; },
-  sc => { msGround(sc, '#3a3a4a', 'ground'); msSet(sc, 'ferris', 0, -2.4, 0, {}, 1.2); msSet(sc, 'bunting', -2.6, 0); msSet(sc, 'bunting', 2.6, 0); msSet(sc, 'lamp', -3.6, .8); msSet(sc, 'lamp', 3.6, .8);
+  sc => { msGround(sc, '#3a3a4a', 'ground'); msSet(sc, 'ferris', 0, -2.4, 0, { full:true }, 1.2); msSet(sc, 'bunting', -2.6, 0); msSet(sc, 'bunting', 2.6, 0); msSet(sc, 'lamp', -3.6, .8); msSet(sc, 'lamp', 3.6, .8);
     return { pos:[0, 3, 8], at:[0, 2, -2], sky:'#1e2a5a' }; },
   sc => { msGround(sc, '#9a948c', 'stone'); msSet(sc, 'rubble', -2, -1.2); msSet(sc, 'rubble', 2.4, -.6); msSet(sc, 'junk', -3.4, .8); msPerson(sc, 0, 0, .2, null, 2, { kneel:true, dark:true });
     return { pos:[0, 2.2, 4.4], at:[0, .5, 0], sky:'#9a948c' }; },
@@ -20260,14 +20397,15 @@ async function leaveMem() {
 async function ashUpset() {
   const g = B.foeModel, P = g && g.userData.ashP; B.ashShudT0 = performance.now(); B.ashRedT0 = performance.now(); sfx('hurt');
   await wait(300); }
-const ASH_EYE_A = new THREE.Color('#f0e2c4'), ASH_EYE_B = new THREE.Color('#ff3020');
+const ASH_EYE_A = new THREE.Color('#f0e2c4'), ASH_EYE_B = new THREE.Color('#ff3020'), ASH_CRACK_A = new THREE.Color('#ff7a32'), ASH_CRACK_B = new THREE.Color('#ffc060');
 { const _ub = updateBattle; updateBattle = function (dt, t) { _ub(dt, t); if (!B || !B.opt || !B.opt.feelOnly || MEMSC.built) return; const now = performance.now();
     const g = B.foeModel, P = g && g.userData.ashP;
     if (g && B.ashShudT0) { const u = (now - B.ashShudT0) / 1400;                 // a slow, small sway of Ash's figure for 1.4 s, about two rocks a second
       if (u >= 1) B.ashShudT0 = 0; else g.rotation.z += .035 * Math.sin(Math.PI * u) * Math.sin(u * 1.4 * Math.PI * 2 * 1.8); }
     if (P && B.ashRedT0) { const s = (now - B.ashRedT0) / 1000;                  // eyes: 0.7 s ease in, hold, 1.2 s ease out (2.6 s in all)
       let k = s < .7 ? s / .7 : s < 1.4 ? 1 : Math.max(0, 1 - (s - 1.4) / 1.2); k = k * k * (3 - 2 * k); if (s >= 2.6) { B.ashRedT0 = 0; k = 0; }
-      for (const l of P.lights) if (l.eye) { l.o.material.color.copy(ASH_EYE_A).lerp(ASH_EYE_B, k); l.o.scale.setScalar(1 + .9 * k); } } }; }
+      for (const l of P.lights) if (l.eye) { l.o.material.color.copy(ASH_EYE_A).lerp(ASH_EYE_B, k); l.o.scale.setScalar(1 + .9 * k); }
+      const cm = P.embers[0] && P.embers[0].material; if (cm && cm.color) { cm.color.copy(ASH_CRACK_A).lerp(ASH_CRACK_B, k); cm.opacity = Math.min(1, cm.opacity + .4 * k); } } }; }   // 9 Dec, Blaine: the cracks glow with its eyes
 // ---------------------------------------------------------------- performance pass (4 Dec): fewer draw calls, same picture
 // Every little part of a house, an arch or a person was its own draw call (a city was 1,100 to 3,300 a frame, and
 // the same again for the sun's shadow). Once an area is built and before its first frame, the parts that never move
@@ -20477,7 +20615,7 @@ function pfSweep() {
 // which is the hitch you feel as the screen fades back in. Doing that one frame just before the fade-in starts, while
 // the fade is still fully dark, moves the work out of sight. Nothing on screen changes: the frame is behind the fade.
 { const _ft = fadeTo; fadeTo = async function (v, ms) {
-    if (v === 0) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99) post.render(activeScene, activeCam, WASH.time.value); } catch (e) {} }
+    if (v === 0) { try { const f = $('#fade'); if (!PERF.warmDid && f && +getComputedStyle(f).opacity >= .99) post.render(activeScene, activeCam, WASH.time.value); } catch (e) {} }
     return _ft.call(this, v, ms); }; }
 
 // ---- Perf pass, part 3 (5 Dec): one shadow draw per moving piece, not one per part --------------------------------
@@ -20577,7 +20715,7 @@ const _pfEvMemo = new Map();
 // noticeable moment. Now, at the end of each fade to black (entering an area, a battle, a scene), every surface in
 // the scene, on screen or not, gets its shader built then, where nobody can see the pause.
 { const _ft = fadeTo; fadeTo = async function (v, ms) {
-    if (v === 0) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99 && renderer.compile) renderer.compile(activeScene, activeCam); } catch (e) {} }
+    if (v === 0) { try { const f = $('#fade'); if (!PERF.warmDid && f && +getComputedStyle(f).opacity >= .99 && renderer.compile) renderer.compile(activeScene, activeCam); } catch (e) {} }
     return _ft.call(this, v, ms); }; }
 // The same refresh also asked, for each person in a town, whether standing on a tile would cut the way through. That
 // small search now uses a little grid of numbers instead of building text labels for every tile it looks at. It
@@ -20634,6 +20772,50 @@ function pfChunkWorld() {
   PERF.chunkLast = { ms:Math.round(performance.now() - t0), ...st };
 }
 { const _bw = buildWorld; buildWorld = function (...a) { const r = _bw.apply(this, a); try { pfChunkWorld(); } catch (e) { console.warn('chunk pass skipped', e); } return r; }; }
+// 9 Dec, Blaine: "still gets sluggish when walking or looking around, especially after walking into a new area".
+// The dark-screen warm-ups above only drew what the camera could see, and only built shaders. Everything off to the
+// side (the far half of a town, the trees behind you) still had its models and pictures sent to the graphics card the
+// first time you walked or turned toward it, a little stall each time. Now, just before each fade-in, while the screen
+// is still fully dark, the whole scene is drawn once with nothing skipped for being off screen. Every model, picture
+// and shader is ready before you can move. Leaving out off-screen things never changes the picture, so nothing looks
+// different. People and things that appear while you walk get their shaders and pictures ready the moment they
+// appear. PERF.warm = false turns it off.
+PERF.warm = true; PERF.warmLast = null; PERF.warmDid = false;
+const _warmTex = new WeakSet(), _TEXK = ['map', 'normalMap', 'emissiveMap', 'alphaMap', 'aoMap', 'bumpMap', 'roughnessMap', 'metalnessMap', 'gradientMap', 'lightMap', 'specularMap', 'matcap', 'displacementMap'];
+function warmDraw() {
+  if (!PERF.warm || typeof activeScene === 'undefined' || !activeScene || !activeCam) return false;
+  const t0 = performance.now(), off = [];
+  activeScene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; off.push(o); } });
+  try { post.render(activeScene, activeCam, WASH.time.value); } finally { for (const o of off) o.frustumCulled = true; }
+  PERF.warmLast = { ms:Math.round(performance.now() - t0), parts:off.length };
+  return true;
+}
+function warmObjects(list) {   // for people and things that appear mid-play: build their shaders and send their pictures now
+  if (!PERF.warm || !list || !list.length) return;
+  const t0 = performance.now(), seen = new Set(), objs = []; let tex = 0;
+  for (const root of list) root.traverse(o => {
+    if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material) return;
+    let fresh = false;
+    for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+      if (!m) continue; const key = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.isSkinnedMesh ? 's' : '') + (o.isSprite ? 'r' : ''); if (!seen.has(key)) { seen.add(key); fresh = true; }
+      for (const n of _TEXK) { const t = m[n]; if (t && t.isTexture && t.image && !t.isRenderTargetTexture && !_warmTex.has(t)) { _warmTex.add(t); try { renderer.initTexture(t); tex++; } catch (_) {} } }
+    }
+    if (fresh) objs.push(o);
+  });
+  if (objs.length) { const prev = renderer.getRenderTarget();
+    try { renderer.setRenderTarget(post.warmTarget()); renderer.compile({ traverse(f) { for (const o of objs) f(o); }, traverseVisible() {} }, camera, worldScene); }
+    catch (e) { console.warn('warm-up skipped', e); } finally { renderer.setRenderTarget(prev); } }
+  PERF.warmEnts = { ms:Math.round(performance.now() - t0), kinds:objs.length, textures:tex };
+}
+{ const _ft = fadeTo; fadeTo = async function (v, ms) {
+    PERF.fadeV = v; PERF.fadeEnd = performance.now() + Math.max(600, ms || 300) + 40;   // remembered here so the frame loop needn't ask the page each frame
+    if (v === 0 && PERF.warm) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99) PERF.warmDid = warmDraw(); } catch (e) { console.warn('warm-up skipped', e); } }
+    try { return await _ft.call(this, v, ms); } finally { PERF.warmDid = false; } }; }
+{ const _se = syncEnts; syncEnts = function (map, list) {
+    const had = W && W.npcs ? new Set(Object.keys(W.npcs)) : null; const r = _se.apply(this, arguments);
+    try { if (had && W.npcs && scene === 'world') { const add = []; let lit = false; for (const id of Object.keys(W.npcs)) if (!had.has(id)) { const g = W.npcs[id]; add.push(g); g.traverse(o => { if (o.isLight) lit = true; }); }
+      if (add.length) warmObjects(lit ? [worldScene] : add); } } catch (e) {}   // a new glow changes the lighting for everything, so everything gets its new shader at once, not piece by piece as you turn
+    return r; }; }
 // =============================================================================
 //  h59 (5 Dec, Blaine): a thank-you letter for the testers. The first time a tester comes into the world after this
 //  update, a letter from Game Dev Blaine thanks them and gives 2,000 Marks, 20 Insight Quills and 12 Shards of Ash.
@@ -21724,7 +21906,7 @@ const SMOOTH = { cap:true, adapt:true, ratio:null, base:null, floor:1, failed:ne
       if (SMOOTH.base == null) { SMOOTH.base = renderer.getPixelRatio(); SMOOTH.ratio = SMOOTH.base; }
       const mp = typeof S !== 'undefined' && S ? S.map : null; if (mp !== lastMap) { lastMap = mp; SMOOTH.failed.clear(); }   // a new area gets its own chance
       fadeEl = fadeEl || $('#fade');
-      const playing = (scene === 'world' || scene === 'battle') && !(fadeEl && +getComputedStyle(fadeEl).opacity > .01);
+      const fadeOn = PERF.fadeV === undefined ? !!(fadeEl && +getComputedStyle(fadeEl).opacity > .01) : (PERF.fadeV > .01 || now < PERF.fadeEnd), playing = (scene === 'world' || scene === 'battle') && !fadeOn;
       if (!playing || gap <= 0 || gap > 250 || now < quietUntil) { if (!playing) { ivs.length = 0; sum = 0; } return; }
       ivs.push(gap); sum += gap; if (ivs.length > 360) sum -= ivs.shift();
       const avg = sum / ivs.length, cur = renderer.getPixelRatio();
@@ -21759,7 +21941,7 @@ function loopBody(now) {
   if (scene === 'world' && world) rideTick(dt);
   // the aura pill gets its own guarded step, so a hiccup anywhere in the world update can't leave it showing an old title
   if (scene === 'world' && S) { try { const tid = visTier(), hud = $('#aura'), txt = 'Aura: ' + (S.veil > 0 ? tierName(tid) : auraTitleCached()), lab = hud.querySelector('.lab');
-    if (lab.textContent !== txt) lab.textContent = txt; hud.style.color = TIERC[tid]; } catch (err) {} }
+    if (lab.textContent !== txt) lab.textContent = txt; if (hud._c !== TIERC[tid]) { hud._c = TIERC[tid]; hud.style.color = TIERC[tid]; } } catch (err) {} }
   post.render(activeScene, activeCam, t);
 }
 function updateWorld(dt, t) {
@@ -21794,10 +21976,20 @@ function updateWorld(dt, t) {
     }
     const dx = S.x - w.g.position.x, dz = S.y - w.g.position.z; if (dx * dx + dz * dz < 9) w.g.userData.body.rotation.y = Math.atan2(dx, dz) - w.g.rotation.y;
   }
+  WIND.amp.value = RM.on ? 0 : .045;   // 9 Dec: the breeze in the trees; still with Reduce motion on
   if (W.grass) {
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), pos = new THREE.Vector3();
-    const GD = W.grassData; for (let i = 0, n = GD.length; i < n; i++) { const b = GD[i], gx = b.x - px, gz = b.z - pz; const near = gx * gx + gz * gz < .49 ? .5 : 0; e.set(Math.sin(t * 1.8 + b.ph) * .12 + near * .5, b.ry, Math.cos(t * 1.4 + b.ph) * .1 - near * .3); q.setFromEuler(e); s.setScalar(b.s); pos.set(b.x, b.y, b.z); m4.compose(pos, q, s); W.grass.setMatrixAt(i, m4); }   /* perf (5 Dec): plain loop, no per-blade garbage */
-    W.grass.instanceMatrix.needsUpdate = true;
+    // 9 Dec, speed pass (Blaine: "the test build is running sluggish"): every blade of tall grass in the whole area was re-posed every
+    // frame, even the ones off screen and the ones too small to draw. Now, after the first frame in an area, only blades the camera
+    // can see (with a wide margin, so their shadows are covered too) are moved. A blade's pose depends only on the time, so one that
+    // comes into view is posed that same frame exactly as it would have been: the grass looks and moves the same.
+    const G9 = GRASS9, gw = RM.on ? 0 : 1, full = G9.mesh !== W.grass || activeCam !== camera, { m4, q, e, s, pos, sp, fr } = G9;
+    if (!full) { camera.updateMatrixWorld(); G9.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); fr.setFromProjectionMatrix(G9.pm); }
+    // 9 Dec: the tall grass keeps its own sway, a little stronger where the same slow wave as the trees is passing, so a breeze visibly rolls across it
+    const GD = W.grassData; for (let i = 0, n = GD.length; i < n; i++) { const b = GD[i];
+      if (!full) { if (b.s === 0) continue; sp.center.set(b.x, b.y + .3, b.z); if (!fr.intersectsSphere(sp)) continue; }
+      if (b.wph === undefined) b.wph = b.x * .37 + b.z * .23;
+      const gx = b.x - px, gz = b.z - pz; const near = gx * gx + gz * gz < .49 ? .5 : 0, wv = 1 + gw * (.25 + .3 * Math.sin(t * 1.05 + b.wph)); e.set(Math.sin(t * 1.8 + b.ph) * .12 * wv + near * .5, b.ry, Math.cos(t * 1.4 + b.ph) * .1 * wv - near * .3); q.setFromEuler(e); s.setScalar(b.s); pos.set(b.x, b.y, b.z); m4.compose(pos, q, s); W.grass.setMatrixAt(i, m4); }   /* perf (5 Dec): plain loop, no per-blade garbage */
+    G9.mesh = W.grass; W.grass.instanceMatrix.needsUpdate = true;
   }
   updateParticles(dt, t, px, pz);
   // aura atmosphere
@@ -21873,7 +22065,14 @@ function nameEntry(sub, o = {}) {
       draw(); };
     const C = () => cells().length;
     selectHandler = b => { const n = C();
-      if (b === 'left') idx = (idx - 1 + n) % n; else if (b === 'right') idx = (idx + 1) % n; else if (b === 'up') idx = Math.max(0, idx - 10); else if (b === 'down') idx = Math.min(n - 1, idx + 10);
+      // 9 Dec (Blaine): left and right stay on the row you're on and wrap round it (left from A goes to J, not OK);
+      // up and down go to the key straight above or below, going by where the keys really sit (wide keys included).
+      if (b === 'left' || b === 'right' || b === 'up' || b === 'down') { const R = [...grid.children].map(d => { const r = d.getBoundingClientRect(); return { y:Math.round(r.top), x:r.left + r.width / 2 }; });
+        const rows = [...new Set(R.map(r => r.y))].sort((p, q) => p - q), me = R[idx];
+        if (!me || R.length !== n) { if (b === 'left') idx = (idx - 1 + n) % n; else if (b === 'right') idx = (idx + 1) % n; else if (b === 'up') idx = Math.max(0, idx - 10); else idx = Math.min(n - 1, idx + 10); }
+        else if (b === 'left' || b === 'right') { const row = R.map((r, i) => i).filter(i => R[i].y === me.y).sort((p, q) => R[p].x - R[q].x), k = row.indexOf(idx);
+          idx = row[(k + (b === 'right' ? 1 : -1) + row.length) % row.length]; }
+        else { const ri = rows.indexOf(me.y) + (b === 'down' ? 1 : -1); if (ri >= 0 && ri < rows.length) { let best = idx, bd = Infinity; R.forEach((r, i) => { if (r.y === rows[ri]) { const dd = Math.abs(r.x - me.x); if (dd < bd) { bd = dd; best = i; } } }); idx = best; } } }
       else if (b === 'a') return act(); else if (b === 'b') { if (!inp.value && o.back) return bk.onclick({ stopPropagation(){} }); inp.value = inp.value.slice(0, -1); sfx('back'); } else if (b === 'menu') return finish(); else return;
       if (b !== 'b') sfx('tick'); draw(); };
     inp.value = o.start || ''; inp.oninput = () => { const v = clean(inp.value); if (v !== inp.value) inp.value = v; };
@@ -22073,7 +22272,7 @@ async function ending(final, kind) {
   const head = t => t ? `<span class="mi" style="background:${TYPES[t].c}"></span>${TYPES[t].name}` : '';
   const pages = [];
   if (none) pages.push({ k:'Nothing', h:'Nobody minds', p:'Wren begged, and you did nothing. The Hush came up out of the Stillwell like water rising in a cellar, and everything everyone had ever refused to feel came with it. The Manifs you carried turned on the people around you. The people stopped minding. Then you did too.', extra:'<p style="font-size:14px;color:var(--muted)">There is no rebuilding after this. There is nobody left who wants to. What follows is the weather you walked in, and what you carried, for whoever finds this Codex.</p><p style="font-size:14px;color:var(--muted)">Some got out. The Dragon\'s Table packed up the maps and Lio and went west. Clover went too, complaining the whole way and carrying as many books as she could, and she is safe. Evander got Highcrest\'s young fighters out ahead of it, every one of them, and walked out last, untouched. Out past the mainland, the far places never felt it: the gates were chained shut behind the last people through, and Ashlynn\'s coast never went quiet at all.</p>' });
-  if (none) pages.push({ k:'The roads out', h:'Some got away', p:'Not everyone stayed to go grey. Many saw it coming and left the Welkin while the roads were still open: carts, families, a battered wagon loaded with dice and rulebooks and a sleepy kid, all rolling west, unharmed. A red-haired woman from a cabin in the pines went with them, very much against her will. She took a cart of good books and a baseball bat, and complained the whole way, and was perfectly safe. Out past the coast, where the grey can\'t cross the water, a woman with an orange kayak paddles between the islands, safe too. Wherever they went, they are still minding. Still feeling everything. Still playing.' });
+  if (none) pages.push({ k:'The roads out', h:'Some got away', p:'Not everyone stayed to go grey. Many saw it coming and left the Welkin while the roads were still open: carts, families, a battered wagon loaded with dice and rulebooks and a sleepy kid, all rolling west, unharmed.</p><p>A red-haired woman from a cabin in the pines went with them, very much against her will. She took a cart of good books and a baseball bat, complained the whole way, and was perfectly safe. Out past the coast, where the grey can\'t cross the water, a woman with an orange kayak paddles between the islands, safe too.</p><p>Morwen, Saffi, Brand, Tam, Lio, Clover, Ashlynn and Evander were never touched by it. Every one of them was gone before things got bad.</p><p>Wherever they went, they are still minding. Still feeling everything. Still playing.' });
   else if (doom) pages.push({ k:'The Grand Chord', h:`The Hymn of ${pname()}`, p:'The Chord goes out through all ten Hearts at once. In Larkhollow the dancing stops. In Emberwick the forges go cold with the hammers still raised. Mothers put down their children and forget to pick them up. Across the Welkin, every person stands where the note found them, and waits for your word.', extra:`<p style="font-size:14px;color:var(--muted)">The cities still stand. Nobody will ever burn one again. Nobody will ever build one again, either. The fields go to seed. The Numbed eat when they are told to eat. Some of them are not told in time. The Hollow Choir's grey banners hang in every square, and every face beneath them turns toward you when you pass. ${S.flags.wrenFallen ? 'On the Archive steps, Wren sits with her hands in her lap.' : 'Wren was never seen again.'} ${choir().burned ? 'At the Long Siding, a cat still sits on the rails by a burned-out station.' : ''}</p>` });
   else if (final) pages.push({ k:'The Stillwell', h:'The Welkin wakes', p:'Beneath Vellum, ten colours seep back into the water. Above, the whole Welkin feels everything at once: the grief and the joy, the rage and the trust. It is loud. It hurts. It is alive.', extra:'<p style="font-size:14px;color:var(--muted)">The Numbed of every city remember how to cry, and how to laugh, and how to be angry about the years they lost. Nobody calls it a happy ending. Everybody calls it an ending they can feel.</p>' });
   pages.push(
@@ -22176,6 +22375,141 @@ async function testTitle() {
   buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
   await fadeTo(0, 400); toast(MAPS[S.map].name, 'Test checkpoint · nothing is saved');
   await thanksLetter();   // 5 Dec: the test build shows the testers' letter every time the page opens
+}
+// =============================================================================
+//  TESTER JUMP PANEL (9 Dec, Blaine: "Lets go through the things worth doing"). TEST BUILD ONLY: Menu → Jump to… lets a tester go
+//  straight to any place, stand in front of any person or thing that talks (and start the conversation), or set a story point
+//  (each feeling's city event and Heart, the road errands, or a whole checkpoint) without playing up to it. The menu item is only
+//  added when TEST_BUILD is on, so none of this can be reached in the live game. Nothing here saves: the test build never saves.
+// =============================================================================
+const TJ_ORDER = { hub:0, still:1, way:2, route:3, city:4 };
+const tjRow = it => `<span class="rowname">${it.label}${it.sub ? `<br><small>${it.sub}</small>` : ''}</span>`;
+const tjDim = M => ({ w:M.w || (M.tiles[0] || []).length, h:M.h || M.tiles.length });
+function tjTop(id) { let n = 0; while (MAPS[id] && MAPS[id].kind === 'inside' && MAPS[id].route && MAPS[MAPS[id].route] && n++ < 6) id = MAPS[id].route; return id; }
+function tjGroups() {
+  const G = new Map([['HOME', []], ...WHEEL.map(t => [t, []]), ['ELSE', []]]);
+  for (const id of Object.keys(MAPS)) { const M = MAPS[id]; if (!M || !M.tiles || !M.tiles.length) continue;
+    const top = tjTop(id), T = MAPS[top] || M, v = WHEEL.includes(M.vibe) ? M.vibe : WHEEL.includes(T.vibe) ? T.vibe : null;
+    G.get(v || (top === 'vellum' || top === 'stillwell' || T.kind === 'hub' || T.kind === 'still' ? 'HOME' : 'ELSE')).push(id); }
+  const rank = id => { const M = MAPS[id]; return M.kind === 'inside' ? 9 : (TJ_ORDER[M.kind] ?? 6); };
+  for (const L of G.values()) L.sort((a, b) => rank(a) - rank(b) || String(MAPS[a].name || a).localeCompare(String(MAPS[b].name || b)));
+  return [...G.entries()].filter(([, L]) => L.length);
+}
+const tjGroupName = k => k === 'HOME' ? 'Vellum and the Stillwell' : k === 'ELSE' ? 'Far places and everything else' : `${TYPES[k].name} · ${WAYTOWNS[k].name}, ${ROUTES[k].name}, ${TOWNS[k].name}`;
+function tjMapSub(id) { const M = MAPS[id];
+  if (M.kind === 'inside') return `Indoors · in ${(MAPS[M.route] && MAPS[M.route].name) || M.sub || ''}`;
+  return ({ hub:'Town', still:'Below the Archive', way:'Way town', route:'Road', city:'City' })[M.kind] || M.sub || ''; }
+function tjSpot(id) { const M = MAPS[id], { w, h } = tjDim(M);
+  if (M.entryS) return [M.entryS.x, M.entryS.y, 'up'];
+  if (M.kind === 'inside') return [Math.floor(w / 2), h - 2, 'up'];
+  if (M.start) return [M.start[0], M.start[1], 'up'];
+  if (id === 'vellum') return [16, 18, 'up'];
+  return [Math.floor(w / 2), Math.floor(h / 2), 'down']; }
+async function tjWarp(id, x, y, dir) { closeSheet(); setRun(false); await changeMap({ map:id, x, y, dir:dir || 'down' }); ENTC.t = 0; }
+async function tjPickArea(title) {
+  const groups = tjGroups();
+  const gi = await listChoose(groups, { title, sub:'Test build only. Pick a part of the world.', render:([k, L]) => tjRow({ label:tjGroupName(k), sub:`${L.length} areas` }) });
+  if (gi < 0) return null;
+  const L = groups[gi][1];
+  const i = await listChoose(L, { title:tjGroupName(groups[gi][0]), sub:'Pick an area.', render:id => tjRow({ label:MAPS[id].name || id, sub:tjMapSub(id) + (id === S.map ? ' · you are here' : '') }) });
+  return i < 0 ? undefined : L[i];
+}
+// Everyone and everything you can talk to or read in an area, plus a Heart's shrine or the Hush where the area has one.
+function tjPeople(id) {
+  let L = []; try { L = ents0(id); } catch (e) { try { L = entsBase(id); } catch (e2) { L = []; } }
+  const out = L.filter(e => e && typeof e.talk === 'function' && !e.invisible && !e.item && !e.manifComp && !e.rift)
+    .map(e => ({ e, label:e.note ? 'Something to read' : spk(e), sub:(e.story || /^evs?_/.test(e.id) ? 'Story · ' : e.manif ? 'Manif · ' : '') + e.id }));
+  const M = MAPS[id];
+  for (let y = 0; y < M.tiles.length; y++) for (let x = 0; x < M.tiles[y].length; x++) if (M.tiles[y][x] === 'X')
+    out.unshift({ shrine:[x, y], label:M.kind === 'still' ? 'The Hush' : `The Heart of ${TYPES[M.vibe] ? TYPES[M.vibe].name : 'this place'}`, sub:'Shrine' });
+  return out;
+}
+// Stand on a free tile next to them, facing them. Returns true if you ended up beside them.
+function tjBeside(eid, ex, ey) {
+  const cur = ents(S.map).find(o => o.id === eid) || { x:ex, y:ey };
+  const free = (x, y) => { const t = tileAt(x, y); return t != null && !SPACE_BLOCK(t) && !entAt(x, y) && !(typeof trainAt === 'function' && trainAt(x, y)); };
+  for (const [dx, dy, dir] of [[0, 1, 'up'], [-1, 0, 'right'], [1, 0, 'left'], [0, -1, 'down']]) { const x = cur.x + dx, y = cur.y + dy;
+    if (!free(x, y)) continue; S.x = x; S.y = y; S.dir = dir; placePlayer(true); return true; }
+  for (const [dx, dy, dir] of [[0, 2, 'up'], [-2, 0, 'right'], [2, 0, 'left'], [0, -2, 'down']]) { const x = cur.x + dx, y = cur.y + dy;   // across a counter
+    if (!free(x, y)) continue; S.x = x; S.y = y; S.dir = dir; placePlayer(true); return false; }
+  return false;
+}
+async function tjPeoplePanel(id) {
+  if (!id) id = await tjPickArea('Jump to a person'); if (!id) return false;
+  const P = tjPeople(id);
+  const i = await listChoose(P, { title:`People in ${MAPS[id].name || id}`, sub:'Pick who to stand in front of.', empty:'Nobody here talks right now.', render:tjRow });
+  if (i < 0) return false;
+  const p = P[i];
+  const how = await choose([{ label:'Talk to them now' }, { label:'Just take me there' }, 'Back'], { layout:'center' }); if (how < 0 || how === 2) return false;
+  closeSheet();
+  if (p.shrine) { const [x, y] = p.shrine; await tjWarp(id, x, y + 1, 'up'); S.x = x; S.y = y + 1; S.dir = 'up'; placePlayer(true); if (how === 0) await interact(); return true; }
+  const e = p.e; await tjWarp(id, e.x, e.y + 1, 'up');
+  const close = tjBeside(e.id, e.x, e.y);
+  if (how === 0) { const now = ents(S.map).find(o => o.id === e.id);
+    if (close && now) await interact();
+    else if (now) await now.talk();
+    else await say('(Test build: they aren\'t here right now. Something in the story has moved them.)'); }
+  return true;
+}
+function tjEvText(t) { const s = (S.ev || {})[t] || {}, h = S.hearts && S.hearts[t];
+  const ev = !s.st ? 'Event not started' : s.st >= 9 ? (s.dark ? 'Event finished the dark way' : 'Event finished the kind way') : `Event under way (step ${s.st})`;
+  return `${ev} · Heart ${h ? 'settled' : 'not settled'}`; }
+async function tjRebuild(note) { ENTC.t = 0; await fadeTo(1, 400); try { buildWorld(S.map); } catch (e) { console.error(e); } try { playMusic(themeFor(S.map)); } catch (e) {} await fadeTo(0, 400); if (note) toast(note, 'Test build'); }
+async function tjFeeling(t) {
+  for (;;) {
+    const opts = [{ label:'Event not started', sub:'and the Heart not settled', k:'none' }, { label:'Event under way', sub:'you have agreed to help; the Heart not settled', k:'on' },
+      { label:'Event finished, the kind way', sub:'the Heart not settled yet', k:'kind' }, { label:'Event finished, the dark way', sub:'the Heart not settled yet', k:'dark' },
+      { label:'Heart settled', sub:'the event finished the kind way if it wasn\'t finished', k:'heart' },
+      { label:`Go to ${TOWNS[t].name}`, sub:'stand at the way into the city', k:'go' }, { label:`People in ${TOWNS[t].name}`, sub:'jump to someone there', k:'ppl' }];
+    const i = await listChoose(opts, { title:`${TYPES[t].name} · ${TOWNS[t].name}`, sub:tjEvText(t), render:tjRow }); if (i < 0) return false;
+    const k = opts[i].k, E = (S.ev = S.ev || {});
+    if (k === 'go') { const C = MAPS[TOWNS[t].id], [x, y, d] = tjSpot(TOWNS[t].id); await tjWarp(C ? TOWNS[t].id : S.map, x, y, d); return true; }
+    if (k === 'ppl') { if (await tjPeoplePanel(TOWNS[t].id)) return true; continue; }
+    if (k === 'none') { E[t] = { st:0 }; delete S.hearts[t]; }
+    if (k === 'on') { E[t] = { st:1 }; delete S.hearts[t]; }
+    if (k === 'kind') { E[t] = { st:9, sc:9 }; delete S.hearts[t]; }
+    if (k === 'dark') { E[t] = { st:9, sc:9, dark:1 }; delete S.hearts[t]; }
+    if (k === 'heart') { if (!E[t] || E[t].st < 9) E[t] = { st:9, sc:9 }; S.hearts[t] = 1; }
+    closeSheet(); await tjRebuild(`${TYPES[t].name}: ${tjEvText(t)}`);
+  }
+}
+function tjErrands() { const out = [];
+  for (const k of Object.keys(FAVORS)) { if (typeof FAVORS[k] !== 'function') continue; let who = null, where = null;
+    for (const t of WHEEL) { const R = ROUTES[t], n = R && (R.npcs || []).find(n => n.id === k); if (n) { who = n.name; where = R; break; } }
+    out.push({ k, flag:k + 'Done', who:who || (k[0].toUpperCase() + k.slice(1)), where }); }
+  return out; }
+async function tjErrandPanel() {
+  for (;;) { const L = tjErrands();
+    const i = await listChoose(L, { title:'Errands on the roads', sub:'Pick one to switch it between done and not done.', render:it => tjRow({ label:it.who, sub:`${S.flags[it.flag] ? 'Done' : 'Not done'}${it.where ? ' · ' + it.where.name : ''}` }) });
+    if (i < 0) return false; const it = L[i];
+    if (S.flags[it.flag]) delete S.flags[it.flag]; else S.flags[it.flag] = 1;
+    closeSheet(); await tjRebuild(`${it.who}: ${S.flags[it.flag] ? 'done' : 'not done'}`); }
+}
+async function tjStory() {
+  for (;;) {
+    const opts = [...WHEEL.map(t => ({ t, label:`${TYPES[t].name} · ${TOWNS[t].name}`, sub:tjEvText(t) })), { k:'err', label:'Errands on the roads', sub:'help someone on a road, or undo it' }, { k:'cp', label:'Load a checkpoint', sub:'replaces this whole journey' }];
+    const i = await listChoose(opts, { title:'Story points', sub:'Test build only. This sets the story flags; anything else a scene would have changed stays as it is.', render:tjRow });
+    if (i < 0) return false; const o = opts[i];
+    if (o.t) { if (await tjFeeling(o.t)) return true; continue; }
+    if (o.k === 'err') { await tjErrandPanel(); continue; }
+    const c = await choose([{ label:'Before the final battle' }, { label:'After the light ending' }, { label:'After the dark ending' }, 'Back'], { layout:'center' }); if (c < 0 || c === 3) continue;
+    closeSheet(); await fadeTo(1, 400); S = makeTestSave(['final', 'good', 'dark'][c]); if (S.flags.restored) applyRestored(); ENTC.t = 0;
+    buildWorld(S.map); playMusic(themeFor(S.map)); await fadeTo(0, 400); toast(MAPS[S.map].name, 'Test checkpoint · nothing is saved');
+    if (applyRestored.done && !S.flags.restored) await say('(Test build: the world still looks restored from the light ending. Reload the page for a clean one.)');
+    return true;
+  }
+}
+async function testJump() {
+  if (!TEST_BUILD) return false;
+  for (;;) {
+    const c = await choose([{ label:'A place', sub:'any area in the world, indoors too' }, { label:'A person', sub:'stand in front of anyone, and talk' }, { label:'A story point', sub:'events, Hearts, errands, checkpoints' }, 'Back'], { layout:'center' });
+    if (c < 0 || c === 3) return false;
+    let done = false;
+    if (c === 0) { const id = await tjPickArea('Jump to a place'); if (id) { const [x, y, d] = tjSpot(id); await tjWarp(id, x, y, d); done = true; } }
+    if (c === 1) done = await tjPeoplePanel();
+    if (c === 2) done = await tjStory();
+    closeSheet(); if (done) return true;
+  }
 }
 async function finish(a) {
   await fadeTo(1, 500); $('#ending').classList.add('hidden');
