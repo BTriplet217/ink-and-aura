@@ -22,7 +22,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #bottom{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;width:min(660px,94vw);display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:35;pointer-events:none}
 #bottom>*{pointer-events:auto}
 #dlg{width:100%;padding:16px 20px 14px;font-size:16px;line-height:1.5;cursor:pointer}
-#dlg .txt{display:block;height:4.5em;overflow:hidden}#dlg.narr .txt{height:4.5em}#dlg.hold .txt{overflow-y:auto}
+#dlg .txt{display:flex;flex-direction:column;height:4.5em;overflow:hidden;text-align:left}#dlg .txt .tin{display:block;margin:auto 0;width:100%}#dlg.narr .txt{height:4.5em}#dlg.hold .txt{overflow-y:auto}
 #dlg .who{position:absolute;top:-17px;left:16px;background:var(--ink);color:var(--gold);font:19px 'IM Fell English SC',serif;padding:3px 14px 4px;border-radius:8px;letter-spacing:.5px}
 .card .mu{display:block;font-weight:800;font-size:11px;letter-spacing:.02em;margin-top:2px}.card .mu.s{color:#2f7a33}.card .mu.w{color:#9a4a2a}
 #dlg .nm-it{color:#6a3d9a;font-weight:700}#dlg.narr .nm-it{color:#d6b8f4}#dlg.you .nm-it{color:#5e3590}.opt .itico{flex:0 0 auto;margin-right:10px}.opt .itx{display:flex;flex-direction:column;min-width:0;flex:1}.opt .itx .sub{margin-left:0;text-align:left}#toast .itico{vertical-align:middle;margin-right:4px}#dlg .nm-pl{color:#0f4f57;font-weight:700}#dlg .nm-pp{color:#8a3d1a;font-weight:700}
@@ -1633,7 +1633,13 @@ const nm = m => m.nick || SPECIES[m.sp].name;
 const typeOf = m => SPECIES[m.sp].type;
 const tierOfSp = sp => SPECIES[sp].tier;
 function movesFor(type, lvl) { return LEARN[type].filter((k, i) => lvl >= LEARN_AT[i]); }
-function movesForSp(sp, lvl) { const d = SPECIES[sp]; if (sp === 'HUSH') return LEARN[d.type].slice(); const a = movesFor(d.type, lvl); if (d.dyad) for (const [i, k] of LEARN[d.type2].entries()) if (i >= 2 && lvl >= LEARN_AT[i]) a.push(k); return a; }
+function movesForSp(sp, lvl) { const d = SPECIES[sp]; if (sp === 'HUSH') return LEARN[d.type].slice(); const a = movesFor(d.type, lvl); if (d.dyad) for (const [i, k] of LEARN[d.type2].entries()) if (i >= 2 && lvl >= LEARN_AT[i]) a.push(k);
+  if (lvl >= NB_AT) { const k = nbMove(sp); if (k && !a.includes(k)) a.push(k); } return a; }
+// 10 Dec: each of a family's four lines learns one Expression from a neighbouring feeling at level 18 (that feeling's core attack).
+// Lines 1 and 3 lean one way round the wheel, lines 2 and 4 the other. Hearts, two-feeling Manifs and the Hush keep what they had.
+const NB_AT = 18;
+function nbMove(sp) { const d = SPECIES[sp]; if (!d || d.dyad || sp === 'HUSH') return null; const r = ROSTER.find(x => x[0] === sp); if (!r || r[3] > 3 || r[1] !== d.type) return null;
+  const nb = wAt(wIdx(d.type) + (r[3] % 2 ? 1 : -1)); return LEARN[nb] ? LEARN[nb][2] : null; }
 function effOn(atk, m) { const d = SPECIES[m.sp]; return d.dyad ? (eff(atk, d.type) + eff(atk, d.type2)) / 2 : eff(atk, d.type); }
 const pillsOf = sp => { const d = SPECIES[sp]; return pill(d.type) + (d.type2 ? ' ' + pill(d.type2) : ''); };
 function newManif(sp, lvl) {
@@ -2485,7 +2491,7 @@ function buildPerson(L) {
       add(new THREE.CylinderGeometry(.018, .018, .1, 8), '#4a3424', [0, .02, 0], { to:sw }); add(new THREE.BoxGeometry(.15, .03, .04), '#8a7a5a', [0, -.04, 0], { to:sw });
       add(new THREE.BoxGeometry(.04, .58, .014), k === 'flamesword' ? '#c8b8a8' : '#d8dce4', [0, -.34, 0], { to:sw, ink:1.04 });
       if (k === 'flamesword') for (let i = 0; i < 7; i++) { const f = glow(i % 2 ? '#ff7a2a' : '#ffc04a', .16 + (i % 3) * .05, .8); f.position.set((i % 2 ? .025 : -.025), -.1 - i * .08, 0); sw.add(f); } } }
-  if (L.kit && typeof KITS !== 'undefined' && KITS[L.kit]) KITS[L.kit]({ add, inner, arms, hands, legs, B, L, rAt:y => B.waist + (B.sh * .92 - B.waist) * ((y - .52) / .3) });
+  if (L.kit && typeof KITS !== 'undefined' && KITS[L.kit]) KITS[L.kit]({ add:(geo, c, pos, o = {}) => add(softPanel(geo, pos, o), c, pos, o), inner, arms, hands, legs, B, L, rAt:y => B.waist + (B.sh * .92 - B.waist) * ((y - .52) / .3) });
   // Less cartoon, more sprite: a smaller head on the same body (everything from the chin up shrinks together),
   // plus tailoring details: lapels, a shirt at the neck, shoulder seams, and mitten hands with a thumb.
   { const HK = L.small ? .96 : .86, py = .86, box = new THREE.Box3();   // 27 Nov: closer to the concept art's proportions
@@ -4260,6 +4266,23 @@ function buildBurnt(h) {
 //  A look names its kit (kit:'tam'); buildPerson calls it once the body, hair and gear are on.
 //  Body frame: waist y .53, shoulders .79, head .96; +z is the front.
 // =============================================================================
+// 10 Dec (Blaine: softer, fitted outfits for the friends): a flat box in a friend's costume is remade as soft cloth. Its corners are
+// rounded, it thins toward its edges like a padded panel, and a panel on the torso curves round the body instead of standing off it
+// as a flat slab. Built once with the figure; nothing changes per frame.
+function softPanel(geo, pos, o) {
+  if (!geo || geo.type !== 'BoxGeometry' || !geo.parameters) return geo;
+  const { width:w, height:h, depth:d } = geo.parameters, mn = Math.min(w, h); if (mn < .012) return geo;
+  const sw = Math.max(2, Math.min(8, Math.round(w / .014))), sh = Math.max(2, Math.min(8, Math.round(h / .014)));
+  const g = new THREE.BoxGeometry(w, h, d, sw, sh, 1), a = g.attributes.position, r = mn * .32, ix = w / 2 - r, iy = h / 2 - r;
+  const bend = !o.to && w >= .045 && d <= .04 ? (pos && pos[2] < 0 ? -1 : 1) / (2 * .17) : 0;
+  for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+    const cx = Math.max(-ix, Math.min(ix, x)), cy = Math.max(-iy, Math.min(iy, y)), dx = x - cx, dy = y - cy, l = Math.hypot(dx, dy);
+    if (l > 1e-6) { const c = Math.max(Math.abs(dx), Math.abs(dy)); x = cx + dx / l * c; y = cy + dy / l * c; }
+    const f = Math.min(1, (w / 2 - Math.abs(x)) / r, (h / 2 - Math.abs(y)) / r), sm = f <= 0 ? 0 : f * f * (3 - 2 * f);
+    z *= .45 + .55 * sm;                                    // padded: full thickness in the middle, thinner at the edge
+    z -= bend * x * x;                                      // follows the curve of the chest or back
+    a.setXYZ(i, x, y, z); }
+  g.computeVertexNormals(); geo.dispose(); return g; }
 const KITS = (() => {
   const PI = Math.PI, Box = (a, b, c) => new THREE.BoxGeometry(a, b, c), Cyl = (a, b, h, n = 12, open) => new THREE.CylinderGeometry(a, b, h, n, 1, !!open), Sph = (r, a = 10, b = 8) => new THREE.SphereGeometry(r, a, b),
     Tor = (r, t, arc = PI * 2) => new THREE.TorusGeometry(r, t, 8, 18, arc), Cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n);
@@ -4268,7 +4291,7 @@ const KITS = (() => {
   const scarf = (K, c, r = .1, t = .042, y = .83) => { K.add(Tor(r, t), c, [0, y, .008], { rot:[PI / 2, 0, 0], ink:1.05 }); K.add(Tor(r * .82, t * .8), new THREE.Color(c).multiplyScalar(.82).getStyle(), [0, y + .03, 0], { rot:[PI / 2 + .12, 0, 0], ink:0 }); };
   const pouch = (K, x, z, y = .47, c = LEA, s = 1) => { const ry = Math.atan2(x, z); K.add(Box(.085 * s, .09 * s, .05 * s), c, [x, y, z], { rot:[0, ry, 0], ink:1.05 }); K.add(Box(.09 * s, .034 * s, .056 * s), LEAD, [x, y + .032 * s, z], { rot:[0, ry, 0] }); K.add(Box(.02, .02, .012), BRASS, [x + Math.sin(ry) * .03 * s, y + .012, z + Math.cos(ry) * .03 * s], { rot:[0, ry, 0] }); };
   const belt = (K, y, c = LEA, tilt = 0, w = .04, r = null) => { const R = (r || K.B.waist) + .022; K.add(Cyl(R, R * 1.02, w, 18), c, [0, y, 0], { rot:[0, 0, tilt], ink:1.04 }); K.add(Box(.05, w * 1.15, .016), STEEL, [Math.sin(tilt) * .02, y, R + .004]); K.add(Box(.026, w * .6, .02), LEAD, [0, y, R + .008]); };
-  const vial = (K, x, z, y, c) => { K.add(Box(.006, .05, .006), LEAD, [x, y + .045, z]); K.add(Cyl(.016, .016, .05, 8), c, [x, y, z], { ink:1.05 }); K.add(Cyl(.012, .012, .014, 8), BRASS, [x, y + .03, z]); };   // a plain stoppered glass bottle on the belt (costume, so it doesn't glow)
+  const vial = () => {};   // 10 Dec: no props on the friends (only Ashlynn's paddle), so the belt bottles are gone   // a plain stoppered glass bottle on the belt (costume, so it doesn't glow)
   const strap = (K, tilt, c = LEA, w = .034) => { K.add(Box(w, .44, .014), c, [0, .675, K.rAt(.675) + .018], { rot:[.12, 0, tilt] }); K.add(Box(w, .44, .014), c, [0, .675, -K.rAt(.675) - .012], { rot:[-.12, 0, -tilt] }); K.add(Box(w * 1.3, .03, .018), BRASS, [Math.sin(-tilt) * .09, .675 + Math.cos(tilt) * .09, K.rAt(.76) + .024], { rot:[.12, 0, tilt] }); };
   const freckles = (K, c, gold) => { const m = new THREE.MeshBasicMaterial({ color:c }), g2 = gold ? new THREE.MeshBasicMaterial({ color:gold }) : m;
     for (const [x, y, k] of [[.07, .935, 0], [.092, .928, 1], [.082, .916, 0], [.03, .93, 0], [.055, .922, 1]]) for (const sx of [-1, 1]) { const d = new THREE.Mesh(Sph(.0028, 5, 4), k ? g2 : m); d.position.set(sx * x, y, .15 - x * .12); K.inner.add(d); } };
@@ -4290,7 +4313,7 @@ const KITS = (() => {
       strap(K, .6); belt(K, .535, LEA, 0, .045); belt(K, .47, LEAD, .13, .038);
       const R = B.waist + .05; for (const a of [-1.1, -.55, .55, 1.1, 2.3, -2.3]) pouch(K, Math.sin(a) * R, Math.cos(a) * R, .455, a > 0 ? LEA : LEAL, a * a < .4 ? .85 : 1);
       vial(K, .035, R + .01, .415, '#5a7a9a'); vial(K, -.2, R * .55, .43, '#7a8a8a');
-      for (const [x, c] of [[-.05, STEEL], [-.08, BRASS], [.1, STEEL]]) K.add(Cyl(.008, .008, .12, 6), c, [x, .44, R - .005], { rot:[0, 0, x] });      // wrenches and drivers tucked in the belt
+      // 10 Dec: the wrenches and drivers that were tucked in the belt are gone (no props)      // wrenches and drivers tucked in the belt
       for (const i of [0, 1]) { const el = bracer(K, i, BRASS, .13, '#5a4424'); K.add(Box(.016, .055, .012), '#5a4424', [0, -.115, B.arm * 1.24], { to:el }); for (const y of [-.09, -.14]) K.add(Sph(.006, 5, 4), '#d8c080', [0, y, B.arm * 1.27], { to:el });   // a riveted brass bracer
         K.add(Cyl(B.arm * 1.2, B.arm * 1.12, .045, 10), '#8e8e88', [0, -.022, 0], { to:el });                                                  // rolled grey shirt sleeve
         K.add(Sph(B.arm * 1.08, 10, 8), LEA, [0, 0, 0], { to:K.hands[i], sc:[1.05, 1.2, .9] }); }                                            // leather gloves
@@ -4367,10 +4390,10 @@ const KITS = (() => {
       const ck = new THREE.CylinderGeometry(B.sh * 1.12, B.hip * 2.15, .62, 18, 1, true, PI * .2, PI * 1.6); K.add(ck, moss, [0, .49, -.01], { mo:DS, ink:1.04 }); ragHem(K, .18, B.hip * 2.1, moss, 13, .15, mossD);   // the cloak, open at the front, ragged at the hem
       for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2; K.add(Sph(.05, 8, 6), i % 2 ? fur : '#a89878', [Math.sin(a) * (B.sh * .95), .805 + (i % 3) * .006, Math.cos(a) * (B.sh * .8) - .01], { ink:0, sc:[1, .75, 1] }); }   // fur collar
       K.add(Cyl(.03, .03, .012, 12), '#c8c8d4', [.01, .77, K.rAt(.77) + .05], { rot:[PI / 2 - .15, 0, 0] }); K.add(Sph(.011, 6, 5), '#8a8a94', [.01, .77, K.rAt(.77) + .058]);                                    // silver clasp
-      K.add(Tor(.07, .004, PI), '#6a8a4a', [0, .8, .05], { rot:[.6, 0, PI] }); K.add(Cyl(.011, .011, .04, 8), '#6a9a5a', [0, .715, K.rAt(.715) + .03]);   // a little bottle on a cord
+         // 10 Dec: the little bottle on a cord is gone (no props)
       for (const sx of [-1, 1]) K.add(Box(.006, .2, .006), mossD, [sx * .035, .66, K.rAt(.66) + .008], { rot:[.12, 0, 0] });                                                                                     // bodice seams
       belt(K, .545, LEA, 0, .045); belt(K, .495, LEAD, -.12, .036); const R = B.waist + .045; pouch(K, Math.sin(.95) * R, Math.cos(.95) * R, .455, LEA, 1.05); pouch(K, Math.sin(-1) * R, Math.cos(-1) * R, .46, LEAL, .85);
-      K.add(Cyl(.02, .024, .06, 8), '#5a9a4a', [.07, .41, R + .01], { ink:1.05 }); K.add(Cyl(.009, .012, .025, 8), '#c9a24a', [.07, .45, R + .01]);                                                              // the green bottle
+      // 10 Dec: the green bottle is gone (no props)                                                              // the green bottle
       { const gm = new THREE.MeshBasicMaterial({ color:0xb89a4a }), z = B.hip * 1.62, tr = (w, h, x, y, rz) => { const m = new THREE.Mesh(Box(w, h, .004), gm); m.position.set(x, y, z - Math.abs(x) * .25); m.rotation.set(-.3, 0, rz); K.inner.add(m); };
         tr(.012, .09, 0, .3, 0); for (const sx of [-1, 1]) { tr(.008, .06, sx * .022, .345, sx * -.7); tr(.007, .045, sx * .04, .325, sx * -1.1); tr(.006, .04, sx * .012, .365, sx * -.3); tr(.006, .03, sx * .02, .262, sx * 1); } }   // the golden tree at the hem
       K.add(Cyl(B.hip * 1.75, B.hip * 1.84, .05, 18, true), '#7a6a3a', [0, .2, 0], { mo:DS, ink:0 });                                                                                                           // underskirt showing below
@@ -5391,14 +5414,14 @@ async function homeTalk(roomId, who, want, fam) {
   if (want.k === 'fight') { const c = await ask(`${n} points at the cellar door.`, ['Go down', 'Not now']); if (c !== 0) return;
     const ok = await trainerFight(`${n}'s cellar`, [[spAt(want.fam, 1, roomId.length), npcLv(-1)], [spAt(want.fam, 2, roomId.length + 1), npcLv(0)]]); if (ok) return reward(); }
 }
-let HOME_N = 0;
+let HOME_N = 0; const HOME_WANT = {};   // room id -> what its resident wants (10 Dec: so they never hand you the thing they're about to ask for)
 function extraRooms(parentId, from) {
   const P = MAPS[parentId], t = P.vibe;
   for (let i = from; i < P.houses.length; i++) { const h = P.houses[i], dx = h.x + Math.floor(h.w / 2), dy = h.y + 3; if (P.tiles[dy][dx] !== 'D') continue;
     const id = parentId + '_room' + i, k = (wIdx(t) * 7 + i * 3 + parentId.length) >>> 0, hn = HOME_N++, who = HOME_NAMES[hn % HOME_NAMES.length], want = HOME_WANTS[hn % HOME_WANTS.length];   // handed out in turn: no two homes share a name, and the same favour doesn't come round again until every other one has
     const d = { door:[dx, dy], floor:['#7a6a52', '#6e5e48'], wall:new THREE.Color(TYPES[t].c).lerp(new THREE.Color('#e8dcc8'), .55 + (i % 3) * .1).getStyle(), name:`${who.split(' ')[1]} house`,
       furn:HOME_FURN[k % HOME_FURN.length], npcs:[{ id:'home_res', x:4, y:3, dir:'down', look:{ ...roomLook(t, k % 9, { small:false }), gear:[['beard'], ['bun', 'apron'], ['glasses'], ['scarf'], ['braids'], ['cap']][k % 6] }, name:who.split(' ')[0], talk:() => homeTalk(id, who, want, t) }] };
-    MAPS[id] = roomMap(parentId, t, d); P.doors[dx + ',' + dy] = id; }
+    MAPS[id] = roomMap(parentId, t, d); HOME_WANT[id] = want; P.doors[dx + ',' + dy] = id; }
 }
 for (const t of WHEEL) { extraRooms(WAYTOWNS[t].id, 2); extraRooms(TOWNS[t].id, 6); }
 for (const k in MAPS) if (MAPS[k].kind === 'inside') varyRoom(k);
@@ -6080,7 +6103,7 @@ function setDlg(text, hold) {
   for (const part of String(text).split(/(\([^()]*\))/)) { if (!part) continue; const it = /^\(.*\)$/.test(part); const t = it ? part.slice(1, -1) : part; segs.push({ t, it, a:plain.length, m:typeof nameMarks === 'function' ? nameMarks(t) : [] }); plain += t; }
   if (who && typeof notePerson === 'function') notePerson(who);
   dlgEl.classList.toggle('hold', !!hold); dlgEl.classList.remove('hidden');
-  // 30 Nov: the box is always three lines tall. A longer line is split into pages at a word; "more ▼" shows that another page follows.
+  // 10 Dec (Blaine): the box stays three lines tall; the text sits in the middle of it, top to bottom, and starts at the left. A longer line is split into pages at a word; "more ▼" shows that another page follows.
   // 30 Nov: someone who talks and does something gets separate beats, in order: their words in their own box, then what
   // they do in the narration box (or the other way round). Questions waiting on a choice stay as one box.
   const mode0 = { narr, who, you:who === 'You' };
@@ -6131,7 +6154,7 @@ function dlgShow(d, n) { n = Math.floor(n); if (d.drawn === n) return; d.drawn =
   const mk = (g, a, b) => { if (!g.m || !g.m.length) return escH(g.t.slice(a, b)); let h = '', i = a; for (const [s, e, c] of g.m) { if (e <= a || s >= b) continue; const s0 = Math.max(s, a), e0 = Math.min(e, b); h += escH(g.t.slice(i, s0)) + `<span class="${c}">${escH(g.t.slice(s0, e0))}</span>`; i = e0; } return h + escH(g.t.slice(i, b)); };
   for (const g of d.segs) { const k = Math.max(0, Math.min(g.t.length, n - g.a)), shown = mk(g, 0, k), rest = k < g.t.length ? `<span class="twh">${mk(g, k, g.t.length)}</span>` : '';
     h += g.it ? `<i class="sd">${shown}${rest}</i>` : shown + rest; }
-  txtEl.innerHTML = h; }
+  txtEl.innerHTML = '<span class="tin">' + h + '</span>'; }
 // Whoever you're talking to: when a line says they turn their back, look away or walk off, their figure really does turn away from you.
 let TALKING = null;
 const BACK_RE = /turns? (?:their|his|her) back|turned (?:their|his|her) back|turns? away|turned away|walks? (?:off|away)|looks? away|won't look at you|doesn't look at you|don't look at you|won't meet your eyes|turns? back to (?:what|the|her|his|their)|goes? back to (?:what|work|her|his|their)/i;
@@ -6659,7 +6682,8 @@ async function interact() {
     if (c && !facable) { const cc = S.comp && S.comp[compKey(S.map, e)], nm = cc && SPECIES[cc.sp] ? SPECIES[cc.sp].name : 'Manif';
       const r = await ask(`(Someone stands here with their ${nm} beside them.)`, ['Talk to them', `Talk to the ${nm}`]); if (r < 0 || r == null) return; if (r === 1) e = c; } }
   if (e && QUIET.has(S.map + ':' + e.id)) { npcFace[e.id] = OPPD[S.dir]; await say(spk(e) + ': ' + deal('kidfound', KID_FOUND)); return; }   // 6 Dec (Blaine): the honey cake child ran off; found again this visit, they say something new (back in their spot next visit)
-  if (e) { if (!e.item && !e.invisible && (e.look || e.manif || e.faces)) npcFace[e.id] = OPPD[S.dir];   // people and Manifs turn to face you; wells, signs, boxes and other things stay as they are VOICED = null; TALKING = e.item || e.invisible || e.note ? null : e;
+  if (e) { if (!e.item && !e.invisible && (e.look || e.manif || e.faces)) npcFace[e.id] = OPPD[S.dir];   // people and Manifs turn to face you; wells, signs, boxes and other things stay as they are
+    VOICED = null; TALKING = e.item || e.invisible || e.note ? null : e;   // 10 Dec: this was stuck inside the comment above, so turn-away lines and the talker's own name tag never ran
     const lkey = S.map + ':' + e.id;
     TALK_LEFT = false; let evp0 = true;
     try { const evp = /^evs?_/.test(e.id) || e.story || e.id === 'stationmaster' || e.id === 'engineer'; evp0 = evp;   // 6 Dec (Blaine): train conductors never open with aura, mood or advice talk; they only greet the first time, then just ask where you want to go   // (story people, like Mercer, too)   // people caught up in a city's trouble get straight to it: no greeting, no reaction to your aura first
@@ -7085,10 +7109,26 @@ async function auraMenu() {
   await new Promise(res => { selectHandler = b => { if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
   closeSheet();
 }
+// 10 Dec: the next step in the main story, in one line, for the top of the Journal.
+function storyGoal() {
+  const pl = x => `<b style="color:#0f4f57">${x}</b>`, pp = x => `<b style="color:#8a3d1a">${x}</b>`;
+  if (!introDone()) return `Talk to ${pp('Wren')} at the ${pl('Archive')} in ${pl('Vellum')}.`;
+  if (S.flags.doom || S.flags.ruin || S.flags.fell) return '';
+  if (S.flags.hushDone) return `The ${pl('Welkin')} is quiet again. The far places, the jobs and your Codex are still out there.`;
+  const open = TOWN_ORDER.filter(t => !S.hearts[t]);
+  if (!open.length) return S.flags.riftTold ? `Go down into the ${pl('Stillwell')} under the ${pl('Archive')} when you're ready.` : `Go home to ${pl('Vellum')} and talk to ${pp('Wren')} at the ${pl('Archive')}.`;
+  const t = open.find(x => { const st = (EVS()[x] || {}).st || 0; return st > 0 && st < 9; }) || open.find(x => evDone(x)) || open[0];
+  const city = pl(TOWNS[t].name), st = (EVS()[t] || {}).st || 0, lv = EV_LV[t];
+  if (st === 0) return `Go to ${city}, the city of ${TYPES[t].name}, and find out what's wrong there. Look for the gold marker. (Its fights are around level ${lv}.)`;
+  if (st < 9) return `Finish helping ${city} with its trouble. (Its fights are around level ${lv}.)`;
+  const w = FAR_WORD[t];
+  if (w && !hasWord(t) && S.flags['heard_' + w.hint]) return `Find ${pp(w.who)} in ${pl(w.place)}, then go back to the Heart of ${city}.`;
+  return `Go to the shrine in ${city} and face its Heart.`;
+}
 async function journal() {
   const byType = {}; for (const m of S.party.concat(S.satchel)) byType[typeOf(m)] = (byType[typeOf(m)] || 0) + (m.c || 0); for (const r of S.released) byType[r.type] = (byType[r.type] || 0) + r.c;
   const tot = Object.values(byType).reduce((a, b) => a + b, 0) || 1;
-  showSheet(`<h2><img src="${PORTRAITS[S.hero]}" style="height:56px"> Journal</h2><div class="subt">Time walked: ${fmtTime(S.time)} · Hearts settled: ${Object.keys(S.hearts).length - WHEEL.filter(k => bound()[k]).length}/${WN}${WHEEL.some(k => bound()[k]) ? ` · bound: ${WHEEL.filter(k => bound()[k]).length}` : ''} · Let go: ${S.released.length + S.declined.length}</div>
+  showSheet(`<h2><img src="${PORTRAITS[S.hero]}" style="height:56px"> Journal</h2><div class="subt">Time walked: ${fmtTime(S.time)} · Hearts settled: ${Object.keys(S.hearts).length - WHEEL.filter(k => bound()[k]).length}/${WN}${WHEEL.some(k => bound()[k]) ? ` · bound: ${WHEEL.filter(k => bound()[k]).length}` : ''} · Let go: ${S.released.length + S.declined.length}</div>${(() => { const g = storyGoal(); return g ? `<div style="margin:8px 0 4px;font-size:14px;line-height:1.45"><b>Next:</b> ${g}</div>` : ''; })()}
     <div style="font-weight:800;margin:6px 0 4px">What you've carried, by feeling</div>
     ${WHEEL.filter(t => byType[t]).sort((a, b) => byType[b] - byType[a]).map(t => `<div style="display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px;font-weight:700"><span style="width:90px">${TYPES[t].name}</span><i style="display:block;height:10px;border-radius:5px;border:1.5px solid #1b1512;background:${TYPES[t].c};width:${Math.max(4, byType[t] / tot * 70)}%"></i><span style="color:var(--muted)">${fmtTime(byType[t])}</span></div>`).join('') || '<p style="color:var(--muted)">Nothing yet.</p>'}
     <div style="font-weight:800;margin:12px 0 4px">Marks: ${S.marks || 0}</div><div style="font-weight:800;margin:8px 0 4px">Active jobs</div>${activeJobsHTML()}<div style="font-weight:800;margin:12px 0 4px">Hearts of the Welkin</div>
@@ -11932,9 +11972,11 @@ async function reactFolk(e, read, fam, sayE) {
   const second = blendFam(fam), bl = second && BLEND[fam + '+' + second];
   if (bl && !mr && (pt === 'kind' || pt === 'mirror' || pt === 'fixer') && Math.random() < .5) await sayE(bl);
   const key = S.map + ':' + e.id, hurt = read === 'hurt', roll = Math.random();
-  if (pt === 'kind' && roll < pchance(.1, .05, P.warmth) + (hurt ? .25 : 0)) { const k = pickA(nf === 'FEAR' ? ['salts', 'cake', 'charm'] : ['cake', 'cake', 'tonic', 'charm']); S.items[k] = (S.items[k] || 0) + 1; return say(`(They press a ${ITEMS[k].name} into your hand and won't take it back.)`); }
+  // 10 Dec, Blaine: Sigrid gave a Honey Cake, then asked for one. A resident who needs something from you never hands you things first.
+  const hw = e.id === 'home_res' && HOME_WANT[S.map], needy = !!(hw && hw.k === 'item' && !(S.hq && S.hq[S.map] === 2));
+  if (pt === 'kind' && !needy && roll < pchance(.1, .05, P.warmth) + (hurt ? .25 : 0)) { const k = pickA(nf === 'FEAR' ? ['salts', 'cake', 'charm'] : ['cake', 'cake', 'tonic', 'charm']); S.items[k] = (S.items[k] || 0) + 1; return say(`(They press a ${ITEMS[k].name} into your hand and won't take it back.)`); }
   if (pt === 'fixer' && nf === 'SADNESS' && intense && roll < .5) { await say('(After a while they run out of things to say, and drift off.)'); leaveAfterTalk(e, 45000, false); return 'refuse'; }
-  if (pt === 'fixer' && roll < pchance(.05, .04, P.fixers) + (hurt ? .15 : 0)) { const k = nf === 'FEAR' ? 'salts' : 'tonic'; S.items[k] = (S.items[k] || 0) + 1; return say(`(They hand you a ${ITEMS[k].name}. "There. Practical. Use it.")`); }
+  if (pt === 'fixer' && !needy && roll < pchance(.05, .04, P.fixers) + (hurt ? .15 : 0)) { const k = nf === 'FEAR' ? 'salts' : 'tonic'; S.items[k] = (S.items[k] || 0) + 1; return say(`(They hand you a ${ITEMS[k].name}. "There. Practical. Use it.")`); }
   if (pt === 'avoider' && roll < pchance(.1, .05, P.unsettle) + (intense || hurt || read === 'menace' ? .3 : 0)) { leaveAfterTalk(e, 45000, false); return 'refuse'; }
   if (pt === 'judge' && roll < pchance(.1, .05, P.friction) + (hurt || intense ? .25 : 0)) { if (mr && !mr.spoken) return 'refuse'; await say(pickA(['(They turn their back on you.)', '(They walk off, shaking their head.)', '(They tut, and that\'s the end of the conversation.)'])); return 'refuse'; }
   if (negative) return 'refuse';
@@ -18142,13 +18184,13 @@ async function battle(foe, opt = {}) {
   await fadeTo(0, 300);
   pulseWedge(typeOf(foe), 1.4);
   const word = SPECIES[foe.sp].dyad ? `full of ${TYPES[SPECIES[foe.sp].type].name} and ${TYPES[SPECIES[foe.sp].type2].name} at once` : opt.heart ? `overflowing with ${TYPES[typeOf(foe)].name}` : ['carrying a little', 'full of', 'overflowing with'][SPECIES[foe.sp].tier] + ' ' + TYPES[typeOf(foe)].name;
-  if (final) { await say(opt.mirror ? 'The Hush unfolds from the still water. It has your face. It moves the way you move.' : 'The Hush unfolds from the still water. It has no face. It has every face.'); }
-  else if (B.group) await say(`${opt.owner} sends out ${B.group.map(g => nm(g.m)).join(', ').replace(/, ([^,]*)$/, ' and $1')} together${B.reserve.length ? `, with ${B.reserve.length} more waiting` : ''}!`);
-  else if (opt.feelOnly) await say('The grief of Ash rises out of the heap, slowly, like smoke that remembers being a city.');
-  else await say(opt.heart ? `The Heart of ${TOWNS[opt.heart].name} rises.` : opt.rogue ? `${opt.rogue === 'rogue' ? 'A rogue' : 'An Elder'} ${nm(foe)} turns toward you.` : opt.owner ? `${opt.owner} sends out ${nm(foe)}.` : `A wild ${nm(foe)} turns toward you.`);
+  let intro; if (final) { intro = (opt.mirror ? 'The Hush unfolds from the still water. It has your face. It moves the way you move.' : 'The Hush unfolds from the still water. It has no face. It has every face.'); }
+  else if (B.group) intro = (`${opt.owner} sends out ${B.group.map(g => nm(g.m)).join(', ').replace(/, ([^,]*)$/, ' and $1')} together${B.reserve.length ? `, with ${B.reserve.length} more waiting` : ''}!`);
+  else if (opt.feelOnly) intro = ('The grief of Ash rises out of the heap, slowly, like smoke that remembers being a city.');
+  else intro = (opt.heart ? `The Heart of ${TOWNS[opt.heart].name} rises.` : opt.rogue ? `${opt.rogue === 'rogue' ? 'A rogue' : 'An Elder'} ${nm(foe)} turns toward you.` : opt.owner ? `${opt.owner} sends out ${nm(foe)}.` : `A wild ${nm(foe)} turns toward you.`);
   S.canon = S.canon || {}; if (!final && !S.canon[foe.sp]) { S.canon[foe.sp] = 1; if (ECHOES[foe.sp]) foe.canon = 1; }
+  await say(intro + ' ' + (chorus.length > 1 ? `Your Chorus steps forward: ${chorus.map(nm).join(', ').replace(/, ([^,]*)$/, ' and $1')}.` : `${nm(chorus[0])} steps forward.`));   // 10 Dec: one page, not two
   await say(`${final ? 'Hush' : nm(foe)}: "${echoesOf(foe)[0]}"`);
-  await say(chorus.length > 1 ? `Your Chorus steps forward: ${chorus.map(nm).join(', ')}.` : `${nm(chorus[0])} steps forward.`);
   B.lightK = [battleLights.sun.intensity, battleLights.hemi.intensity]; dressField();
   { const f = field(); if (f) { await banner(f.name, B.opt.heart ? 'The arena · stronger here' : 'The arena'); await say(`${f.say} (${cap(f.note)}.)`); } }
   await announceBonds();
@@ -18200,7 +18242,7 @@ async function finalShift() {
   if (B.phase < 3 && B.turn % 2 === 0 && B.still <= 0) {
     const cur = typeOf(B.foe), opts = WHEEL.filter(t => t !== cur), nt = pickA(opts);
     SPECIES.HUSH.type = nt; B.foe.moves = LEARN[nt].slice(); pulseWedge(nt, 1.6); sfx('shift');
-    await say(`The Hush puts on ${TYPES[nt].name}. (Its weakness is now ${TYPES[oppOf(nt)].name}; ${TYPES[nt].name} only feeds it.)`); renderBHUD();
+    await say(`The Hush puts on ${TYPES[nt].name}. (Now weak to ${TYPES[oppOf(nt)].name}. ${TYPES[nt].name} only feeds it.)`); renderBHUD();
   }
   if (B.still > 0) B.still--;
 }
@@ -18212,14 +18254,12 @@ async function battleTurn() {
   const acts = []; B.guard.clear(); B.struck = 0;
   for (const [m, n] of [...B.numb]) { if (n <= 0) B.numb.delete(m); }
   const active = chorusActive();   // numbed Manifs still get a turn, but all they can do is reach into the Bag (27 Nov)
-  for (const m of active) if (B.numb.has(m)) { await say(`${nm(m)} is numb. It can only reach into the Bag this turn.`); B.numb.set(m, B.numb.get(m) - 1); }
+  { const nb = active.filter(m => B.numb.has(m)); for (const m of nb) B.numb.set(m, B.numb.get(m) - 1);   // 10 Dec: one line, however many are numb
+    if (nb.length) await say(nb.length > 1 ? `${nb.map(nm).join(', ').replace(/, ([^,]*)$/, ' and $1')} are numb. They can only reach into the Bag this turn.` : `${nm(nb[0])} is numb. It can only reach into the Bag this turn.`); }
   if (!S.flags.basicsTaught && !B.final && !B.group && !B.opt.feelOnly) { S.flags.basicsTaught = 1; B.acting = active[0]; renderBHUD();   // T3 (30 Nov): the battle basics, once, in the first battle
     // 6 Dec (Blaine: "less long. People will get bored, skim and miss details"): the same lessons, one short idea per box
-    await say('(Each turn, choose a move for every Manif in your Chorus.)');
-    await say('(The top four are Expressions. They wear down the other Manif\'s Health. "strong" lands best.)');
-    await say('(Reach Out fills Understanding. At 100%, the Manif can stay with you.)');
-    await say('(If its Health runs out first, the card shows your chance to keep it.)');
-    await say('(Guard halves what it takes this turn. Item uses your Bag. Step away leaves.)'); }
+    await say('(Each turn, choose a move for every Manif in your Chorus. The top four are Expressions: they wear down the other Manif\'s Health, and "strong" lands best.)');
+    await say('(Reach Out fills Understanding. At 100%, the Manif can stay with you. If its Health runs out first, the card shows your chance to keep it. Guard halves what it takes this turn, Item uses your Bag, and Step away leaves.)'); }
   for (let i = 0; i < active.length;) {
     const m = active[i]; B.acting = m; renderBHUD();
     // Fixed slots, so nothing shifts when a Manif learns something new:
@@ -18296,7 +18336,7 @@ function calcDmg(user, target, pow, type, atkStat) {
   const e = type ? effOn(type, target) : 1, stab = type && (type === typeOf(user) || type === SPECIES[user.sp].type2) ? 1.2 : 1;
   return { dmg: Math.max(1, Math.floor(pow * (atk / def) * (.29 + .0096 * user.lvl) * e * stab * rnd(.85, 1))), e };
 }
-async function damageFoe(dmg, big, wound) {
+async function damageFoe(dmg, big, wound, tail) {   // 10 Dec: tail = how well the hit matched, said in the same box as what follows
   if (B.opt.feelOnly) { if (!B.feltSaid) { B.feltSaid = 1; await say('It doesn\'t want to be worn down. It has been worn down for a long time. It wants someone to listen. (Reach Out.)'); } dmg = 0; }
   const before = ladderIdx();
   B.foe.hp = Math.max(0, B.foe.hp - dmg); hitFlash(B.foe); sfx(big || wound ? 'bighit' : 'hit');
@@ -18304,9 +18344,13 @@ async function damageFoe(dmg, big, wound) {
   const spray = inkSpray(FOE_POS.clone().add(V3(0, .45, .35)), typeOf(B.foe), wound ? 34 : big ? 22 : 12, wound ? 1.5 : big ? 1.2 : .9);
   shakeB(wound ? 1.4 : big ? .9 : .35); if (big || wound) await hitStop(wound ? 160 : 90);
   renderBHUD(); await wait(380);
-  if (wound) await say(deal('wound', WOUND_LINES));
-  const after = ladderIdx(), e = B.final ? null : echoesOf(B.foe);
-  if (!B.final && B.foe.hp > 0 && after !== before) { await say(`${cap(bname(B.foe))} eases. Its ${TYPES[typeOf(B.foe)].name} is ${['mild', 'core', 'intense'][after]} now, not ${['mild', 'core', 'intense'][before]}.`);
+  const after = ladderIdx(), e = B.final ? null : echoesOf(B.foe), nar = [];
+  if (wound) nar.push(deal('wound', WOUND_LINES));
+  if (tail) nar.push(tail);
+  const eased = !B.final && B.foe.hp > 0 && after !== before;
+  if (eased) nar.push(`${cap(bname(B.foe))} eases: its ${TYPES[typeOf(B.foe)].name} is ${['mild', 'core', 'intense'][after]} now.`);
+  if (nar.length) await say(nar.join(' '));
+  if (eased) {
     if (!B.saidHurt && e[5]) { B.saidHurt = 1; await say(`${nm(B.foe)}: "${e[5]}"`); } }
   if (!B.final && B.foe.hp > 0 && B.foe.hp < B.foeMax * .28 && !B.saidLow && e[6]) { B.saidLow = 1; shakeB(.6); await say(`${nm(B.foe)}, its ink running thin: "${e[6]}"`); }
 }
@@ -18328,9 +18372,7 @@ async function doMove(m, k) {
   let { dmg, e } = calcDmg(m, B.foe, mvv.pow, mvv.type, stat(m, 'atk')); const wound = woundRoll(); if (wound) dmg = Math.round(dmg * 1.6);
   dmg = Math.max(1, Math.round(dmg * bondPow(m) * fieldPow(m, !B.struck))); B.struck = 1;
   if (e > 1) oppBeam(mvv.type, typeOf(B.foe));
-  await damageFoe(dmg, e > 1, wound);
-  if (e > 1) await say('Opposites meet. It goes straight to the heart of it!');
-  if (e < 1) await say('Like meets like. It barely registers.');
+  await damageFoe(dmg, e > 1, wound, e > 1 ? 'Opposites meet, so it hits hard!' : e < 1 ? 'Like meets like, so it barely registers.' : '');
 }
 async function doStatus(m, mvv) {
   const pos = () => modelOf(m).position.clone().add(V3(0, .8, 0));
@@ -18381,11 +18423,9 @@ async function doReach(m) {
   }
   const line = echoesOf(foe)[[1, 2, 4][B.echo - 1]]; B.echo++;
   if (line) await say(`${nm(foe)}: "${line}"`);
-  else await say(`${cap(bname(foe))} has told you everything it came to tell. It just watches you now, waiting to see what you'll do with it.`);
+  else await say(`${cap(bname(foe))} has said all it came to say. It watches you now, waiting.`);
   if (!S.flags.reachTaught) { S.flags.reachTaught = 1;   // the first time: what the three answers are, in plain words (28 Nov)
-    await say('(Every feeling needs something different when you Reach Out.)');
-    await say('(Listen: just be there. Validate: say the feeling makes sense. Encourage: help it see a way forward.)');
-    await say('(Pick what it needs, and Understanding rises much faster.)'); }
+    await say('(Every feeling needs something different when you Reach Out. Listen: just be there. Validate: say the feeling makes sense. Encourage: help it see a way forward. Pick what it needs, and Understanding rises much faster.)'); }
   const c = await choose(RESPONSES.map(r => ({ label:r.label, sub: r.k === 'stay' ? 'just be there with it' : r.k === 'release' ? 'say the feeling makes sense' : 'help it see a way forward' })), { cancel:false });
   const r = RESPONSES[c], right = NEEDS[ft] === r.k;
   await say(`You: ${r.say}`);
@@ -18438,16 +18478,18 @@ async function foeAct() {
       tg.hp = Math.max(0, tg.hp - dmg); hitFlash(tg); sfx(wound ? 'bighit' : 'hurt'); floatText(modelOf(tg).position.clone().add(V3(0, .8, 0)), dmg, wound ? 'deep' : e > 1 ? 'big' : '');
       const spray = inkSpray(modelOf(tg).position.clone().add(V3(0, .35, .1)), typeOf(tg), wound ? 28 : e > 1 ? 18 : 10, wound ? 1.3 : 1); shakeB(wound ? 1.2 : e > 1 ? .8 : .4); if (wound || e > 1) await hitStop(wound ? 150 : 80);
       renderBHUD(); await wait(380);
-      if (wound) await say(`That lands deep. ${nm(tg)}'s ink runs, and it takes a moment to gather itself.`);
-      if (e > 1) await say('Opposites meet. It goes straight to the heart of it!');
-      if (B.guard.has(tg)) await say(`${nm(tg)} was guarding, so it took half.`);
+      { const nar = [];   // 10 Dec: one box, not up to three
+        if (wound) nar.push(`That lands deep. ${nm(tg)}'s ink runs, and it takes a moment to gather itself.`);
+        if (e > 1) nar.push('Opposites meet, so it hits hard!');
+        if (B.guard.has(tg)) nar.push(`${nm(tg)} was guarding, so it took half.`);
+        if (nar.length) await say(nar.join(' ')); }
       if (tg.hp <= 0) await overwhelmed(tg);
     }
   }
   if (B.final && B.phase >= 2 && B.turn % 2 === 0 && B.still <= 0) {
     const pool = chorusActive().filter(m => !B.numb.has(m) && !B.guard.has(m));
     if (pool.length && S.items.oath && !B.oathUsed) { B.oathUsed = 1; const v = pickA(pool); hitFlash(v); sfx('settle'); await say(`The Hush whispers to ${nm(v)}: "Shh. Why bother?" The Warden's Oath flares warm in your pocket, and ${nm(v)} holds steady.`); }
-    else if (pool.length) { const v = pickA(pool); B.numb.set(v, 2); hitFlash(v); sfx('debuff'); renderBHUD(); await say(`The Hush whispers to ${nm(v)}: "Shh. Why bother?" ${nm(v)} goes numb. (Guarding protects against this. Reaching Out breaks it.)`); }
+    else if (pool.length) { const v = pickA(pool); B.numb.set(v, 2); hitFlash(v); sfx('debuff'); renderBHUD(); await say(`The Hush whispers to ${nm(v)}: "Shh. Why bother?" ${nm(v)} goes numb. (Guard prevents this. Reach Out breaks it.)`); }
   }
 }
 async function overwhelmed(m) {
@@ -18497,13 +18539,13 @@ async function checkEnd() {
       await gainXpAll([...B.fought].filter(m => m.hp > 0), B.foe);
       return 'won';
     }
-    if (B.understood) { await banner('Understood', nm(B.foe)); await say(`${cap(bname(B.foe))} goes quiet. It was never trying to hurt anyone. It wanted someone to understand, and you did.`); if ((S.sins || 0) > 0) S.sins--; }
-    else await say(`${cap(bname(B.foe))} settles. Its storm goes quiet.`);
-    await tween(500, k => { B.foeModel.position.y = FOE_POS.y - k * .5; B.foeModel.userData.mat.emissiveIntensity *= .97; });
+    // 10 Dec: how it settled, the Marks, the Insight and any growth share one box (they were four)
+    if (B.understood) { await banner('Understood', nm(B.foe)); if ((S.sins || 0) > 0) S.sins--; }
+    const sink = tween(500, k => { B.foeModel.position.y = FOE_POS.y - k * .5; B.foeModel.userData.mat.emissiveIntensity *= .97; });
     countSettle();
     const marks = Math.round((B.opt.heart ? 250 + B.foe.lvl * 10 : 6 + B.foe.lvl * 3) * (B.understood ? 1.5 : 1)); pay(marks);
-    await say(`The settled feeling leaves a little glimmer behind. (+${marks} Marks)`);
-    await gainXpAll([...B.fought].filter(m => m.hp > 0), B.foe);
+    const lead = (B.understood ? `${cap(bname(B.foe))} goes quiet. It was never trying to hurt anyone. It wanted someone to understand, and you did.` : `${cap(bname(B.foe))} settles. Its storm goes quiet.`) + ` It leaves a little glimmer behind (+${marks} Marks).`;
+    await gainXpAll([...B.fought].filter(m => m.hp > 0), B.foe, lead); await sink;
     if (B.opt.rogue) { await say(B.understood ? `${nm(B.foe)} goes quiet. It isn't hurting anyone now.` : `${nm(B.foe)} settles at last.`); return 'won'; }
     if (B.opt.owner) { await say(B.understood ? `${nm(B.foe)} goes back to ${B.opt.owner} quietly. ${B.opt.owner} looks at you differently now.` : `${nm(B.foe)} settles, and drifts back to ${B.opt.owner}.`); return 'won'; }
     if (B.opt.feelOnly) return 'won';
@@ -18530,7 +18572,7 @@ async function checkEnd() {
   return null;
 }
 // Short after-battle summary: one line of Insight, one line of growth (levels + new Expressions), then any intensify prompts.
-async function gainXpAll(list, foe) {
+async function gainXpAll(list, foe, lead) {
   const got = [], grew = [];
   for (const m of list) { if (m.lvl >= MAXLV()) continue;
     const amt = Math.round((6 + foe.lvl * 4.5) * (B.final ? 4 : B.opt.heart ? 2 : 1) * (foe.lvl < m.lvl - 6 ? .5 : 1)); m.xp += amt; got.push(`${nm(m)} +${amt}`);
@@ -18539,8 +18581,9 @@ async function gainXpAll(list, foe) {
       for (const k of movesForSp(m.sp, m.lvl)) if (!m.moves.includes(k)) { m.moves.push(k); learned.push(MOVES[k].name); } }
     if (m.lvl >= MAXLV()) m.xp = 0;
     if (m.lvl > from) grew.push(`${nm(m)} → Lv ${m.lvl}${learned.length ? ' (learned ' + learned.join(', ') + ')' : ''}`); }
-  if (got.length) await say(`Insight: ${got.join(' · ')}`);
-  if (grew.length) { renderBHUD(); sfx('level'); await say(`Deepened! ${grew.join(' · ')}`); }
+  if (grew.length) { renderBHUD(); sfx('level'); }
+  const txt = [lead, got.length ? `Insight: ${got.join(' · ')}.` : '', grew.length ? `Deepened! ${grew.join(' · ')}.` : ''].filter(Boolean).join(' ');
+  if (txt) await say(txt);
   for (const m of list) await maybeIntensify(m);
 }
 async function gainXp(m, foe) {
@@ -18560,7 +18603,7 @@ async function maybeIntensify(m) {
   const tier = SPECIES[m.sp].tier, nf = nextForm(m.sp);
   if (!nf || m.noIntensify || m.lvl < INTENSIFY_AT[tier] || (m.declineAt && m.lvl < m.declineAt + 4)) return;
   const c = await ask(`${nm(m)} is deepening. Its ${TYPES[typeOf(m)].name} could intensify from ${['mild', 'core', 'intense'][tier]} to ${['mild', 'core', 'intense'][tier + 1]}, and it would become ${SPECIES[nf].name}. Let it?`, [{ label:`Let it intensify`, sub:SPECIES[nf].name }, { label:'Keep it as it is', sub:'Ask again later' }, { label:'Don\'t ask again', sub:'Change your mind from its menu' }], { cancel:false });
-  if (c === 2) { m.noIntensify = 1; delete m.declineAt; await say(`${nm(m)} stays as it is, and won\'t ask again. (To change your mind, open Carried Manifs in the menu, choose it, and pick "Ask to intensify".)`); return; }
+  if (c === 2) { m.noIntensify = 1; delete m.declineAt; await say(`${nm(m)} stays as it is, and won\'t ask again. (You can change this under Carried Manifs in the menu.)`); return; }
   if (c !== 0) { m.declineAt = m.lvl; await say(`${nm(m)} stays as it is. (It will ask again as it grows.)`); return; }
   const old = nm(m), oldMax = maxHp(m), g = B && B.models.get(m);
   if (g) await tween(600, k => g.scale.setScalar(.95 * (1 + Math.sin(k * Math.PI) * .5)));
@@ -19622,10 +19665,26 @@ async function soundMenu() {
     if (c < 0 || c === 2) return;
     if (c === 0) { audioInit(); toggleMute(); toast(AC.muted ? 'Sound off' : 'Sound on'); }
     if (c === 1) { const v = await choose(['20%', '40%', '60%', '80%', '100%'], { start:Math.max(0, Math.round(VOL * 5) - 1), exit:'Back', layout:'center' }); if (v >= 0) { if (AC.muted) toggleMute(); setVol((v + 1) / 5); } } } }
+// 10 Dec: Battles: Fast. In a battle, lines appear whole and move on by themselves after a short read (a press still moves on
+// sooner), and attack motions run at a bit over half their time. Nothing flashes more than before; motions only get shorter.
+const BFAST = { on:(() => { try { return localStorage.getItem('ia_bfast') === '1'; } catch (e) { return false; } })() };
+function setBFast(on) { BFAST.on = !!on; try { localStorage.setItem('ia_bfast', BFAST.on ? '1' : '0'); } catch (e) {} }
+const bFastNow = () => BFAST.on && scene === 'battle';
+{ const _tw = tween; tween = function (ms, fn) { return _tw(bFastNow() ? ms * .55 : ms, fn); };
+  const _bn = banner; banner = async function (big, small) { if (!bFastNow()) return _bn(big, small); const b = $('#banner'); b.innerHTML = `${small ? `<small>${small}</small>` : ''}${big}`; b.classList.add('on'); await wait(650); b.classList.remove('on'); await wait(150); };
+  const _hs = hitStop; hitStop = function (ms) { return _hs(bFastNow() ? ms * .5 : ms); }; }
+function bFastDlg(d) {   // called every frame while a line is up
+  if (!bFastNow() || d.hold) return;
+  if (d.shown < d.text.length) { d.shown = d.text.length; dlgShow(d, d.shown); }
+  const now = performance.now(); if (d.autoFor !== d.text) { d.autoFor = d.text; d.autoAt = now + Math.min(3600, 700 + d.text.length * 28); return; }
+  if (now < d.autoAt) return;
+  if (d.pages && d.pages.length) { const pg = d.pages.shift(); if ('narr' in pg) dlgMode(pg); d.text = pg.text; d.segs = pg.segs; d.shown = 0; d.drawn = -1; d.readyAt = 0; nxtEl.textContent = d.pages.length ? 'more ▼' : '▼'; dlgShow(d, 0); }
+  else if (d.res) { const r = d.res; d.res = null; UI.dlg = null; r(); } }
 async function settingsMenu() {
   for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
-    const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : Math.round(VOL * 100) + '%' }, { label:'View', sub:now }, { label:'Controls', sub:padState.connected ? 'Controller connected' : 'Controller and buttons' }, 'Back'], { layout:'center' });   // 5 Dec: Settings and its menus centred on desktop too (Blaine)
-    if (c < 0 || c === 3) return;
+    const c = await choose([{ label:'Sound', sub:AC.muted ? 'Off' : Math.round(VOL * 100) + '%' }, { label:'View', sub:now }, { label:'Controls', sub:padState.connected ? 'Controller connected' : 'Controller and buttons' }, { label:'Battles', sub:BFAST.on ? 'Fast' : 'Normal' }, 'Back'], { layout:'center' });   // 5 Dec: Settings and its menus centred on desktop too (Blaine)
+    if (c < 0 || c === 4) return;
+    if (c === 3) { setBFast(!BFAST.on); sfx('tick'); continue; }
     if (c === 0) await soundMenu();
     if (c === 1) await viewMenu();
     if (c === 2) await controllerMenu(); } }
@@ -21541,15 +21600,17 @@ function capeMaps(kind, base) {
   // alpha: battered (5 Dec, pass 5b: Blaine, "Not torn enough"): a deeply ragged hem of long and short strips, four or five
   // splits up to a third of the way up, torn bites out of both side edges, holes and rips through the lower half, frayed threads
   y.fillStyle = '#fff'; y.fillRect(0, 0, N, N); y.fillStyle = '#000';
-  const hem = []; for (let px = 0; px <= N; px += 2) hem.push([px, N - 6 - rnd() * 12 - (rnd() < .3 ? 10 + rnd() * 22 : 0)]);
+  const hem = []; for (let px = 0; px <= N; px += 2) hem.push([px, N - 8 - rnd() * 18 - (rnd() < .38 ? 14 + rnd() * 34 : 0)]);   // 10 Dec: a deeper, more uneven hem
   y.beginPath(); y.moveTo(0, N + 2); for (const [px, py] of hem) y.lineTo(px, py); y.lineTo(N, N + 2); y.closePath(); y.fill();
-  for (const sx of kind === 'm' ? [.14, .33, .55, .74, .9] : [.1, .26, .45, .63, .8, .93]) { const cx = (sx + (rnd() - .5) * .04) * N, d = N * (kind === 'm' ? .22 : .28) * (.55 + rnd() * .65), w = 4 + rnd() * 7;
+  for (const sx of kind === 'm' ? [.08, .2, .33, .47, .6, .74, .88] : [.07, .18, .3, .43, .56, .68, .8, .92]) { const cx = (sx + (rnd() - .5) * .04) * N, d = N * (kind === 'm' ? .34 : .4) * (.5 + rnd() * .7), w = 4 + rnd() * 8;   // 10 Dec: more splits, up to about half way
     y.beginPath(); y.moveTo(cx - w, N + 2); for (let k = 0; k <= 7; k++) { const f = k / 7; y.lineTo(cx - w * (1 - f) + (rnd() - .5) * 4, N - d * f - rnd() * 3); } for (let k = 7; k >= 0; k--) { const f = k / 7; y.lineTo(cx + w * (1 - f) + (rnd() - .5) * 4, N - d * f); } y.closePath(); y.fill(); }
-  for (const ex of [0, N]) for (let i = 0; i < 5; i++) { const py = N * (.34 + rnd() * .58), d = 4 + rnd() * 10, hh = 6 + rnd() * 14;   // bites torn out of the side edges, below the shoulders
+  for (const ex of [0, N]) for (let i = 0; i < 8; i++) { const py = N * (.26 + rnd() * .66), d = 5 + rnd() * 14, hh = 7 + rnd() * 18;   // bites torn out of the side edges, below the shoulders
     y.beginPath(); y.moveTo(ex, py - hh / 2); for (let k = 1; k < 6; k++) { const f = k / 6; y.lineTo(ex + (ex ? -1 : 1) * d * Math.sin(f * Math.PI) * (.7 + rnd() * .5), py - hh / 2 + hh * f); } y.lineTo(ex, py + hh / 2); y.closePath(); y.fill(); }
-  for (let i = 0; i < (kind === 'm' ? 5 : 6); i++) { const px = N * (.12 + rnd() * .76), py = N * (.5 + rnd() * .34), rx = 2.5 + rnd() * 4.5, ry = 2 + rnd() * 6;   // ragged holes and short rips
+  for (let i = 0; i < (kind === 'm' ? 9 : 10); i++) { const px = N * (.1 + rnd() * .8), py = N * (.38 + rnd() * .44), rx = 3 + rnd() * 6, ry = 2.5 + rnd() * 8;   // ragged holes and short rips
     y.beginPath(); for (let k = 0; k < 9; k++) { const an = k / 9 * Math.PI * 2, rr = .65 + rnd() * .55; y.lineTo(px + Math.cos(an) * rx * rr, py + Math.sin(an) * ry * rr); } y.closePath(); y.fill(); }
-  y.strokeStyle = '#fff'; y.lineWidth = 1.4; for (let i = 0; i < 110; i++) { const px = rnd() * N, hy = hem[Math.min(hem.length - 1, Math.round(px / 2))][1], py = hy - 2 - rnd() * 4; y.beginPath(); y.moveTo(px, py); y.lineTo(px + (rnd() - .5) * 3, py + 5 + rnd() * 10); y.stroke(); }   // frayed threads hanging from the torn hem
+  for (let i = 0; i < 2; i++) { const x0 = N * (.2 + rnd() * .6), y0 = N * (.45 + rnd() * .2), dx = (rnd() - .5) * N * .18, len = N * (.16 + rnd() * .12);   // 10 Dec: two long rips through the lower back
+    y.beginPath(); y.moveTo(x0, y0); for (let k = 1; k <= 8; k++) { const f = k / 8; y.lineTo(x0 + dx * f + (rnd() - .5) * 3 + 2.5 * Math.sin(f * Math.PI), y0 + len * f); } for (let k = 8; k >= 0; k--) { const f = k / 8; y.lineTo(x0 + dx * f + (rnd() - .5) * 3 - 2.5 * Math.sin(f * Math.PI), y0 + len * f); } y.closePath(); y.fill(); }
+  y.strokeStyle = '#fff'; y.lineWidth = 1.4; for (let i = 0; i < 140; i++) { const px = rnd() * N, hy = hem[Math.min(hem.length - 1, Math.round(px / 2))][1], py = hy - 2 - rnd() * 4; y.beginPath(); y.moveTo(px, py); y.lineTo(px + (rnd() - .5) * 3, py + 5 + rnd() * 10); y.stroke(); }   // frayed threads hanging from the torn hem
   // the darker stained, worn cloth follows the tears
   for (let i = 0; i < 18; i++) { const px = rnd() * N, py = N * (.55 + rnd() * .4), r = 4 + rnd() * 9; x.fillStyle = 'rgba(34,22,12,' + (.08 + rnd() * .14).toFixed(2) + ')'; x.beginPath(); x.ellipse(px, py, r * 1.2, r * 1.6, 0, 0, Math.PI * 2); x.fill(); }
   const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t; };
@@ -21622,10 +21683,10 @@ function buildHero3(kind) {
     for (const k of [0, 1, 2]) { const s = add(new THREE.SphereGeometry(hr * .2, 10, 8), '#5a3a7a', [hc.x - hr * (.42 + k * .18), hc.y + hr * (.82 - k * .16), hc.z + hr * (.5 - k * .1)], { sc:[1.4, .5, .9], wm:4 }); s.userData.hp = 1; }   // violet in the fringe
     for (const sx of [-1, 1]) { const sd = add(new THREE.SphereGeometry(hr * 1.005, 16, 10, sx > 0 ? Math.PI * .22 : Math.PI * 1.36, Math.PI * .42, Math.PI * .3, Math.PI * .26), new THREE.Color(L.skin).lerp(new THREE.Color(L.hair), .35).getStyle(), [hc.x, hc.y, hc.z], { wm:2 }); sd.userData.hp = 1; } }   // the shaved sides
   // ---- capes (nb, m): on the shoulders, wrapping their fronts, hanging to the calf
-  if (kind !== 'f') { const cape = new THREE.Group(), tY = shY + Barm * .95, rx0 = top.x + .016, rz0 = Math.max(chest.zb, chest.zf) + .028;
+  if (kind !== 'f') { const cape = new THREE.Group(), tY = shY + Barm * .78, rx0 = top.x + .008, rz0 = Math.max(chest.zb, chest.zf) + .018;   // 10 Dec: lower and closer, so it rests on the shoulders
     cape.position.set(0, tY, -.004);
     const shW = top.x, neckS = bodySlice(g, tY + .02, tY + .07), geo = capeGeo2({ top:{ y:0, rx:rx0, rz:rz0 }, bot:{ y:-(tY - (kind === 'nb' ? .2 : .25)), rx:shW * 1.08, rz:rz0 + .04 }, aTop:kind === 'm' ? 2.5 : 2.38, aBot:1.95, folds:kind === 'm' ? 5 : 6, hemFront:.06,
-      neck:{ rx:Math.max(.07, neckS.x + .018), rz:Math.max(.07, Math.max(neckS.zb, neckS.zf) + .02) }, lift:.05, jag:kind === 'nb' ? .09 : .07 });   // pass 5b: a yoke round the neck that rests on the shoulders, a closer fall, a ragged hem
+      neck:{ rx:Math.max(.066, neckS.x + .01), rz:Math.max(.066, Math.max(neckS.zb, neckS.zf) + .012) }, lift:.03, jag:kind === 'nb' ? .13 : .11 });   // pass 5b: a yoke round the neck that rests on the shoulders, a closer fall, a ragged hem
     const MP = capeMaps(kind, kind === 'm' ? '#866631' : new THREE.Color(C.cape).getStyle());   // 7 Dec, pass 6y: was '#c29a58' (Blaine: "make player capes darker")
     const outM = toon('#ffffff', { side:THREE.FrontSide }); outM.map = MP.map; outM.alphaMap = MP.alpha; outM.alphaTest = .5; outM.needsUpdate = true;
     const inM = toon(C.capeIn, { side:THREE.BackSide }); inM.alphaMap = MP.alpha; inM.alphaTest = .5; inM.needsUpdate = true;
@@ -22075,7 +22136,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 function loopBody(now) {
   const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; const t = now / 1000;
   pollPad(dt);
-  if (UI.dlg) { const d = UI.dlg; if (d.shown < d.text.length) { d.shown = Math.min(d.text.length, d.shown + dt * (dlgEl.classList.contains('narr') ? 72 : 100));   /* 6 Dec (Blaine): "make dialog(spoken and descriptive) move quicker as it types". Was 36 / 60 characters a second. */ if (d.shown >= d.text.length && !d.readyAt) d.readyAt = performance.now() + 160; } dlgShow(d, d.shown >= d.text.length ? d.text.length : d.shown); nxtEl.style.visibility = d.shown >= d.text.length && d.res ? 'visible' : 'hidden'; }
+  if (UI.dlg) { const d = UI.dlg; if (d.shown < d.text.length) { d.shown = Math.min(d.text.length, d.shown + dt * (dlgEl.classList.contains('narr') ? 72 : 100));   /* 6 Dec (Blaine): "make dialog(spoken and descriptive) move quicker as it types". Was 36 / 60 characters a second. */ if (d.shown >= d.text.length && !d.readyAt) d.readyAt = performance.now() + 160; } dlgShow(d, d.shown >= d.text.length ? d.text.length : d.shown); nxtEl.style.visibility = d.shown >= d.text.length && d.res ? 'visible' : 'hidden'; if (UI.dlg === d) bFastDlg(d); }
   else if (!dlgEl.classList.contains('hidden')) dlgEl.classList.add('hidden');
   auraPulse = Math.max(0, auraPulse - dt);
   // the touch pad shows while you can move: walking, or paddling a kayak (a script, but you steer it)
