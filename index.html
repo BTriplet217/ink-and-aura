@@ -1861,13 +1861,20 @@ function washPatch(m, kind, surf = 'auto') {
               else if (PS == 9) { vec2 h = p * 2.4, rr = vec2(1., 1.732), h1 = mod(h, rr) - rr * .5, h2 = mod(h - rr * .5, rr) - rr * .5, g = dot(h1, h1) < dot(h2, h2) ? h1 : h2; cid = floor((h - g) * 4.); vec2 a = abs(g); e = (.5 - max(a.x * .5 + a.y * .866, a.x)) * .9; }
               else e = vor(p * 2.3, cid);
               float st = wsh(cid + 7.);
-              pat = mix(.52 - .2 * wEnv.y, .8 + (.24 + .16 * wEnv.y) * st, smoothstep(.03 * gs, .12 * gs, e)) * (1. + (.12 + .1 * wEnv.y) * smoothstep(.14, .5, e) * (1. - st * .5));
+              // 10 Dec (Blaine: the Hope, Confidence and Surprise bricks made a vibrant ripple that gave people headaches). Even rows of
+              // bright bricks with near-black joints are a striped pattern, and stripes like that ripple and strain the eyes. On the
+              // even-laid grounds (Hope, Confidence, Surprise, Shame, Anger) the joints are now a darker shade of the brick colour, not
+              // near-black, and the bevel and grit that doubled each line are softer; rows too small on screen melt into the brick colour.
+              float rg = (PS == 3 || PS == 4 || PS == 6 || PS == 8 || PS == 9) ? 1. : 0., rd = PS == 8 ? 6.36 : PS == 3 ? 4.6 : PS == 4 ? 6.4 : PS == 6 ? 3.75 : 2.8;
+              float aaR = rg * smoothstep(.08, .2, fw / 12. * (1. + .75 * wEnv.x) * rd);
+              float jnt = mix(mix(.52 - .2 * wEnv.y, .74, rg), .8 + (.12 + .08 * wEnv.y), aaR);
+              pat = mix(jnt, .8 + (.24 + .16 * wEnv.y) * st, smoothstep(.03 * gs, .12 * gs, e)) * (1. + (.12 + .1 * wEnv.y) * smoothstep(.14, .5, e) * (1. - st * .5));
               tint *= mix(vec3(1.), mix(vec3(.9, .94, 1.04), vec3(1.07, 1., .9), wsh(cid + 21.)), wEnv.y * .8);   // 5 Dec: each stone its own cool or warm hue
               pat *= .92 + .1 * wn3(vWP * 9.) + .06 * wn3(vWP * 23.);                                                                          // grain
               vec2 cid2; float e2 = vor(vWP.xz * 7.3 + cid * 1.7, cid2); pat *= 1. - .18 * (1. - smoothstep(.0, .035, e2)) * step(.55, st) * smoothstep(.1, .2, e);   // cracks
-              pat *= 1. - .12 * smoothstep(.12, .02, e) * wn3(vWP * 4.);                                                                      // grit in the gaps
+              pat *= 1. - .12 * (1. - .6 * rg) * smoothstep(.12, .02, e) * wn3(vWP * 4.);                                                                      // grit in the gaps
               vec2 eg = vec2(dFdx(e), dFdy(e)); float bev = dot(eg / (length(eg) + 1e-5), vec2(-.45, .9));                                     // a bevel: each stone lit on its far edge, shaded on its near one
-              pat *= 1. + (.2 + .22 * wEnv.y) * bev * (1. - smoothstep(.03, .16, e)) * step(.025, e);
+              pat *= 1. + (.2 + .22 * wEnv.y) * (1. - .65 * rg) * (1. - aaR) * bev * (1. - smoothstep(.03, .16, e)) * step(.025, e);
               float chipped = step(.58, wn3(vec3(p * 11., st * 9.))) * (1. - smoothstep(.05, .15, e)) * step(.35, st) * step(.03, e);   // chipped corners and edges
               pat = mix(pat, .6 + .08 * wn3(vWP * 30.), chipped * .85);
               if (st > .94) pat = (.56 + .16 * wn3(vWP * 16.) + .08 * wn3(vWP * 41.)) * (.9 + .1 * smoothstep(.0, .1, e));                        // a crumbled stone: rubble
@@ -6007,7 +6014,8 @@ function renderEnt(e) {
     if (e.model) { const g = e.model(); g.position.set(e.x + (e.dx || 0), groundY(e.x, e.y) + (e.dy || 0), e.y + (e.dz || 0)); world.add(g); W.npcs[e.id] = g; return; }
     if (e.item) { const g = groundItemModel(); g.position.set(e.x, groundY(e.x, e.y), e.y); world.add(g); W.npcs[e.id] = g; return; }   // a pouch on a gold ring under a four-point star: nothing like a firefly
     if (e.body) { const p = buildPerson(e.look ? { ...e.look, coat:new THREE.Color(e.look.coat || '#777').lerp(new THREE.Color('#5a5650'), .6).getStyle() } : NUMBED_LOOK); p.rotation.z = Math.PI / 2; p.position.set(e.x, groundY(e.x, e.y) + .22, e.y); world.add(p); const pool = splatMesh(2.2, '#5a080e', .85, e.x * 3 + e.y); pool.position.set(e.x + .2, groundY(e.x, e.y) + .03, e.y + .1); world.add(pool); W.npcs[e.id] = p; return; }
-    const p = e.numb ? stonePerson(e.look || NUMBED_LOOK) : buildPerson(e.look); p.position.set(e.x, groundY(e.x, e.y), e.y); world.add(p); W.npcs[e.id] = p;
+    const greyed = e.numb || e.look === NUMBED_LOOK || (e.look && e.look.coat === '#8f8a84');   // 9 Dec: numbed Wren wore the grey coat over her own colours
+    const p = greyed ? stonePerson(e.look || NUMBED_LOOK) : buildPerson(e.look); p.position.set(e.x, groundY(e.x, e.y), e.y); world.add(p); W.npcs[e.id] = p;
     if (e.pet) { const pm = buildManif(petFor(e), { scale:.42 }); pm.position.set(.6, .55, .1); p.add(pm); }
   }
 // People can appear or leave while you're on a map (aura encounters, owners, fleeing folk):
@@ -9476,7 +9484,17 @@ async function indifferentEnding() {
   await narr('Wren looks at you for a long time. Then she lets go of your hand. "...Alright," she says. "Then we\'ll watch it together."');
   sfx('bighit');
   await narr('Somewhere below, an old man\'s arms finally give out. The floor of the Archive lifts, settles, and goes perfectly still.');
-  await fadeTo(1, 500); S.map = 'vellum'; S.x = 16; S.y = 16; S.dir = 'down'; S.flags.ruin = 1; buildWorld('vellum'); playMusic(THEMES.endingFor('none')); await fadeTo(0, 900);
+  await fadeTo(1, 500); S.map = 'vellum'; S.x = 16; S.y = 16; S.dir = 'down'; S.flags.ruin = 1; buildWorld('vellum'); playMusic(THEMES.endingFor('none'));
+  // 9 Dec (Blaine: "it says wren is holding onto me, but shes not even outside"): she came out with you and stays at your side
+  let wrenG = W.npcs && W.npcs.wren; if (!wrenG) { wrenG = buildPerson(LOOKS.wren); world.add(wrenG); }
+  wrenG.position.set(S.x + .8, groundY(S.x + 1, S.y), S.y + .4); wrenG.rotation.y = -.55;   // a little in front of you, turned toward you
+  // 10 Dec (Blaine: "it also says Tobin is next to someone, but he is where he always is"): Tobin is over at the bakery
+  // with Maribel. His own figure is hidden (so it can't come back on its own) and he stands beside her step instead.
+  const BK = { x:25.5, y:25 }, bakeGrp = new THREE.Group(); world.add(bakeGrp);
+  const tobStand = buildPerson(LOOKS.tobin); tobStand.position.set(BK.x - .55, groundY(25, 25), BK.y); tobStand.rotation.y = .5; bakeGrp.add(tobStand);
+  if (W.npcs && W.npcs.tobin) W.npcs.tobin.visible = false;
+  try { const probe = new THREE.Mesh(new THREE.BoxGeometry(.01, .01, .01), greyMat(toon('#888888', { wash:2 }))); if (typeof warmObjects === 'function') warmObjects([wrenG, tobStand, probe]); probe.geometry.dispose(); } catch (e) {}   // her shaders and the grey are ready before the light comes up
+  await fadeTo(0, 900);
   const party = S.party.slice(0, 6);
   for (const [i, m] of party.entries()) { sfx('debuff');
     // its little figure stops circling you and drifts off, slowly, up and away, and is gone
@@ -9484,12 +9502,17 @@ async function indifferentEnding() {
       const t0 = performance.now(), fly = () => { const k = Math.min(1, (performance.now() - t0) / 3200), e = k * k * (3 - 2 * k); mini.position.set(p0.x + Math.cos(a) * e * 5, p0.y + e * 3, p0.z + Math.sin(a) * e * 5); mini.scale.setScalar(.36 * (1 - e * .7)); if (k < 1) requestAnimationFrame(fly); else world.remove(mini); }; fly(); }
     await narr(deal('rogue', [`{m} slips loose and drifts away. Nobody is carrying it any more.`, `{m} lets go of you, quietly, and floats off over the roofs.`, `{m} looks back at you once. Then it drifts away.`, `{m} goes thin and pale, and drifts off like smoke.`, `{m} waits a moment for you to hold on. You don't. It drifts away.`, `{m} rises out of reach, and the ink of it fades into the grey sky.`]).replace('{m}', nm(m))); }
   await narr('Without them you feel very light, and very far away. You stand in the middle of the circle and can\'t think of a reason to move.');
+  try { if (W.npcs && W.npcs.maribel) W.npcs.maribel.visible = false; bakeGrp.clear();
+    const gy = groundY(25, 25), mar = calmSitModel(LOOKS.maribel, { stepW:.7 })(), tob = calmSitModel(LOOKS.tobin, { stepW:.7 })();
+    mar.position.set(BK.x + .36, gy, BK.y); tob.position.set(BK.x - .36, gy, BK.y); bakeGrp.add(mar, tob); } catch (e) {}
   await narr('Maribel comes out of the bakery and sits down on the step, with flour still on her hands. Tobin sits down beside her. Neither of them minds.');
   await narr('Sable holds on to her feeling longer than anyone. You can see her holding it. Then, very carefully, she sets it down.');
-  await narr('People come out of their houses to watch. Nobody helps. Nobody cries out. They have already started going grey. One by one they sit down where they stand.');
+  await narr('All round the circle, people stand and watch. Nobody helps. Nobody cries out. They have already gone grey. One by one they stop moving, right where they are.');
   await narr('Far off, past where the grey can reach, a battered wagon of maps and dice and one sleepy kid rolls west. Clover rides along, complaining, with her books.');
   await narr('Evander got Highcrest\'s young fighters out, every one. On the coast, Ashlynn\'s paddle never stops. They all got away, still feeling everything.');
+  const wrenT = wrenG ? petrify(wrenG, 3400) : null; try { setFace(wrenG, 'numb'); } catch (e) {}
   await narr('Wren is still holding the hem of your coat. She says your name one more time. Then her hand goes slack, and her face goes smooth and polite, and she isn\'t there anymore.');
+  if (wrenT) await wrenT;
   // you go the way they went: standing, grey from the feet up, the stone climbing until there's nothing left that minds
   const stoneT = W.player ? petrify(W.player, 3600) : null;
   await narr('The grey starts at your feet, where they stand on the cobbles. It climbs. You watch it reach your hands.');
@@ -13420,19 +13443,46 @@ const ANIMALS = [
 // =============================================================================
 function stoneColor(c) { const k = new THREE.Color(c), lum = .3 * k.r + .59 * k.g + .11 * k.b;
   const grey = new THREE.Color('#a8a29a').multiplyScalar(.5 + lum * .75); return k.lerp(grey, .84); }
-function stoneLook(L) { const o = { ...L }; for (const k in o) if (typeof o[k] === 'string' && /^(#[0-9a-f]{3,8}|rgb|hsl)/i.test(o[k])) o[k] = '#' + stoneColor(o[k]).getHexString(); return o; }
-function stonePerson(L) { const g = withSurf('stone', () => buildPerson(stoneLook(L || NUMBED_LOOK))); g.userData.stone = 1; return g; }
+function stoneLook(L) { const o = { ...L }; for (const k in o) if (typeof o[k] === 'string' && /^(#[0-9a-f]{3,8}|rgb|hsl)/i.test(o[k])) o[k] = '#' + stoneGrey(o[k]).getHexString(); return o; }
+// 9 Dec (Blaine: numbed people "should also be completely grey"; "they just need to be different shades of grey"): every part
+// of a numbed figure, boots, belts, buttons and trims included, becomes its own shade of grey, lighter parts paler,
+// darker parts deeper, so the detail stays and the colour goes. The hero and Wren go exactly the same way when they grey.
+const _greyTex = new WeakMap();
+function greyTexOf(t) {
+  if (!t || !t.isTexture || !t.image) return t; let g = _greyTex.get(t); if (g) return g;
+  try { const im = t.image, w = im.width, h = im.height; const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i += 4) { const l = .3 * a[i] + .59 * a[i + 1] + .11 * a[i + 2]; a[i] = a[i + 1] = a[i + 2] = l; } x.putImageData(d, 0, 0);
+    g = new THREE.CanvasTexture(c); for (const k of ['wrapS', 'wrapT', 'magFilter', 'minFilter', 'flipY', 'colorSpace', 'anisotropy']) g[k] = t[k]; g.repeat.copy(t.repeat); g.offset.copy(t.offset); g.center.copy(t.center); g.rotation = t.rotation; }
+  catch (e) { g = t; }
+  _greyTex.set(t, g); return g; }
+function greyMat(m) {
+  let n;
+  if (m.isMeshToonMaterial) { n = toon('#' + (m.vertexColors ? new THREE.Color('#ffffff') : stoneGrey(m.color)).getHexString(), { wash:2, surf:'stone' });   // the same figure paint, in stone, as every numbed person
+    for (const k of ['side', 'transparent', 'opacity', 'alphaTest', 'depthWrite', 'depthTest', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits', 'vertexColors', 'flatShading']) n[k] = m[k];
+    if (m.alphaMap) n.alphaMap = m.alphaMap; }
+  else { n = m.clone(); if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { const ob = m.onBeforeCompile, ck = m.customProgramCacheKey; n.onBeforeCompile = (sh, r) => ob.call(m, sh, r); n.customProgramCacheKey = () => ck.call(m); }
+    if (n.color && !m.vertexColors) n.color = stoneGrey(m.color); }
+  if (n.emissive) n.emissive.setRGB(0, 0, 0);
+  if (m.map) n.map = greyTexOf(m.map);
+  n.userData = { ...(m.userData || {}) }; delete n.userData.pfColorJoin; n.needsUpdate = true; return n; }
+function greyGeo(o) {   // parts joined across colours keep their colours per corner: grey those too
+  const c = o.geometry && o.geometry.attributes.color; if (!c) return; o.geometry = o.geometry.clone(); const a = o.geometry.attributes.color, k = new THREE.Color();
+  for (let i = 0; i < a.count; i++) { k.setRGB(a.getX(i), a.getY(i), a.getZ(i)); const g = stoneGrey(k); a.setXYZ(i, g.r, g.g, g.b); } a.needsUpdate = true; }
+const skipGrey = o => !o.isMesh || !o.material || Array.isArray(o.material) || o.material === INK || !o.material.color || (o.material.side === THREE.BackSide && (o.material.isMeshBasicMaterial || o.material.color.getHex() === 0x1e1712));   // ink outlines stay ink
+function greyPart(o) { const m = o.material; if (m.vertexColors) greyGeo(o); o.material = greyMat(m); }
+function greyFigure(g) { g.traverse(o => { if (!skipGrey(o)) greyPart(o); }); return g; }
+function stonePerson(L) { const g = withSurf('stone', () => buildPerson(stoneLook(L || NUMBED_LOOK))); greyFigure(g); g.userData.stone = 1; return g; }
 // Turn a built figure to stone in place, bottom to top, over `ms` milliseconds.
 // full stone grey, by brightness alone: the hero goes exactly as grey as the people around them
 function stoneGrey(c) { const k = new THREE.Color(c), lum = .3 * k.r + .59 * k.g + .11 * k.b; return new THREE.Color('#a8a29a').multiplyScalar(.5 + lum * .75); }
 async function petrify(g, ms = 2600) {
   g.traverse(o => { if (o.isSprite || o.isPoints) o.visible = false; }); if (g === W.player) { if (W.ring) W.ring.visible = false; if (W.light) W.light.visible = false; }   // the aura goes out first
   g.updateMatrixWorld(true); const parts = [], v = new THREE.Vector3();
-  g.traverse(o => { if (!o.isMesh || !o.material || o.material === INK || !o.material.color || (o.material.side === THREE.BackSide && o.material.color.getHex() === 0x1e1712)) return; o.getWorldPosition(v); parts.push([v.y, o]); });   // every coloured part, not just the shaded ones
+  g.traverse(o => { if (skipGrey(o)) return; o.getWorldPosition(v); parts.push([v.y, o]); });   // every coloured part, not just the shaded ones
   parts.sort((a, b) => a[0] - b[0]);
   // by the clock, not per piece: however slow the frames, it's all stone by the end
   const t0 = performance.now(); let done = 0;
-  const stoneIt = o => { const m = o.material; o.material = withSurf('stone', () => toon('#' + (g === W.player ? stoneGrey(m.color) : stoneColor(m.color)).getHexString(), { transparent:!!m.transparent, opacity:m.opacity == null ? 1 : m.opacity })); if (Math.random() < .2) sfx('crack'); };
+  const stoneIt = o => { greyPart(o); if (Math.random() < .2) sfx('crack'); };   // 9 Dec: the numbed people's own grey and figure paint, not the world's stone (Blaine: the hero "look[s] chrome")
   while (done < parts.length) { const k = Math.min(1, (performance.now() - t0) / ms), upTo = Math.ceil(k * parts.length); while (done < upTo) stoneIt(parts[done++][1]); if (done < parts.length) await wait(30); }
   g.userData.stone = 1;
 }
@@ -20079,14 +20129,52 @@ function ashInkGeo(geo, w) { const g = geo.clone(); if (!g.attributes.normal) g.
 let ASH_FLAKE_T = null;
 function ashFlakeTex() { if (ASH_FLAKE_T) return ASH_FLAKE_T; const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.beginPath();
   for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, r = 9 + (i * 37 % 7); x.lineTo(16 + Math.cos(a) * r, 16 + Math.sin(a) * r * .7); } x.closePath(); x.fill(); ASH_FLAKE_T = new THREE.CanvasTexture(c); return ASH_FLAKE_T; }
+// 10 Dec, Blaine's painting of the Ash: rough knitted cloth, a ring of full moons, a faceted gem, a castle in a purple storm.
+// Every glow is a soft sprite or a flat colour (no bloom, no post effects), and nothing pulses fast.
+const ASH_MOON_DIM = new THREE.Color('#77736e');
+let ASH_WEAVE_T = null, ASH_MOON_T = null, ASH_CLOUD_T = null;
+const ashRnd = (() => { let a = 1234567; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; })();
+function ashWeaveTex(rx, ry) {   // a coarse knit: rows of slanted stitches, uneven, with loose fibres. Mipmapped, so it softens with distance and never shimmers
+  if (!ASH_WEAVE_T) { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), R = ashRnd;
+    x.fillStyle = 'rgb(150,150,150)'; x.fillRect(0, 0, 128, 128);
+    const cols = 4, rows = 5, cw = 128 / cols, rh = 128 / rows;
+    for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) { const cx = q * cw + cw / 2 + (r % 2) * 0, cy = r * rh + rh / 2;
+      for (const sd of [-1, 1]) { const v = 205 + R() * 50 | 0; x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = cw * .34 + R() * 3; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(cx + sd * cw * .3 + (R() - .5) * 3, cy - rh * .42); x.lineTo(cx + sd * cw * .04 + (R() - .5) * 2, cy + rh * .38); x.stroke();
+        for (let w = -1; w <= 1; w += 2) { x.beginPath(); x.moveTo(cx + w * 128 + sd * cw * .3, cy - rh * .42); x.lineTo(cx + w * 128 + sd * cw * .04, cy + rh * .38); x.stroke(); } } }
+    for (let i = 0; i < 70; i++) { const v = 110 + R() * 140 | 0; x.strokeStyle = `rgba(${v},${v},${v},.5)`; x.lineWidth = 1; const px = R() * 128, py = R() * 128, a = R() * 6.28; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * 7, py + Math.sin(a) * 7); x.stroke(); }
+    const im = x.getImageData(0, 0, 128, 128), d = im.data;   // big soft unevenness so it reads as rough handmade cloth, kept tileable
+    for (let y = 0; y < 128; y++) for (let X = 0; X < 128; X++) { const k = .86 + .14 * Math.sin(X / 128 * 6.283 * 2 + 1.3) * Math.sin(y / 128 * 6.283 * 3 + .4); const i = (y * 128 + X) * 4; d[i] = d[i + 1] = d[i + 2] = Math.min(255, d[i] * k); }
+    x.putImageData(im, 0, 0);
+    ASH_WEAVE_T = new THREE.CanvasTexture(c); ASH_WEAVE_T.wrapS = ASH_WEAVE_T.wrapT = THREE.RepeatWrapping; ASH_WEAVE_T.anisotropy = 4; }
+  const t = ASH_WEAVE_T.clone(); t.repeat.set(rx, ry); t.needsUpdate = true; return t; }
+function ashMoonTex() {   // a full moon: pale, with soft grey seas and a few craters, darker toward its edge
+  if (ASH_MOON_T) return ASH_MOON_T; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(32, 32, 30, 0, Math.PI * 2); x.fill(); x.globalCompositeOperation = 'source-atop';
+  for (const [px, py, r, a] of [[24, 24, 11, .16], [38, 36, 13, .13], [28, 42, 7, .12], [42, 20, 6, .1]]) { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(60,60,70,${a})`); g.addColorStop(1, 'rgba(60,60,70,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+  for (const [px, py, r] of [[20, 36, 3], [44, 30, 2.5], [34, 16, 2], [26, 50, 2], [46, 44, 2.5], [14, 24, 1.8]]) { x.fillStyle = 'rgba(70,70,80,.22)'; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(px - .6, py - .6, r * .55, 0, 6.283); x.fill(); }
+  const g = x.createRadialGradient(32, 32, 18, 32, 32, 31); g.addColorStop(0, 'rgba(40,40,60,0)'); g.addColorStop(1, 'rgba(40,40,60,.32)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  ASH_MOON_T = new THREE.CanvasTexture(c); ASH_MOON_T.colorSpace = THREE.SRGBColorSpace; return ASH_MOON_T; }
+function ashCloudTex() {   // one soft storm cloud: rounded billows, darker underneath
+  if (ASH_CLOUD_T) return ASH_CLOUD_T; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  for (const [px, py, r] of [[34, 78, 26], [58, 62, 32], [86, 70, 28], [104, 84, 20], [20, 90, 18], [70, 88, 26], [46, 92, 22]]) { const g = x.createRadialGradient(px, py, r * .2, px, py, r); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(.7, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill(); }
+  x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 40, 0, 120); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  ASH_CLOUD_T = new THREE.CanvasTexture(c); ASH_CLOUD_T.colorSpace = THREE.SRGBColorSpace; return ASH_CLOUD_T; }
+function ashGemGeo() {   // a cut gem, each facet its own flat warm colour so it reads faceted without any light
+  const n = 8, rg = .05, rt = .028, yt = .03, yc = -.062, v = [], c = [], C1 = new THREE.Color('#ff8a2a'), C2 = new THREE.Color('#ffe6a8');
+  const tri = (a, b, d, k) => { v.push(...a, ...b, ...d); const q = C1.clone().lerp(C2, Math.max(0, Math.min(1, k))); for (let j = 0; j < 3; j++) c.push(q.r, q.g, q.b); };
+  for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, am = (i + .5) / n * Math.PI * 2, lk = .5 + .5 * Math.cos(am - 2.3);
+    const G0 = [Math.cos(a0) * rg, 0, Math.sin(a0) * rg], G1 = [Math.cos(a1) * rg, 0, Math.sin(a1) * rg], T0 = [Math.cos(a0) * rt, yt, Math.sin(a0) * rt], T1 = [Math.cos(a1) * rt, yt, Math.sin(a1) * rt];
+    tri([0, yt, 0], T1, T0, .92); tri(G0, T0, T1, .3 + .55 * lk); tri(G0, T1, G1, .22 + .5 * lk); tri(G1, [0, yc, 0], G0, .05 + .4 * lk); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); G.computeVertexNormals(); return G; }
 function buildAshInto(body) {
   const P = { mats:[], embers:[], lights:[], flakes:null, glow:null };
   const m = (grey, warm, o = {}) => { const mt = toon(grey, o); mt.userData = mt.userData || {}; P.mats.push({ mt, a:new THREE.Color(grey), b:new THREE.Color(warm) }); return mt; };
   const INK = new THREE.MeshBasicMaterial({ color:'#1b1512', side:THREE.BackSide });
   const add = (geo, mt, pos, sc, rot, par = body) => { const x = new THREE.Mesh(geo, mt); x.position.set(...pos); if (sc) x.scale.set(...sc); if (rot) x.rotation.set(...rot); x.castShadow = true; par.add(x); return x; };
   const inked = (geo, mt, w, pos, sc, rot, par) => { const x = add(geo, mt, pos, sc, rot, par); const o = new THREE.Mesh(ashInkGeo(geo, w), INK); o.castShadow = false; x.add(o); return x; };
-  const skin = m('#a9a49c', '#d8a878'), cloak = m('#7e7972', '#5a6aa8'), sleeveM = m('#6e6962', '#4c5a96'), cloakV = m('#86817a', '#6070b0', { vertexColors:true }), cloakIn = m('#5f5a54', '#3e4a80', { side:THREE.BackSide }), deep = m('#5d5852', '#7a4a6a'), deepIn = m('#3c3834', '#4a2c42', { side:THREE.BackSide });
-  const stone = m('#b6b0a6', '#e0c8a0', { surf:'stone' }), char = m('#6a645c', '#8a6a5a', { surf:'stone' }), roof = m('#57524c', '#8a4a3a', { surf:'roof' }), bronze = m('#8a8274', '#c8963a', { surf:'metal' });
+  const skin = m('#a9a49c', '#d8a878'), sleeveM = m('#6c6660', '#4c5a96', { map:ashWeaveTex(5, 5), bumpMap:ashWeaveTex(5, 5), bumpScale:.35 }), cloakV = m('#746e68', '#6070b0', { vertexColors:true, map:ashWeaveTex(36, 14), bumpMap:ashWeaveTex(36, 14), bumpScale:.35 }), cloakIn = m('#3e3a36', '#3e4a80', { side:THREE.BackSide }), deep = m('#5c5650', '#7a4a6a', { map:ashWeaveTex(14, 5), bumpMap:ashWeaveTex(14, 5), bumpScale:.35 }), deepIn = m('#2e2a27', '#4a2c42', { side:THREE.BackSide }), tat = m('#5a544e', '#4c5a96', { side:THREE.DoubleSide });
+  const stone = m('#6e6862', '#e0c8a0', { surf:'stone' }), char = m('#48433e', '#8a6a5a', { surf:'stone' }), roof = m('#3e3934', '#8a4a3a', { surf:'roof' }), bronze = m('#8a8274', '#c8963a', { surf:'metal' });
   // the cloak: one heavy piece from the pooled hem on the ground up over the shoulders
   { const fine = [new THREE.Vector2(.02, -.63)];   // the profile, from the middle of the hem up to the neck, in fine steps so the folds read
     for (let i = 0; i < ASH_PROF.length - 1; i++) { const [y0, r0] = ASH_PROF[i], [y1, r1] = ASH_PROF[i + 1], n = Math.max(2, Math.ceil(Math.abs(y1 - y0) / .03)); for (let j = 0; j < n; j++) fine.push(new THREE.Vector2(r0 + (r1 - r0) * j / n, y0 + (y1 - y0) * j / n)); }
@@ -20097,7 +20185,12 @@ function buildAshInto(body) {
       { const f = Math.sin(7 * th + 1.3 * Math.sin(3 * th) + .6), deepF = ASH_SS(-.1, -.55, y); const sh = (1 - .32 * deepF * (.5 - .5 * f)) * (1 - .22 * ASH_SS(-.5, -.63, y)) * (1 - .12 * ASH_SS(.12, .26, y)); vc[i * 3] = vc[i * 3 + 1] = vc[i * 3 + 2] = sh; }   // shade in the hollows of the folds and where it meets the ground
       if (rr < .03) { q.setXYZ(i, x, y, z + ashLean(y)); continue; } const [px, py, pz] = ashRobePt(th, y); const k = rr / Math.max(.001, ashR0(y)); q.setXYZ(i, px * k, py, (pz - ashLean(y)) * k + ashLean(y)); }
     G.computeVertexNormals(); G.setAttribute('color', new THREE.BufferAttribute(vc, 3));
-    inked(G, cloakV, .012, [0, 0, 0]); add(G, cloakIn, [0, 0, 0]).castShadow = false; }
+    inked(G, cloakV, .012, [0, 0, 0]); add(G, cloakIn, [0, 0, 0]).castShadow = false;
+    { const tv = [], R = ashRnd; for (let i = 0; i < 34; i++) { const th = -Math.PI + (i + R() * .6) / 34 * Math.PI * 2, w = .045 + R() * .035, len = .05 + R() * .1, y0 = -.6;   // 10 Dec: torn hems, as in the painting
+        const a = ashRobePt(th - w / 2 / .7, y0), b = ashRobePt(th + w / 2 / .7, y0), tip = ashRobePt(th + (R() - .5) * .04, y0); const out = 1.04 + R() * .04;
+        const p = q => [q[0] * out, q[1], (q[2] - ashLean(y0)) * out + ashLean(y0)]; const A = p(a), Bq = p(b), T = p(tip); T[1] = y0 - len;
+        tv.push(...A, ...Bq, ...T); if (R() < .5) { const M = [(A[0] + T[0]) / 2, y0 - len * .55, (A[2] + T[2]) / 2]; tv.push(...A, ...T, ...M); } }
+      const TG = new THREE.BufferGeometry(); TG.setAttribute('position', new THREE.Float32BufferAttribute(tv, 3)); TG.computeVertexNormals(); add(TG, tat, [0, 0, 0]).castShadow = false; } }
   // ember cracks: jagged, branching, glowing through the cloth, the way Wrath's do
   { const glow = new THREE.MeshBasicMaterial({ color:'#ff7a32', transparent:true, opacity:.6, side:THREE.DoubleSide, toneMapped:false }); P.embers.push({ material:glow, id:3 });
     const surf = (x, y) => { let th = 0; for (let i = 0; i < 4; i++) { const r = ashRobe(th, y) * ashSX(y); th = Math.asin(Math.max(-.98, Math.min(.98, x / r))); }
@@ -20111,13 +20204,16 @@ function buildAshInto(body) {
     for (let i = 0; i < sp.count; i += 3) { let cz = 0, cy = 0; for (let j = 0; j < 3; j++) { cz += sp.getZ(i + j); cy += sp.getY(i + j); } cz /= 3; cy /= 3; if (cz > R * .5 && cy > -R * .82) continue; for (let j = 0; j < 3; j++) keep.push(sp.getX(i + j), sp.getY(i + j), sp.getZ(i + j)); }
     for (let i = 0; i < keep.length; i += 3) { const x = keep[i], y = keep[i + 1], z = keep[i + 2]; if (y > 0 && z < .05) keep[i + 1] = y + .09 * (y / R) * Math.max(0, (-z + .05) / R); keep[i + 2] = z - .03 * Math.max(0, y / R) * (z > 0 ? 1 : 0); }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(keep, 3)); G.computeVertexNormals();
+    { const uv = []; for (let i = 0; i < keep.length; i += 3) uv.push(Math.atan2(keep[i], keep[i + 2]) / (Math.PI * 2) + .5, keep[i + 1] / R * .5 + .5); G.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); }
     inked(G, deep, .01, [0, 0, 0], [1, 1.1, 1], null, hood); add(G, deepIn, [0, 0, 0], [.985, 1.085, .985], null, hood).castShadow = false;
     // the dark inside: a hollow that only gets darker the further in you look
     const vg = new THREE.SphereGeometry(R * .93, 28, 20), vp = vg.attributes.position, col = []; const c0 = new THREE.Color('#050304'), c1 = new THREE.Color('#1c1512'), c2 = new THREE.Color('#2e2420');
     for (let i = 0; i < vp.count; i++) { const z = vp.getZ(i) / (R * .93), y = vp.getY(i) / (R * .93); const c = c0.clone().lerp(c1, ASH_SS(-.1, .5, z)).lerp(c2, ASH_SS(.55, .95, z) * ASH_SS(-.2, .4, -y) * .6); col.push(c.r, c.g, c.b); }
     vg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); add(vg, new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.BackSide, fog:false }), [0, 0, 0], [1, 1.08, 1], null, hood).castShadow = false;
     const rim = inked(new THREE.TorusGeometry(R * .875, .016, 8, 40), deep, .006, [0, -.012, R * .5], [1, 1.1, .8], null, hood);
-    for (const sx of [-1, 1]) { const e = add(new THREE.SphereGeometry(.02, 10, 8), new THREE.MeshBasicMaterial({ color:'#f0e2c4' }), [sx * .05, -.025, -.04], null, null, hood); e.castShadow = false; P.lights.push({ o:e, c:new THREE.Color('#ffe9b8'), eye:1 }); } }
+    for (const sx of [-1, 1]) { const e = add(new THREE.OctahedronGeometry(.022, 0), new THREE.MeshBasicMaterial({ color:'#ffb85a', toneMapped:false }), [sx * .05, -.025, -.04], [1, 1.45, .45], null, hood); e.castShadow = false;   // 10 Dec: diamond eyes, amber
+      const h = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:'#ffb85a', transparent:true, opacity:.45, depthWrite:false, blending:THREE.AdditiveBlending })); h.scale.set(.1, .069, 1); e.add(h);
+      P.lights.push({ o:e, c:new THREE.Color('#ffe9b8'), eye:1, halo:h }); } }
   // sleeves and arms, reaching in to the cupped hands
   const handAt = [[-.062, -.13, .44], [.062, -.13, .44]];
   for (const sx of [-1, 1]) {
@@ -20125,6 +20221,9 @@ function buildAshInto(body) {
     const TS = 24, RS = 14, tg = new THREE.TubeGeometry(cv, TS, 1, RS, false), tp = tg.attributes.position;
     for (let i = 0; i <= TS; i++) { const c = cv.getPointAt(i / TS), r = .095 - .025 * i / TS + .022 * ASH_SS(.75, 1, i / TS); for (let j = 0; j <= RS; j++) { const n = i * (RS + 1) + j; tp.setXYZ(n, c.x + (tp.getX(n) - c.x) * r, c.y + (tp.getY(n) - c.y) * r, c.z + (tp.getZ(n) - c.z) * r); } }
     tg.computeVertexNormals(); inked(tg, sleeveM, .012, [0, 0, 0]); add(tg, cloakIn, [0, 0, 0]).castShadow = false;
+    { const tv = [], R = ashRnd, b0 = TS * (RS + 1); for (let j = 0; j < RS; j++) { const n0 = b0 + j, n1 = b0 + j + 1, ax = tp.getX(n0), ay = tp.getY(n0), az = tp.getZ(n0), bx = tp.getX(n1), by = tp.getY(n1), bz = tp.getZ(n1);   // 10 Dec: frayed cuffs
+        if ((ay + by) / 2 > -.12 || R() < .25) continue; const len = .03 + R() * .05; tv.push(ax, ay, az, bx, by, bz, (ax + bx) / 2 + (R() - .5) * .01, (ay + by) / 2 - len, (az + bz) / 2 - .01); }
+      if (tv.length) { const TG = new THREE.BufferGeometry(); TG.setAttribute('position', new THREE.Float32BufferAttribute(tv, 3)); TG.computeVertexNormals(); add(TG, tat, [0, 0, 0]).castShadow = false; } }
     // the hand: a cupped palm with four curled fingers and a thumb, holding the embers with the other one
     const [hx, hy, hz] = handAt[sx < 0 ? 0 : 1], hand = new THREE.Group(); hand.position.set(hx, hy, hz); hand.rotation.set(-.15, 0, sx * .35); body.add(hand);
     inked(new THREE.SphereGeometry(.07, 18, 12, 0, Math.PI * 2, Math.PI * .45, Math.PI * .55), skin, .006, [0, .02, 0], [1, .75, 1.15], null, hand);
@@ -20132,8 +20231,11 @@ function buildAshInto(body) {
       inked(new THREE.CapsuleGeometry(.0135, .045 - Math.abs(f - 1.5) * .006, 4, 8), skin, .004, [0, .025, 0], null, null, fing); }
     const th = new THREE.Group(); th.position.set(sx * .04, .02, .055); th.rotation.set(-.6, 0, sx * .6); hand.add(th); inked(new THREE.CapsuleGeometry(.015, .035, 4, 8), skin, .004, [0, .022, 0], null, null, th); }
   // in its hands: the last embers of the city, and the faint warmth of them
-  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, rr = i ? .035 : 0, e = add(new THREE.IcosahedronGeometry(.03 + (i % 3) * .006, 0), new THREE.MeshBasicMaterial({ color:i % 2 ? '#e86a2a' : '#f0943a', transparent:true, opacity:.9 }), [Math.cos(a) * rr, -.105 + (i % 2) * .02, .44 + Math.sin(a) * rr * .8], null, [i, i * 2, 0]); e.castShadow = false; P.embers.push(e); }
-  { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:'#ff8a3a', transparent:true, opacity:.28, depthWrite:false, blending:THREE.AdditiveBlending })); gl.position.set(0, -.07, .45); gl.scale.set(.32, .26, 1); body.add(gl); P.glow = gl; }
+  { const gem = add(ashGemGeo(), new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.DoubleSide, toneMapped:false }), [0, -.078, .44], [1.15, 1.15, 1.15], [.2, .3, 0]); gem.castShadow = false; P.gem = gem; }   // 10 Dec: a faceted gem, as in the painting
+  { const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:'#ff8a3a', transparent:true, opacity:.28, depthWrite:false, blending:THREE.AdditiveBlending })); gl.position.set(0, -.07, .46); gl.scale.set(.44, .38, 1); body.add(gl); P.glow = gl; }
+  { const n = 14, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), seed = []; for (let i = 0; i < n; i++) { seed.push([ashRnd(), (ashRnd() - .5) * 2, (ashRnd() - .5) * 2]); pos[i * 3 + 1] = -.06; pos[i * 3 + 2] = .44; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const sp = new THREE.Points(geo, new THREE.PointsMaterial({ size:.03, map:glowTex, vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending })); sp.frustumCulled = false; body.add(sp); P.sparks = { geo, pos, col, seed, n }; }
   // the crown: a burned city on its shoulders and head. Stone towers, some still roofed, some broken off, windows dark or faintly lit
   const towers = [[-.36, .24, .07, .42, 'roof'], [-.23, .42, .052, .32, 'broken'], [-.1, .56, .046, .28, 'battle'], [.12, .58, .052, .36, 'bell'], [.25, .44, .06, .3, 'broken'], [.37, .26, .07, .38, 'roof'], [0, .64, .036, .3, 'roof']];
   let wi = 0;
@@ -20146,16 +20248,18 @@ function buildAshInto(body) {
       for (let c = 0; c < 6; c++) { const a = c / 6 * Math.PI * 2; inked(new THREE.BoxGeometry(r * .32, .028, r * .22), stone, .003, [x + Math.cos(a) * r * .82, base + h + .04, z + Math.sin(a) * r * .82], null, [0, -a, 0]); } }
     if (kind === 'bell') { const ay = base + h + .04; inked(new THREE.TorusGeometry(.045, .01, 8, 16, Math.PI), stone, .003, [x, ay + .03, z]);
       const bell = add(new THREE.CylinderGeometry(.012, .026, .036, 12, 1, true), bronze, [x, ay + .045, z]); bell.material.side = THREE.DoubleSide; }
-    for (let w = 0; w < (h > .33 ? 3 : 2); w++) { const wy = base + h * (.3 + w * .22), lit = (wi++ % 4) === 1, wa = (w % 2 ? .25 : -.25);
-      const win = add(new THREE.PlaneGeometry(r * .32, r * .7), new THREE.MeshBasicMaterial({ color:lit ? '#d0662a' : '#1a1210', transparent:lit, opacity:lit ? .6 : 1, side:THREE.DoubleSide }), [x + Math.sin(wa) * r * .93, wy, z + Math.cos(wa) * r * .93], null, [0, wa, 0]); win.castShadow = false; if (lit) P.embers.push(win); } }
+    for (let w = 0; w < (h > .33 ? 3 : 2); w++) { const wy = base + h * (.3 + w * .22), lit = (wi++ % 3) !== 0, wa = (w % 2 ? .25 : -.25);
+      const win = add(new THREE.PlaneGeometry(r * .32, r * .7), new THREE.MeshBasicMaterial({ color:lit ? '#ffa040' : '#1a1210', transparent:lit, opacity:lit ? .85 : 1, side:THREE.DoubleSide, toneMapped:false }), [x + Math.sin(wa) * r * .93, wy, z + Math.cos(wa) * r * .93], null, [0, wa, 0]); win.castShadow = false; if (lit) P.embers.push(win); } }
   // a wall of the city running between the shoulder towers, behind the cowl
   { const wall = new THREE.CylinderGeometry(.42, .42, .1, 40, 1, true, -Math.PI * .42, Math.PI * .84); const w = inked(wall, char, .005, [0, .27, -.06 - .32], [1, 1, .5]); w.material.side = THREE.DoubleSide;
     for (let c = 0; c < 11; c++) { const a = -Math.PI * .4 + c / 10 * Math.PI * .8; inked(new THREE.BoxGeometry(.03, .03, .02), char, .003, [Math.sin(a) * .42, .335, -.38 + Math.cos(a) * .21], null, [0, a, 0]); } }
   // sixteen memory lights in a ring behind its head, each set in a little stone ring: grey until their memory comes back
-  inked(new THREE.TorusGeometry(.62, .008, 6, 64, Math.PI * .84), stone, .003, [0, .45, -.31], null, [0, 0, Math.PI * .08]);
-  for (let i = 0; i < 16; i++) { const a = Math.PI * (.08 + .84 * i / 15), px = Math.cos(a) * .62, py = .45 + Math.sin(a) * .5;
-    inked(new THREE.TorusGeometry(.04, .006, 6, 18), stone, .002, [px, py, -.302]);
-    const l = add(new THREE.SphereGeometry(.034, 12, 10), new THREE.MeshBasicMaterial({ color:'#6e6a66' }), [px, py, -.3]); l.castShadow = false; P.lights.push({ o:l, i }); }
+  // 10 Dec, Blaine ("Yes, moons"): the memory lights are a ring of full moons now, dim grey until their memory comes back
+  { const mg = new THREE.CircleGeometry(.044, 24);
+    for (let i = 0; i < 16; i++) { const a = Math.PI * (.08 + .84 * i / 15), px = Math.cos(a) * .74, py = .45 + Math.sin(a) * .5;
+      const l = add(mg, new THREE.MeshBasicMaterial({ color:ASH_MOON_DIM, map:ashMoonTex(), transparent:true, depthWrite:false, toneMapped:false }), [px, py, -.3]); l.castShadow = false;
+      const h = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:ASH_MOON_DIM, transparent:true, opacity:.06, depthWrite:false, blending:THREE.AdditiveBlending })); h.position.set(px, py, -.31); h.scale.set(.2, .2, 1); body.add(h);
+      P.lights.push({ o:l, i, halo:h }); } }
   // ash, rising slowly the wrong way, forever: small torn flakes, not dots
   const N = 90, pos = new Float32Array(N * 3), seed = []; for (let i = 0; i < N; i++) seed.push([(Math.random() - .5) * 1.9, Math.random() * 1.6, (Math.random() - .5) * 1.3, .5 + Math.random()]);
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -20172,10 +20276,51 @@ function ashTick(t) {
   for (const q of P.mats) q.mt.color.copy(q.a).lerp(q.b, k * .85);                     // its colour comes back as it's understood
   for (const e of P.embers) e.material.opacity = .45 + .4 * k + Math.sin(t * .8 + e.id) * .06;
   if (P.glow) P.glow.material.opacity = .22 + .16 * k;   // 6 Dec: the warmth in its hands grows as it's understood; it never pulses
-  for (const l of P.lights) { if (l.eye) continue; const lit = B.ashLit && [...B.ashLit].includes(l.i); l.o.material.color.set(lit ? TYPES[ASH_MEMS[l.i].c].c : '#6e6a66'); }
+  for (const l of P.lights) { if (l.eye) continue; const lit = B.ashLit && B.ashLit.has(l.i);   // 10 Dec: a moon brightens over about a second, never at once
+    if (lit && !l.litC) l.litC = new THREE.Color('#f2ecdc').lerp(new THREE.Color(TYPES[ASH_MEMS[l.i].c].c), .45);
+    l.o.material.color.lerp(lit ? l.litC : ASH_MOON_DIM, .04); if (l.halo) { l.halo.material.color.copy(l.o.material.color); l.halo.material.opacity += ((lit ? .38 : .06) - l.halo.material.opacity) * .04; } }
+  if (P.gem) P.gem.rotation.y = t * .25;
+  if (P.sparks) { const S2 = P.sparks; for (let i = 0; i < S2.n; i++) { const [ph, sx, sz] = S2.seed[i], p = (t * .22 + ph) % 1, f = Math.sin(p * Math.PI) * (.55 + .45 * k);
+      S2.pos[i * 3] = sx * .05 + Math.sin(t * .7 + i) * .02 * p; S2.pos[i * 3 + 1] = -.04 + p * .42; S2.pos[i * 3 + 2] = .44 + sz * .04; S2.col[i * 3] = f; S2.col[i * 3 + 1] = f * .55; S2.col[i * 3 + 2] = f * .2; }
+    S2.geo.attributes.position.needsUpdate = true; S2.geo.attributes.color.needsUpdate = true; }
+  if (ASH_STAGE) for (const c of ASH_STAGE.clouds) c.position.x = c.userData.x0 + Math.sin(t * .04 + c.userData.ph) * .8;
   const F = P.flakes; for (let i = 0; i < F.N; i++) { const [x, y0, z, sp] = F.seed[i]; const y = (y0 + t * .08 * sp) % 1.6; F.pos[i * 3] = x + Math.sin(t * .4 + i) * .05; F.pos[i * 3 + 1] = y - .3; F.pos[i * 3 + 2] = z; }
   F.geo.attributes.position.needsUpdate = true; F.mat.color.set('#cfc9c0').lerp(new THREE.Color('#f4d8a0'), k);
 }
+
+// 10 Dec, Blaine's painting: the Ash's battle stands before its burned capital in a purple storm
+let ASH_STAGE = null;
+function ashCastle() {   // one dark merged mesh for the castle and one for its lit windows (two draw calls)
+  const pos = [], col = [], wp = [], wc = [], base = new THREE.Color('#1c1626'), L = new THREE.Vector3(-.45, .55, .7).normalize();
+  const put = (geo, x, y, z) => { const g = geo.index ? geo.toNonIndexed() : geo; g.translate(x, y, z); g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal;
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); const s = .7 + .55 * Math.max(0, n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z); col.push(base.r * s, base.g * s, base.b * s); } g.dispose(); };
+  const win = (x, y, z, w, h, b) => { const q = [[x - w / 2, y - h / 2], [x + w / 2, y - h / 2], [x + w / 2, y + h / 2 - w / 2], [x, y + h / 2], [x - w / 2, y + h / 2 - w / 2]], c = new THREE.Color('#ff9a3a').lerp(new THREE.Color('#ffd27a'), b);
+    for (const [i, j, k] of [[0, 1, 2], [0, 2, 4], [4, 2, 3]]) for (const v of [q[i], q[j], q[k]]) { wp.push(v[0], v[1], z); wc.push(c.r, c.g, c.b); } };
+  const R = ashRnd, y0 = -1.6;
+  const towers = [[-7.6, -15.5, .8, 4.2], [-5.6, -14.2, .9, 5.6], [-3.8, -13.2, .7, 7.2], [-2.1, -14.6, 1.1, 8.6], [0, -15.4, 1.3, 10.2], [2.2, -14.6, 1, 8.2], [4, -13.2, .7, 6.6], [5.8, -14.2, .9, 5.2], [7.7, -15.5, .8, 4.4]];
+  put(new THREE.BoxGeometry(6.4, 5.4, 2), 0, y0 + 2.7, -14.4); put(new THREE.BoxGeometry(17, 2.4, .6), 0, y0 + 1.2, -12.6);
+  for (let c = 0; c < 22; c++) put(new THREE.BoxGeometry(.35, .3, .6), -8.2 + c * .78, y0 + 2.55, -12.6);
+  for (const [x, z, r, h] of towers) { put(new THREE.CylinderGeometry(r * .9, r, h, 9), x, y0 + h / 2, z); put(new THREE.ConeGeometry(r * 1.15, r * 2.8, 9), x, y0 + h + r * 1.4, z);
+    for (let k = 0; k < Math.floor((h - 2.9) / 1.3); k++) for (const sd of [-1, 1]) if (R() < .8) win(x + sd * r * .32, y0 + 2.9 + k * 1.3 + (sd > 0 ? .3 : 0), z + r * .98, r * .2, r * .42, R()); }
+  for (let k = 0; k < 2; k++) for (let c = 0; c < 7; c++) if (R() < .75) win(-2.6 + c * .87, y0 + 3.0 + k * 1.0, -13.38, .22, .44, R());
+  const g = new THREE.Group(), G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ vertexColors:true, fog:false })); m.renderOrder = -6; g.add(m);
+  const W = new THREE.BufferGeometry(); W.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); W.setAttribute('color', new THREE.Float32BufferAttribute(wc, 3));
+  const w = new THREE.Mesh(W, new THREE.MeshBasicMaterial({ vertexColors:true, fog:false, toneMapped:false, side:THREE.DoubleSide })); w.renderOrder = -6; g.add(w); return g; }
+function ashStage() {
+  ASH_STAGE = { clouds:[], hemiG:battleLights.hemi.groundColor.clone(), sunC:battleLights.sun.color.clone() };
+  const u = battleSky.material.uniforms; u.horizon.value.set('#4a3262'); u.top.value.set('#120c1e');
+  battleScene.background.set('#241832'); battleScene.fog.color.set('#2c2040');
+  battleLights.hemi.color.set('#b8a2dc'); battleLights.hemi.groundColor.set('#2a1c3a'); battleLights.sun.color.set('#ffb27a');   // dark purple light, warm from the side
+  arena.add(ashCastle());
+  const R = ashRnd, cols = ['#4a3466', '#5c4280', '#3a2850', '#644a8a'];
+  for (let i = 0; i < 14; i++) { const side = i % 2 ? 1 : -1, top = i >= 10, x = top ? (i - 11.5) * 4.2 : side * (6 + R() * 7), y = top ? 5.2 + R() * 1.5 : .5 + R() * 5, z = -12 - R() * 6;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:ashCloudTex(), color:cols[i % 4], transparent:true, opacity:.75 + R() * .15, depthWrite:false, fog:false }));
+    const sc = 7 + R() * 6; s.scale.set(sc * 1.6, sc, 1); s.position.set(x, y, z); s.renderOrder = -5; s.userData.x0 = x; s.userData.ph = R() * 6; arena.add(s); ASH_STAGE.clouds.push(s); }
+  for (let i = 0; i < 8; i++) { const a = -Math.PI * .1 - i / 7 * Math.PI * .8, r = 5.2 + R() * 2.5;   // low fog drifting round the back of the platform
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:fogTex, color:'#6a5a86', transparent:true, opacity:.28, depthWrite:false })); s.scale.set(8, 2, 1); s.position.set(Math.cos(a) * r, .35, Math.sin(a) * r); arena.add(s); } }
+{ const _ba = buildArena; buildArena = function (foeType, final) { if (ASH_STAGE) ASH_STAGE.clouds = []; const r = _ba(foeType, final); if (foeType === 'ASH' && !final) { try { ashStage(); } catch (e) { console.error(e); } } return r; }; }
+{ const _bt = battle; battle = async function (...a) { try { return await _bt.apply(this, a); } finally { if (ASH_STAGE) { battleLights.hemi.groundColor.copy(ASH_STAGE.hemiG); battleLights.sun.color.copy(ASH_STAGE.sunC); ASH_STAGE = null; } } }; }
 
 // ---- foes visibly breathe while they wait (their own animation was too small to see at battle distance)
 function foeIdle(t) {
@@ -20397,14 +20542,14 @@ async function leaveMem() {
 async function ashUpset() {
   const g = B.foeModel, P = g && g.userData.ashP; B.ashShudT0 = performance.now(); B.ashRedT0 = performance.now(); sfx('hurt');
   await wait(300); }
-const ASH_EYE_A = new THREE.Color('#f0e2c4'), ASH_EYE_B = new THREE.Color('#ff3020'), ASH_CRACK_A = new THREE.Color('#ff7a32'), ASH_CRACK_B = new THREE.Color('#ffc060');
+const ASH_EYE_A = new THREE.Color('#ffb85a'), ASH_EYE_B = new THREE.Color('#ff3020'), ASH_CRACK_A = new THREE.Color('#ff7a32'), ASH_CRACK_B = new THREE.Color('#ffc060');
 { const _ub = updateBattle; updateBattle = function (dt, t) { _ub(dt, t); if (!B || !B.opt || !B.opt.feelOnly || MEMSC.built) return; const now = performance.now();
     const g = B.foeModel, P = g && g.userData.ashP;
     if (g && B.ashShudT0) { const u = (now - B.ashShudT0) / 1400;                 // a slow, small sway of Ash's figure for 1.4 s, about two rocks a second
       if (u >= 1) B.ashShudT0 = 0; else g.rotation.z += .035 * Math.sin(Math.PI * u) * Math.sin(u * 1.4 * Math.PI * 2 * 1.8); }
     if (P && B.ashRedT0) { const s = (now - B.ashRedT0) / 1000;                  // eyes: 0.7 s ease in, hold, 1.2 s ease out (2.6 s in all)
       let k = s < .7 ? s / .7 : s < 1.4 ? 1 : Math.max(0, 1 - (s - 1.4) / 1.2); k = k * k * (3 - 2 * k); if (s >= 2.6) { B.ashRedT0 = 0; k = 0; }
-      for (const l of P.lights) if (l.eye) { l.o.material.color.copy(ASH_EYE_A).lerp(ASH_EYE_B, k); l.o.scale.setScalar(1 + .9 * k); }
+      for (const l of P.lights) if (l.eye) { l.o.material.color.copy(ASH_EYE_A).lerp(ASH_EYE_B, k); l.o.scale.set(1, 1.45, .45).multiplyScalar(1 + .9 * k); if (l.halo) l.halo.material.color.copy(l.o.material.color); }
       const cm = P.embers[0] && P.embers[0].material; if (cm && cm.color) { cm.color.copy(ASH_CRACK_A).lerp(ASH_CRACK_B, k); cm.opacity = Math.min(1, cm.opacity + .4 * k); } } }; }   // 9 Dec, Blaine: the cracks glow with its eyes
 // ---------------------------------------------------------------- performance pass (4 Dec): fewer draw calls, same picture
 // Every little part of a house, an arch or a person was its own draw call (a city was 1,100 to 3,300 a frame, and
