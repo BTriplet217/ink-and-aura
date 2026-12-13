@@ -21053,7 +21053,7 @@ function warmObjects(list) {   // for people and things that appear mid-play: bu
     return r; }; }
 // =============================================================================
 //  h59 (5 Dec, Blaine): a thank-you letter for the testers. The first time a tester comes into the world after this
-//  update, a letter from Game Dev Blaine thanks them and gives 2,000 Marks, 20 Insight Quills and 12 Shards of Ash.
+//  update, a letter from Game Dev Blaine thanks them and gives 5,000 Marks, 40 Insight Quills and 15 Shards of Ash.
 //  Once per person: the gift is written into the journey (S.flags.thanks1) AND onto this device (localStorage
 //  'ia_thanks1'), before the letter is even drawn, so closing it early or reloading during it can never give it twice.
 //  A tester is anyone who had played on this device before the update (a saved journey, an ending's save, or a camera
@@ -21061,7 +21061,7 @@ function warmObjects(list) {   // for people and things that appear mid-play: bu
 //  Test build: nothing is saved there, so the letter (and the gift, for that session) comes every time the page opens.
 // =============================================================================
 const THANKS_KEY = 'ia_thanks1';   // this device: 'g' gift given, letter not finished · 'r' letter read · 'n' new player, no gift
-const THANKS_GIFT = [['marks', 2000, 'Marks'], ['quill', 20, 'Insight Quills'], ['ash', 12, 'Shards of Ash']];
+const THANKS_GIFT = [['marks', 5000, 'Marks'], ['quill', 40, 'Insight Quills'], ['ash', 15, 'Shards of Ash']];   // 13 Dec, Blaine (was 2000 / 20 / 12)
 const thanksGet = () => { try { return localStorage.getItem(THANKS_KEY); } catch (e) { return 'n'; } };
 const thanksSet = v => { try { localStorage.setItem(THANKS_KEY, v); } catch (e) {} };
 // Read once, as the page loads, before a new journey can clear anything: had this device played before the update?
