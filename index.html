@@ -21069,9 +21069,19 @@ const THANKS_TESTER = (() => { if (TEST_BUILD) return true; try { return ['inkau
 // 13 Dec: no longer marks a first-time device as 'no gift' (see thanksLetter)
 let THANKS_SHOWN = false;   // at most once per page load
 
+// 13 Dec (Blaine: "Have old game saves receive the gift as well"). A journey now remembers how much of the gift it holds
+// (flags.thanksGot). One from before this has only flags.thanks1, which can't say which amounts it got, so it counts
+// as the old 2000 / 20 / 12 and is topped up to the current gift; one that never had it gets the whole gift.
+const THANKS_OLD = [2000, 20, 12];
+const thanksOwed = () => { const got = S.flags.thanksGot || (S.flags.thanks1 ? THANKS_OLD : [0, 0, 0]);
+  return THANKS_GIFT.map(([, n], i) => Math.max(0, n - (got[i] || 0))); };
 function thanksGive() {
-  for (const [k, n] of THANKS_GIFT) { if (k === 'marks') pay(n); else S.items[k] = (S.items[k] || 0) + n; }   // the game's own pay() and Bag counts; the gift sound comes from rewardWatch
-  S.flags.thanks1 = 1;
+  const owe = thanksOwed(); if (!owe.some(n => n > 0)) return false;
+  S.flags.thanksTop = (S.flags.thanksGot || S.flags.thanks1) ? 1 : 0;   // the letter says it's on top of an earlier gift
+  THANKS_GIFT.forEach(([k], i) => { const n = owe[i]; if (!n) return; if (k === 'marks') pay(n); else S.items[k] = (S.items[k] || 0) + n; });   // the game's own pay() and Bag counts; the gift sound comes from rewardWatch
+  S.flags.thanksAdded = owe; S.flags.thanksGot = THANKS_GIFT.map(([, n]) => n);
+  S.flags.thanks1 = 1; S.flags.thanks2Read = 0;
+  return true;
 }
 // The wax seal (5 Dec, Blaine): poured red wax with an uneven edge, a raised rim, a pressed-in centre with a stamped
 // ring of beads, and a gilded B pressed into it, centred on its own ink (IM Fell English SC's B sits 689/2048 em above
@@ -21105,11 +21115,12 @@ ${beads}${B(-.6, -.7, '#3a0b09', .7)}${B(.6, .7, '#ffd9c8', .45)}${B(0, 0, 'url(
 const thanksEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 function thanksHtml() {
   const coin = `<svg class="itico" viewBox="0 0 40 40" width="30" height="30" aria-hidden="true">${ICON_GLYPH.coin('#e8b84a')}</svg>`;
-  const rows = THANKS_GIFT.map(([k, n, label]) => `<div>${k === 'marks' ? coin : itemIcon(k)}<span>${n.toLocaleString('en-US')} ${label}</span></div>`).join('');
+  const add = S.flags.thanksAdded || THANKS_GIFT.map(([, n]) => n);
+  const rows = THANKS_GIFT.map(([k, , label], i) => add[i] ? `<div>${k === 'marks' ? coin : itemIcon(k)}<span>${add[i].toLocaleString('en-US')} ${label}</span></div>` : '').join('');
   return `<div class="tyl">${THANKS_SEAL}<h3>A letter for you</h3>
 <p>Dear ${S.name ? thanksEsc(S.name) : 'tester'},</p>
 <p>Thank you for testing Ink &amp; Aura. Every bug you found, every note you sent and every hour you spent in the Welkin made this game better. I couldn't have got it this far without you.</p>
-<p>Please take these, with my thanks:</p>
+<p>${S.flags.thanksTop ? 'The gift has grown since your first letter, so here is the rest of it, with my thanks:' : 'Please take these, with my thanks:'}</p>
 <div class="gifts">${rows}</div>
 <p class="put">(They're in your Bag now.)</p>
 <p class="from">Gratefully,</p><div class="sig">Game Dev Blaine</div></div>`;
@@ -21126,10 +21137,11 @@ async function thanksRead() {
 // hasn't had it gets it on Continue. The gift is written into the journey before the letter shows, so closing early or
 // reloading shows the letter again with nothing new. Test build: same, and nothing is saved.
 async function thanksLetter() {
-  if (!S || !S.flags || scene !== 'world' || S.flags.thanks1Read) return;
-  if (!S.flags.thanks1) { thanksGive(); if (!TEST_BUILD) autosave(); }
+  if (!S || !S.flags || scene !== 'world') return;
+  if (thanksGive() && !TEST_BUILD) autosave();   // anything still owed (old saves on Continue too) goes in before the letter shows
+  if (S.flags.thanks2Read || !S.flags.thanksGot) return;
   THANKS_SHOWN = true; await wait(700); await thanksRead();
-  S.flags.thanks1Read = 1; if (!TEST_BUILD) autosave();
+  S.flags.thanks1Read = 1; S.flags.thanks2Read = 1; if (!TEST_BUILD) autosave();
 }
 
 document.head.insertAdjacentHTML('beforeend', `<style>
