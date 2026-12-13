@@ -45,7 +45,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #cho{box-sizing:border-box;max-width:100%}
 #cho.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
 #cho .opt{box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden}
-#cho .opt>span{min-width:0;overflow-wrap:anywhere}
+#cho .opt>span{min-width:0;overflow-wrap:anywhere}#cho:not(.grid) .opt>.sub{min-width:auto;overflow-wrap:normal;word-break:normal;padding-left:8px}
 @media (max-width:620px){#cho.grid .opt{flex-wrap:wrap;row-gap:2px;padding:8px 10px;font-size:14px}#cho.grid .opt .sub{margin-left:0;flex-basis:100%;text-align:left;font-size:11px}#cho.grid .opt .pill{font-size:10px}}
 #cho.center{align-self:center}
 .opt{font:600 15px 'Nunito Sans',sans-serif;background:var(--parch);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:9px 14px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(27,21,18,.18);position:relative}
@@ -97,6 +97,7 @@ body.padmode #tourbar{display:none}
   #dlg .txt{height:4.2em}#dlg.narr .txt{height:4.2em}
   #dlg.narr{font-size:14px;line-height:1.4}
   #dlg .who{font-size:17px;top:-15px}
+  #dlg:not(.narr){padding-top:16px}   /* 13 Dec (Mary): spoken text sat right under the name tab */
   #cho{max-height:66vh}
   #cho:has(.opt:nth-child(6)){display:grid;grid-template-columns:repeat(2,minmax(150px,1fr));gap:5px 8px}
   #sheet{max-height:92vh;width:min(680px,calc(100vw - 40px));padding:12px 14px 10px}
@@ -159,7 +160,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #namer{position:fixed;inset:0;z-index:32;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(ellipse at 50% 30%,#f6ecd2,#d8c49c);padding:16px 10px 40px;overflow:auto;box-sizing:border-box}html.coarse #namer{justify-content:flex-start;padding-top:56px;padding-bottom:190px}#namerBack{margin-top:4px;cursor:pointer}#namerBack.hidden{display:none}
 #namer.hidden{display:none}#namer h1{font:clamp(26px,6vw,40px) 'IM Fell English',serif;margin:0}#namer .sub{font-size:14px;color:var(--muted);text-align:center;max-width:520px}
 #nameIn{font:28px 'IM Fell English',serif;text-align:center;width:min(380px,86vw);padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:#fbf4e2;color:var(--ink);outline:none}#nameIn:focus{box-shadow:0 0 0 3px var(--gold)}
-#nameGrid{display:grid;grid-template-columns:repeat(10,minmax(28px,44px));gap:5px}#nameGrid div{background:#fbf4e2;border:2px solid var(--ink);border-radius:8px;text-align:center;font:800 16px system-ui,sans-serif;padding:7px 0;cursor:pointer;user-select:none}#nameGrid div.wide{grid-column:span 2}#nameGrid div.sel{background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
+#nameGrid{display:grid;grid-template-columns:repeat(20,minmax(12px,22px));gap:5px 4px}#nameGrid div{background:#fbf4e2;border:2px solid var(--ink);border-radius:8px;text-align:center;font:800 16px system-ui,sans-serif;padding:7px 0;cursor:pointer;user-select:none}#nameGrid div.wide{grid-column:span 2}#nameGrid div.k2{grid-column:span 2}#nameGrid div.sel{background:var(--gold);box-shadow:0 0 0 2px var(--ink)}
 #select h1{font:clamp(26px,6vw,40px) 'IM Fell English',serif;margin:0}
 #select .sub{font-size:14px;color:var(--muted);margin-top:-8px}
 #tools .tb[data-k=rotl],#tools .tb[data-k=rotr],#tools .tb[data-k=zoom]{display:none}
@@ -6934,11 +6935,15 @@ async function talkHeart(t) {
   if (c !== 0) return;
   // 9 Dec, Blaine: "fade into the overworld after a battle and it is a statue, removing that middle bit". When there is no
   // bind choice to make, the Heart settles and the shrine is rebuilt while the screen is still dark after the battle.
-  const canBind = !!(choir().bell && !S.flags.hushDone); let early = false;
-  const r = await battle(newManif(sp, T.heart), { heart:t, whileDark:canBind ? null : () => { S.hearts[t] = 1; early = true; ENTC.t = 0; buildWorld(S.map); } });
+  // 12 Dec, Blaine: "defeat the heart and it fades out of battle and back into the overworld where the heart is a statue". With the
+  // Hollow Bell, the Settle or Bind choice is now asked in the arena before the fade, so every way through fades straight to the statue.
+  const canBind = !!(choir().bell && !S.flags.hushDone); let early = false, bindPick = false;
+  const r = await battle(newManif(sp, T.heart), { heart:t, beforeFade:canBind ? async () => { bindPick = await maybeBind(t); } : null,
+    whileDark:() => { if (bindPick === 'left') return; S.hearts[t] = 1; early = true; ENTC.t = 0; if (W.heart) { world.remove(W.heart); W.heart = null; } buildWorld(S.map); } });
   if (r === 'blackout') return blackout();
   if (r === 'fled') return;
-  const wasBound = early ? false : await maybeBind(t); if (wasBound === 'left') return;
+  if (bindPick === 'left') return;
+  const wasBound = early ? bindPick : await maybeBind(t); if (wasBound === 'left') return;
   if (!early) { S.hearts[t] = 1; if (W.heart) { world.remove(W.heart); W.heart = null; const M = MAPS[S.map], SH = M && (M.shrine || SHRINE); if (M && M.kind === 'city' && M.vibe === t) try { world.add(at(marbleHeart(t), SH.x, .85, SH.z)); } catch (_) {} }   // and the marble statue takes its place 
   await fadeTo(1, 500); buildWorld(S.map); await fadeTo(0, 700); }
   await say(wasBound ? `The Heart of ${T.name} is bound. The Numbed stay grey, and every one of them is facing you.` : `The Heart of ${T.name} has settled. Colour creeps back into the faces of the Numbed. For the first time in years, the city can feel something else.`);
@@ -13049,11 +13054,10 @@ async function useLectern(t) {
   const keys = Object.keys(ORDERS), c = await ask(`You open the Ledger at ${TOWNS[t].name}. The Numbed in the square turn, all together, to watch you write.`, keys.map(k => ({ label:ORDERS[k].label, info:ORDERS[k].info })).concat([{ label:'Close the Ledger', info:'Write nothing. The Numbed go back to waiting.' }]));
   if (c < 0 || c >= keys.length) return;
   await say('You write it. The ink is grey. For a moment nothing happens. Then the shrine behind you begins to hum, low and furious: the bound Heart of the city is pushing back.');
-  const i = WHEEL.indexOf(t), r = await battle(newManif(heartOf(t), 56 + i), { owner:TOWNS[t].name });   // 56 to 65
+  // 12 Dec (Blaine): the order is carried out while the screen is dark after the battle (no second fade)
+  const i = WHEEL.indexOf(t), r = await battle(newManif(heartOf(t), 56 + i), { owner:TOWNS[t].name, whileDark:() => { ORD()[t] = keys[c]; S.sins = (S.sins || 0) + 1; pay(300); applyOrders(S.map, MAPS[S.map]); ENTC.t = 0; buildWorld(S.map); } });   // 56 to 65
   if (r === 'blackout') return blackout();
   if (r !== 'won') return say('You step back. The ink on the page fades to nothing. The order didn\'t take.');
-  ORD()[t] = keys[c]; S.sins = (S.sins || 0) + 1; pay(300); applyOrders(S.map, MAPS[S.map]);
-  await fadeTo(1, 400); ENTC.t = 0; buildWorld(S.map); await fadeTo(0, 400);
   await say(ORDERS[keys[c]].done(t)); (S.ledgerRep = S.ledgerRep || {})[t] = LEDGER_REPORT[keys[c]](t);
   await say(`(Under your order, a second hand writes in the Ledger, small and neat: "${S.ledgerRep[t]}")`); await say('(The Choir\'s tithe comes in: 300 Marks.)');
   if (WHEEL.every(k => ORD()[k]) && !S.items.baton) { S.items.baton = 1; sfx('keep'); await banner('The Ledger is full', 'Every city');
@@ -13099,11 +13103,11 @@ async function unbindHeart(t) {
   const easier = ep === 'spared';
   if (easier) await say(`(Someone has chalked a small open eye on the shrine. ${jw} kept something awake here. It answers you sooner.)`);
   await say('You put your hand on the shrine and you say, out loud, that you were wrong. The Heart comes up out of the grey to see if you mean it.');
-  const i = WHEEL.indexOf(t), r = await battle(newManif(heartOf(t), 65 + i - (easier ? 6 : 0)), { owner:TOWNS[t].name });   // 65 to 74: coming back is meant to be hard
+  // 12 Dec (Blaine): the Heart is unbound and the city rebuilt while the screen is dark after the battle (no second fade); the battle's end plays the city's own music
+  let had = null; const i = WHEEL.indexOf(t), r = await battle(newManif(heartOf(t), 65 + i - (easier ? 6 : 0)), { owner:TOWNS[t].name, whileDark:() => { bound()[t] = 0; FREED()[t] = 1; had = ORD()[t]; delete ORD()[t]; applyOrders(S.map, MAPS[S.map]); ENTC.t = 0; buildWorld(S.map); } });   // 65 to 74: coming back is meant to be hard
   if (r === 'blackout') return blackout();
   if (r !== 'won') return say('The Heart sinks back into the grey. Not yet, then.');
-  bound()[t] = 0; FREED()[t] = 1; const had = ORD()[t]; delete ORD()[t]; applyOrders(S.map, MAPS[S.map]); sfx('settle');
-  await fadeTo(1, 500); ENTC.t = 0; buildWorld(S.map); playMusic(themeFor(S.map)); await fadeTo(0, 700);   // 1 Dec: its own music back at once
+  sfx('settle');
   await banner(TOWNS[t].name, 'Wakes up');
   if (had) await say(had === 'statue' ? 'Behind you, the grey statue of you cracks from the plinth up, and comes apart like old plaster.' : had === 'banners' ? 'The grey banners come down, one by one, as people pull them down with their own hands.' : 'Somebody lights a lamp. Then somebody else does.');
   await say(`All around the square, people blink, and look at their hands, and at each other. Someone is crying. Someone is laughing. Someone says, "${REMEMBER[t]}"`);
@@ -14140,11 +14144,11 @@ async function talkConductorAfter() {
 async function bindAgain(t) {   // the Second Chord, at a settled shrine
   const c = await ask(`The Heart of ${TOWNS[t].name} glows over its shrine, loud and alive. The Hollow Bell is cold in your pocket.`, ['Ring the Bell', 'Leave it']); if (c !== 0) return;
   await say('The Heart turns on you before the Bell has finished not making a sound. It knows what you came for.');
-  const i = WHEEL.indexOf(t), r = await battle(newManif(heartOf(t), 62 + i), { owner:TOWNS[t].name });
+  // 12 Dec (Blaine): the Heart is bound and the shrine rebuilt while the screen is dark after the battle, so it fades straight in as a statue
+  const i = WHEEL.indexOf(t), r = await battle(newManif(heartOf(t), 62 + i), { owner:TOWNS[t].name, whileDark:() => { bound()[t] = 1; S.sins = (S.sins || 0) + 4; ENTC.t = 0; buildWorld(S.map); } });
   if (r === 'blackout') return blackout(); if (r !== 'won') return say('The Heart is still singing. Not yet.');
-  bound()[t] = 1; S.sins = (S.sins || 0) + 4; sfx('debuff');
+  sfx('debuff');
   await say(`${BIND_LINES[t]} Every face in ${TOWNS[t].name} goes slack and grey at once. (${nBound()} of ${WN} bound.)`);
-  await fadeTo(1, 400); ENTC.t = 0; buildWorld(S.map); await fadeTo(0, 500);
 }
 async function secondChord() {
   await say('You kneel at the edge of the clear water and lift the Hollow Bell. The Welkin is so loud now. Every feeling in it, all at once.');
@@ -18199,6 +18203,10 @@ async function battle(foe, opt = {}) {
   try { while (!(result = await battleTurn())); }
   catch (err) { console.error('battle error', err); UI.cho = null; UI.list = null; UI.dlg = null; for (const m of S.party) if (m.hp <= 0) m.hp = 1;
     try { await say('(The battle falls apart in a blur. You find yourself stepping away, everyone you carry shaken but whole.)'); } catch (e) {} result = 'fled'; }
+  // 12 Dec, Blaine: a choice about a won battle (a Heart's Settle or Bind) is made in the arena, before the fade, so the world is never seen half-changed
+  // a beaten Heart or wild Manif ends 'won', 'kept' or 'released' (kept, or let go after it settled): all three count as settled here
+  const settledEnd = result === 'won' || result === 'kept' || result === 'released';
+  if (settledEnd && typeof opt.beforeFade === 'function') try { await opt.beforeFade(); } catch (e) { console.warn('after-battle choice skipped', e); }
   await fadeTo(1, 320);
   undressField(); if (B.lightK) { battleLights.sun.intensity = B.lightK[0]; battleLights.hemi.intensity = B.lightK[1]; }
   for (const c of [...battleScene.children]) if (c !== arena && c !== battleSky && !c.isLight && c !== battleLights.sun.target) { battleScene.remove(c); disposeTree(c); }
@@ -18207,7 +18215,7 @@ async function battle(foe, opt = {}) {
   if (result === 'won' && B.final && !(B.opt && B.opt.mirror) && B.foe && B.foe.sp === 'HUSH' && W.heart && MAPS[S.map] && MAPS[S.map].kind === 'still') { world.remove(W.heart); W.heart = null; try { world.add(at(marbleHush(), 10.5, .85, 3.5)); } catch (_) {} }
   activeScene = worldScene; activeCam = camera; scene = 'world'; B = null; setTimeout(autosave, 800);
   rebuildMinis(); $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden');
-  if (result === 'won' && typeof opt.whileDark === 'function') try { opt.whileDark(); } catch (e) { console.warn('after-battle swap skipped', e); }   // 9 Dec, Blaine: a settled Heart is already marble when the screen fades in
+  if (settledEnd && typeof opt.whileDark === 'function') try { opt.whileDark(); } catch (e) { console.warn('after-battle swap skipped', e); }   // 9 Dec, Blaine: a settled Heart is already marble when the screen fades in
   playMusic(themeFor(S.map));
   await fadeTo(0, 320);
   return result;
@@ -18259,7 +18267,7 @@ async function battleTurn() {
   if (!S.flags.basicsTaught && !B.final && !B.group && !B.opt.feelOnly) { S.flags.basicsTaught = 1; B.acting = active[0]; renderBHUD();   // T3 (30 Nov): the battle basics, once, in the first battle
     // 6 Dec (Blaine: "less long. People will get bored, skim and miss details"): the same lessons, one short idea per box
     await say('(Each turn, choose a move for every Manif in your Chorus. The top four are Expressions: they wear down the other Manif\'s Health, and "strong" lands best.)');
-    await say('(Reach Out fills Understanding. At 100%, the Manif can stay with you. If its Health runs out first, the card shows your chance to keep it. Guard halves what it takes this turn, Item uses your Bag, and Step away leaves.)'); }
+    await say('("Reach Out" fills Understanding. At 100%, the Manif can stay with you. If its Health runs out first, the card shows your chance to keep it. "Guard" halves what it takes this turn, "Item" uses your Bag, and "Step away" leaves.)'); }
   for (let i = 0; i < active.length;) {
     const m = active[i]; B.acting = m; renderBHUD();
     // Fixed slots, so nothing shifts when a Manif learns something new:
@@ -18337,7 +18345,7 @@ function calcDmg(user, target, pow, type, atkStat) {
   return { dmg: Math.max(1, Math.floor(pow * (atk / def) * (.29 + .0096 * user.lvl) * e * stab * rnd(.85, 1))), e };
 }
 async function damageFoe(dmg, big, wound, tail) {   // 10 Dec: tail = how well the hit matched, said in the same box as what follows
-  if (B.opt.feelOnly) { if (!B.feltSaid) { B.feltSaid = 1; await say('It doesn\'t want to be worn down. It has been worn down for a long time. It wants someone to listen. (Reach Out.)'); } dmg = 0; }
+  if (B.opt.feelOnly) { if (!B.feltSaid) { B.feltSaid = 1; await say('It doesn\'t want to be worn down. It has been worn down for a long time. It wants someone to listen. ("Reach Out.")'); } dmg = 0; }
   const before = ladderIdx();
   B.foe.hp = Math.max(0, B.foe.hp - dmg); hitFlash(B.foe); sfx(big || wound ? 'bighit' : 'hit');
   floatText(FOE_POS.clone().add(V3(0, .9, 0)), dmg, wound ? 'deep' : big ? 'big' : '');
@@ -18425,7 +18433,7 @@ async function doReach(m) {
   if (line) await say(`${nm(foe)}: "${line}"`);
   else await say(`${cap(bname(foe))} has said all it came to say. It watches you now, waiting.`);
   if (!S.flags.reachTaught) { S.flags.reachTaught = 1;   // the first time: what the three answers are, in plain words (28 Nov)
-    await say('(Every feeling needs something different when you Reach Out. Listen: just be there. Validate: say the feeling makes sense. Encourage: help it see a way forward. Pick what it needs, and Understanding rises much faster.)'); }
+    await say('(Every feeling needs something different when you "Reach Out". "Listen": just be there. "Validate": say the feeling makes sense. "Encourage": help it see a way forward. Pick what it needs, and Understanding rises much faster.)'); }
   const c = await choose(RESPONSES.map(r => ({ label:r.label, sub: r.k === 'stay' ? 'just be there with it' : r.k === 'release' ? 'say the feeling makes sense' : 'help it see a way forward' })), { cancel:false });
   const r = RESPONSES[c], right = NEEDS[ft] === r.k;
   await say(`You: ${r.say}`);
@@ -18489,7 +18497,7 @@ async function foeAct() {
   if (B.final && B.phase >= 2 && B.turn % 2 === 0 && B.still <= 0) {
     const pool = chorusActive().filter(m => !B.numb.has(m) && !B.guard.has(m));
     if (pool.length && S.items.oath && !B.oathUsed) { B.oathUsed = 1; const v = pickA(pool); hitFlash(v); sfx('settle'); await say(`The Hush whispers to ${nm(v)}: "Shh. Why bother?" The Warden's Oath flares warm in your pocket, and ${nm(v)} holds steady.`); }
-    else if (pool.length) { const v = pickA(pool); B.numb.set(v, 2); hitFlash(v); sfx('debuff'); renderBHUD(); await say(`The Hush whispers to ${nm(v)}: "Shh. Why bother?" ${nm(v)} goes numb. (Guard prevents this. Reach Out breaks it.)`); }
+    else if (pool.length) { const v = pickA(pool); B.numb.set(v, 2); hitFlash(v); sfx('debuff'); renderBHUD(); await say(`The Hush whispers to ${nm(v)}: "Shh. Why bother?" ${nm(v)} goes numb. ("Guard" prevents this. "Reach Out" breaks it.)`); }
   }
 }
 async function overwhelmed(m) {
@@ -20100,7 +20108,7 @@ async function ashGain(n, label, right) { B.res = Math.min(right ? 100 : 99, B.r
 async function ashRound() {
   if (!B.ashInit) { B.ashInit = 1; B.ash = new Map(); B.ashI = -1; B.ashUsed = new Map();
     // 6 Dec (Blaine): the same lessons, one short idea per box
-    await say('(Ash shows you its city, one memory at a time. Reach Out and give each one what it needs.)');
+    await say('(Ash shows you its city, one memory at a time. "Reach Out" and give each one what it needs.)');
     await say('(Its grief spreads grey into your Chorus. A fully grey Manif can\'t act.)');
     await say('(A right answer clears that Manif\'s grey. "Hold close" clears another\'s.)');
     await ashPickTeam(); if (B.ashTeam.length) await say('("Call on…" lets each person with you step in twice.)'); }
@@ -20112,7 +20120,7 @@ async function ashRound() {
   B.ashDoneThis = 0; B.ashI = B.ashQ.shift();
   const M = ASH_MEMS[B.ashI];
   if (M) { const shown = await enterMem(B.ashI, false); await say(M.see); await say(M.ash); if (shown) await leaveMem();
-    if (B.ashOrla) await say(`(Orla's lamp: this one wants you to ${M.want === 'stay' ? 'Listen' : M.want === 'release' ? 'Validate' : 'Encourage'}.)`); }
+    if (B.ashOrla) await say(`(Orla's lamp: this one wants you to "${M.want === 'stay' ? 'Listen' : M.want === 'release' ? 'Validate' : 'Encourage'}".)`); }
   else await say(ASH_AFTER[(B.ashN++) % ASH_AFTER.length]);
 }
 
@@ -20794,6 +20802,29 @@ function pfWorld() {
   PERF.last = { ms:Math.round(performance.now() - t0), parts:st.before, into:st.after };
 }
 { const _bw = buildWorld; buildWorld = function (...a) { const r = _bw.apply(this, a); try { pfWorld(); } catch (e) { console.warn('perf merge skipped', e); } return r; }; }
+// ---- 12 Dec, lag pass (Blaine: "game is lagging on phone and desktop"): the hero and the party minis -------------------
+// The joins above leave the hero and the six Manifs that circle you alone, and together they had become over half of
+// every frame's drawing in a town (about 330 of 580 draws, the hero's shadow included). Now they are joined the same way
+// people are: inside each moving piece (the hero's body, each leg, arm and hand; a Manif's body and each spinning ring),
+// parts with the same paint become one mesh, so they look and move exactly as before. Anything the game moves, lights or
+// looks up on its own (faces, the cape, hair, a Manif's dripping, ticking or swaying bits, its glow, halo and motes) is
+// left whole. Done once per figure, when it is built. PERF.figJoin = false turns it off.
+PERF.figJoin = true;
+function pfFigures() {
+  if (!PERF.merge || !PERF.figJoin || !world || !W) return;
+  const figs = [W.player, ...(W.minis || [])].filter(g => g && g.isObject3D && !g.userData.pfFig && g.parent === world);
+  if (!figs.length) return;
+  const t0 = performance.now(), st = { before:0, after:0 }; _pfKeyC = new WeakMap(); const pins = pfPins();
+  for (const m of W.minis || []) m.traverse(x => { if (x !== m && x.userData && Object.keys(x.userData).length) pins.objs.add(x); });   // a Manif's parts that animate carry a note
+  world.updateMatrixWorld(true);
+  for (const R of figs) { try { pfMergeUnder(R, true, pins, st); if (PERF.colorJoin) { _pfColorPass = true; try { pfMergeUnder(R, true, pins, st); } finally { _pfColorPass = false; } } R.userData.pfFig = true; }
+    catch (e) { console.warn('figure join skipped', e); } }
+  world.updateMatrixWorld(true);
+  PERF.figs = { ms:Math.round(performance.now() - t0), parts:st.before, into:st.after };
+}
+{ const _pw = pfWorld; pfWorld = function (...a) { const r = _pw.apply(this, a); try { pfFigures(); } catch (e) { console.warn('figure join skipped', e); } return r; }; }
+{ const _rm = rebuildMinis; rebuildMinis = function (...a) { const r = _rm.apply(this, a); try { pfFigures(); } catch (e) { console.warn('figure join skipped', e); } return r; }; }
+{ const _hr = heroRefresh; heroRefresh = function (...a) { const r = _hr.apply(this, a); try { pfFigures(); } catch (e) { console.warn('figure join skipped', e); } return r; }; }
 
 // ---- Perf pass, part 2 (4 Dec): things taken off the stage were never freed --------------------------------------
 // Anything removed from the world or the battle stage with .remove() stayed in memory (and on the graphics card) for
@@ -21035,7 +21066,7 @@ const thanksGet = () => { try { return localStorage.getItem(THANKS_KEY); } catch
 const thanksSet = v => { try { localStorage.setItem(THANKS_KEY, v); } catch (e) {} };
 // Read once, as the page loads, before a new journey can clear anything: had this device played before the update?
 const THANKS_TESTER = (() => { if (TEST_BUILD) return true; try { return ['inkaura_v4', 'inkaura_v4_beg', 'ia_view'].some(k => localStorage.getItem(k) != null); } catch (e) { return false; } })();
-if (!TEST_BUILD && thanksGet() == null && !THANKS_TESTER) thanksSet('n');
+// 13 Dec: no longer marks a first-time device as 'no gift' (see thanksLetter)
 let THANKS_SHOWN = false;   // at most once per page load
 
 function thanksGive() {
@@ -21089,17 +21120,16 @@ async function thanksRead() {
   await new Promise(res => { selectHandler = b => { if (performance.now() - t0 < 600) return; if (['a', 'b', 'menu'].includes(b)) { selectHandler = null; res(); } }; });
   closeSheet();
 }
+// 13 Dec (Blaine: "unlocking it completely for now should be fine... If you, Shannon and Everardo get multiple gifts I dont think
+// im pressed"). It never showed on a phone that hadn't played before (that device was marked 'n', new player), nor once a
+// device had read it. Now it goes by the journey only: every new game gets the letter and gift, and a saved journey that
+// hasn't had it gets it on Continue. The gift is written into the journey before the letter shows, so closing early or
+// reloading shows the letter again with nothing new. Test build: same, and nothing is saved.
 async function thanksLetter() {
-  if (THANKS_SHOWN || !S || !S.flags || scene !== 'world') return;
-  if (TEST_BUILD) { THANKS_SHOWN = true; thanksGive(); await wait(700); return thanksRead(); }
-  const dev = thanksGet();
-  if (dev === 'r' || dev === 'n') return;
-  if (dev == null && !THANKS_TESTER) return thanksSet('n');
-  if (dev == null && !S.flags.thanks1) { thanksGive(); thanksSet('g'); autosave(); }   // given and saved before the letter shows
-  else if (!S.flags.thanks1 || S.flags.thanks1Read) return thanksSet('r');   // given already (this device, or a save brought from another one)
-  else thanksSet('g');   // given, but the letter was never finished: show it again, with nothing new
+  if (!S || !S.flags || scene !== 'world' || S.flags.thanks1Read) return;
+  if (!S.flags.thanks1) { thanksGive(); if (!TEST_BUILD) autosave(); }
   THANKS_SHOWN = true; await wait(700); await thanksRead();
-  S.flags.thanks1Read = 1; thanksSet('r'); autosave();
+  S.flags.thanks1Read = 1; if (!TEST_BUILD) autosave();
 }
 
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -22260,8 +22290,11 @@ function nameEntry(sub, o = {}) {
     const res = v => { bk.onclick = null; bk.classList.add('hidden'); res0(v); };
     if (o.back) { bk.textContent = o.back; bk.classList.remove('hidden'); bk.onclick = e => { e.stopPropagation(); selectHandler = null; el.classList.add('hidden'); inp.blur(); sfx('back'); res(null); }; } else bk.classList.add('hidden');
     let upper = true, idx = 0;
-    const cells = () => [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(c => upper ? c : c.toLowerCase()).concat(['-', "'", 'Space', 'Aa', '⌫', 'OK']);
-    const draw = () => { const C = cells(); grid.innerHTML = C.map((c, i) => `<div data-i="${i}" class="${c.length > 1 ? 'wide' : ''}${i === idx ? ' sel' : ''}">${c}</div>`).join('');
+    // 13 Dec (Mary, Blaine): QWERTY order. Grid of 20 half-columns: a letter is 2 wide, the middle row sits half a key in,
+    // Aa and ⌫ sit either side of Z–M, and the bottom row is ' - a wide Space bar and OK on the far right.
+    const KEYS = [...'QWERTYUIOPASDFGHJKL'].map(c => [c, 2]).concat([['Aa', 3]], [...'ZXCVBNM'].map(c => [c, 2]), [['⌫', 3], ["'", 2], ['-', 2], ['Space', 12], ['OK', 4]]);
+    const cells = () => KEYS.map(([c]) => c.length === 1 && /[A-Z]/.test(c) && !upper ? c.toLowerCase() : c);
+    const draw = () => { const C = cells(); grid.innerHTML = C.map((c, i) => `<div data-i="${i}" class="k2${i === idx ? ' sel' : ''}" style="grid-column:${i === 10 ? '2 / ' : ''}span ${KEYS[i][1]}">${c}</div>`).join('');
       [...grid.children].forEach(d => onTap(d, e => { audioInit(); idx = +d.dataset.i; act(); })); };
     const clean = v => v.replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').slice(0, 14);
     const finish = () => { const v = clean(inp.value).trim(); if (!v && !o.allowEmpty) { toast('Enter a name first'); sfx('back'); return; } selectHandler = null; el.classList.add('hidden'); inp.blur(); sfx('keep'); res(v); };
