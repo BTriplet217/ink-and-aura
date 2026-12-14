@@ -45,7 +45,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 #cho{box-sizing:border-box;max-width:100%}
 #cho.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
 #cho .opt{box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden}
-#cho .opt>span{min-width:0;overflow-wrap:anywhere}#cho:not(.grid) .opt>.sub{min-width:auto;overflow-wrap:normal;word-break:normal;padding-left:8px}
+#cho .opt>span{min-width:0;overflow-wrap:normal;word-break:normal}#cho:not(.grid) .opt>.sub{min-width:auto;overflow-wrap:normal;word-break:normal;padding-left:8px}
 @media (max-width:620px){#cho.grid .opt{flex-wrap:wrap;row-gap:2px;padding:8px 10px;font-size:14px}#cho.grid .opt .sub{margin-left:0;flex-basis:100%;text-align:left;font-size:11px}#cho.grid .opt .pill{font-size:10px}}
 #cho.center{align-self:center}
 .opt{font:600 15px 'Nunito Sans',sans-serif;background:var(--parch);color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:9px 14px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;box-shadow:0 4px 12px rgba(27,21,18,.18);position:relative}
@@ -65,7 +65,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:non
 .chip .dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 10px currentColor;background:currentColor}
 #place{color:#f3e7c9;font-weight:600}
 #clock{color:#f3e7c9;font-weight:600;font-variant-numeric:tabular-nums}
-#place{max-width:min(62vw,420px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#place{max-width:min(62vw,420px);white-space:nowrap;overflow:hidden}
 @media (max-width:560px){#hud{flex-direction:column;align-items:flex-start;gap:6px}}
 #toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);font:clamp(17px,4.6vw,30px)/1.25 'IM Fell English',serif;color:var(--ink);text-shadow:0 0 18px #f3e7c9,0 0 6px #f3e7c9,0 0 3px #f3e7c9;opacity:0;transition:opacity .6s;z-index:9;pointer-events:none;white-space:normal;width:max-content;max-width:min(92vw,760px);text-align:center}
 @media (max-width:620px){#toast{top:132px}}
@@ -187,7 +187,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #bhud .fc.wait{flex:0 0 auto;align-self:center;font:800 14px 'Nunito Sans';text-align:center;padding:6px 9px}#bhud .fc.wait small{display:block;font-size:9px;color:var(--muted);text-transform:uppercase}
 #bhud .own{display:inline-block;font:800 10px 'Nunito Sans';color:#f3e7c9;background:rgba(31,23,7,.82);border-radius:20px;padding:3px 9px;text-transform:uppercase;letter-spacing:.6px;margin:0 0 4px}
 #bhud .top{display:flex;align-items:center;gap:8px}
-#bhud .nm{font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#bhud .nm{flex:1 1 auto;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;min-width:0}
 #bhud .lv{margin-left:auto;font-size:12px;color:var(--muted);font-weight:800;white-space:nowrap}
 #bhud .int{font:17px 'IM Fell English',serif;margin:1px 0 3px;display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}#bhud .int .lv{font:800 11px 'Nunito Sans'}
 #bhud .int small{font:600 11px 'Nunito Sans';color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
@@ -196,7 +196,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 .cc{flex:1;padding:8px 10px 9px;min-width:0}
 .cc.act{background:#fff3cf;box-shadow:0 0 0 3px var(--gold),0 8px 20px rgba(27,21,18,.25)}
 .cc.down{opacity:.45}
-.cc .t{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;margin-bottom:5px;line-height:1.15}.cc .t .cn{min-width:0;overflow-wrap:anywhere}
+.cc .t{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;margin-bottom:5px;line-height:1.15}.cc .t .cn{flex:1 1 auto;min-width:0;overflow-wrap:normal;word-break:normal}
 .cc .t .mi{width:20px;height:20px}
 .cc small{display:block;text-align:right;font-size:10px;color:var(--muted);font-weight:700;margin-top:2px}.cc small.lh{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
 @media (max-width:560px){.cc{padding:6px 7px 7px}.cc .t{font-size:12px;gap:4px}.cc .t .mi{width:15px;height:15px;flex:none}.cc small{font-size:9.5px}}
@@ -208,7 +208,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #bloodv.on{animation:bv 1.6s ease-in-out}
 @keyframes bv{0%{opacity:0}40%{opacity:.28}100%{opacity:0}}
 @keyframes up{0%{opacity:0;margin-top:10px}15%{opacity:1}100%{opacity:0;margin-top:-46px}}
-#banner{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(.6);font:clamp(40px,10vw,72px) 'IM Fell English',serif;color:#fff2c2;text-shadow:0 0 30px rgba(255,200,90,.95),0 0 4px #1b1512;opacity:0;z-index:17;pointer-events:none;transition:all .35s cubic-bezier(.2,1.6,.4,1);white-space:nowrap;text-align:center}
+#banner{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(.6);font:clamp(40px,10vw,72px) 'IM Fell English',serif;color:#fff2c2;text-shadow:0 0 30px rgba(255,200,90,.95),0 0 4px #1b1512;opacity:0;z-index:17;pointer-events:none;transition:opacity .35s cubic-bezier(.2,1.6,.4,1),transform .35s cubic-bezier(.2,1.6,.4,1);white-space:nowrap;text-align:center;max-width:94vw}
 #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #banner small{display:block;font:800 13px 'Nunito Sans';letter-spacing:3px;color:#1b1512;text-shadow:0 0 10px #f3e7c9;text-transform:uppercase}
 #ending{position:fixed;inset:0;z-index:33;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#2e2430,#120e0c 75%);padding:16px;overflow:auto}
@@ -226,7 +226,7 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #ecard .tl i{display:block;height:10px;border-radius:5px;border:1.5px solid var(--ink)}
 #ecard .next{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
 @media (max-width:560px){#ecard{flex-direction:column;text-align:left}#ecard img{width:110px}}
-#hint{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);font-size:12px;color:#2b2118;background:rgba(246,238,222,.9);border:1px solid rgba(43,33,24,.25);border-radius:10px;padding:2px 12px;z-index:5;white-space:nowrap;max-width:98vw;overflow:hidden;text-overflow:ellipsis}
+#hint{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);font-size:12px;color:#2b2118;background:rgba(246,238,222,.9);border:1px solid rgba(43,33,24,.25);border-radius:10px;padding:2px 12px;z-index:5;white-space:nowrap;max-width:98vw;overflow:hidden}
 html:not(.coarse) #bottom{bottom:36px}   /* 1 Dec: on desktop the dialogue sits above the control guide, never over it */
 .coarse #hint{display:none}
 #qty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:80;width:min(92vw,380px);background:var(--parch);color:var(--ink);border-radius:14px;padding:16px 18px 14px;box-shadow:0 10px 28px rgba(27,21,18,.35),inset 0 0 0 3px var(--parch),inset 0 0 0 4px rgba(196,138,44,.55);font-family:inherit}
@@ -16871,7 +16871,7 @@ partyRow = (m, i) => slotRow(S.party, m, i);
 #sheet .opt:has(.msp){padding:6px 10px 6px 6px;gap:8px;align-items:center}
 .msp{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center}
 .msp img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 1px 1px rgba(27,21,18,.35))}
-.mnm{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.15;overflow-wrap:anywhere}
+.mnm{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.15;overflow-wrap:normal;word-break:normal}
 .mnm b{font-weight:800;font-size:15px}
 .mnm small{font-size:11.5px;font-weight:600;color:var(--muted)}
 .mnm small.bnd{color:#7a5a20;font-size:11px}
@@ -22840,5 +22840,47 @@ window.__ia = { ev:code => eval(code), get S() { return S; }, get AC() { return 
   runScript(titleFlow);
 })();
 </script>
-<script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js"); });</script></body>
+<script>
+/* 14 Dec (Blaine): "Make sure no text ever does this" (Disappointme / nt on a battle card). Names never break inside a word:
+   where a name's longest word is wider than its space, its letters get a little smaller until it fits. Runs only when that
+   text is made or changes, or its space changes size (turning the phone), never every frame. */
+(function () {
+  var SEL = '.cc .t .cn,.cc small,#bhud .nm,#bhud .lbl>span,#bhud .mu,#bhud .own,.mnm>b,.mnm>small,#cho .opt>span,.rowname,#sheet h2,#place,#banner,#hint';
+  var LINE = '#bhud .nm,#bhud .own,#place,#banner,#hint';   // these stay on one line; the rest may wrap between words
+  if (!window.MutationObserver) return;
+  function shrink(el, line) {
+    var cw = el.clientWidth, sw = el.scrollWidth; if (!cw || sw <= cw) return true;
+    var base = parseFloat(getComputedStyle(el).fontSize) || 14, floor = Math.max(7, base * (line ? .6 : .5)), fs = base, sw0 = sw;
+    for (var i = 0; i < 6 && sw > cw; i++) {
+      var nf = Math.max(floor, Math.min(fs - .25, fs * cw / sw * .985)); if (nf >= fs) break;
+      fs = nf; el.style.fontSize = fs.toFixed(2) + 'px'; el._fs = 1; sw = el.scrollWidth; cw = el.clientWidth;
+    }
+    if (sw >= sw0) { el.style.fontSize = ''; el._fs = 0; }   // the long part is something inside with its own size: leave it as it was
+    return sw <= cw;
+  }
+  function fit(el, force) {
+    if (!el.isConnected) return; var t = el.textContent;
+    if (!force && el._ft === t && el._fw === el.clientWidth) return;
+    if (el._fs) { el.style.fontSize = ''; el._fs = 0; } if (el._fn) { el.style.whiteSpace = ''; el._fn = 0; }
+    if (!el.clientWidth) { el._ft = null; return; }   // not on screen yet: fitted when it appears
+    var line = el.matches(LINE);
+    if (!shrink(el, line) && line) { el.style.fontSize = ''; el._fs = 0; el.style.whiteSpace = 'normal'; el._fn = 1; shrink(el, false); }
+    el._ft = t; el._fw = el.clientWidth;
+  }
+  var ro = window.ResizeObserver ? new ResizeObserver(function (es) { for (var i = 0; i < es.length; i++) fit(es[i].target); }) : null;
+  function add(el) { if (ro) ro.observe(el); fit(el); }
+  function scan(n) { if (n.nodeType !== 1) return; if (n.matches(SEL)) add(n); if (n.firstElementChild) { var l = n.querySelectorAll(SEL); for (var i = 0; i < l.length; i++) add(l[i]); } }
+  function drop(n) { if (!ro || n.nodeType !== 1) return; if (n.matches(SEL)) ro.unobserve(n); if (n.firstElementChild) { var l = n.querySelectorAll(SEL); for (var i = 0; i < l.length; i++) ro.unobserve(l[i]); } }
+  function owner(n) { var e = n.nodeType === 1 ? n : n.parentElement; return e && e.closest ? e.closest(SEL) : null; }
+  new MutationObserver(function (rs) {
+    for (var i = 0; i < rs.length; i++) { var r = rs[i], j;
+      if (r.type === 'childList') { for (j = 0; j < r.removedNodes.length; j++) drop(r.removedNodes[j]); for (j = 0; j < r.addedNodes.length; j++) scan(r.addedNodes[j]); }
+      var o = owner(r.target); if (o) fit(o);
+    }
+  }).observe(document.body, { childList:true, subtree:true, characterData:true });
+  scan(document.body);
+  function all() { var l = document.querySelectorAll(SEL); for (var i = 0; i < l.length; i++) fit(l[i], true); }
+  if (document.fonts) { document.fonts.ready.then(all); document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', all); }
+})();
+</script><script>if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js"); });</script></body>
 </html>
