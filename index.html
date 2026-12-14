@@ -6656,6 +6656,7 @@ async function changeMap(ex) {
     }
   }
   if (MAPS[ex.map] && MAPS[ex.map].kind === 'inside') setRun(false);
+  try { musicLeave(themeFor(ex.map)); } catch (e) {}
   await fadeTo(1, 300); const from = { map:S.map, x:S.x, y:S.y, dir:S.dir };
   try { S.map = ex.map; S.x = ex.x; S.y = ex.y; S.dir = ex.dir; buildWorld(S.map); }
   catch (err) { console.error('changeMap failed for ' + ex.map, err); window.__iaLastError = String(err && err.stack || err);
@@ -19191,7 +19192,7 @@ function drumHit(dest, p, t, v) {
 class MidiPlayer {
   constructor(th) { const S = th.song || MIDI_SONGS[th.midi]; this.th = th; this.song = S; this.i = 0; this.loop = 0; this.bus = AC.ctx.createGain(); this.bus.gain.value = 0;
     let out = this.bus; if (th.distort) { const s = shaper(4), post = AC.ctx.createGain(); post.gain.value = .6; this.bus.connect(s); s.connect(post); out = post; } out.connect(AC.music); this.out = out;
-    this.bus.gain.setValueAtTime(0, AC.ctx.currentTime); this.bus.gain.linearRampToValueAtTime(th.midiVol || th.vol || .75, AC.ctx.currentTime + 1.8); this.t0 = AC.ctx.currentTime + .15; this.timer = setInterval(() => this.tick(), 40); }
+    this.bus.gain.setValueAtTime(0, AC.ctx.currentTime); this.bus.gain.linearRampToValueAtTime(th.midiVol || th.vol || .75, AC.ctx.currentTime + (th._fadeIn || 1.8)); this.t0 = AC.ctx.currentTime + .15; this.timer = setInterval(() => this.tick(), 40); }
   tick() { const c = AC.ctx, S = this.song, n = S.n; if (!n.length) return;
     // a song may loop back to S.loopFrom instead of the very start (an intro that plays once); off is where the current pass began
     if (this.off == null) { this.off = 0; this.st0 = 0; }
@@ -19212,7 +19213,7 @@ function preloadMusic(th) { if (th && th.track && AC.ctx) loadTrack(th.track).ca
 class TrackPlayer {
   constructor(th) { this.th = th; this.dead = false; this.bus = AC.ctx.createGain(); this.bus.gain.value = 0; this.bus.connect(AC.music);
     const p = loadTrack(th.track);
-    p.then(buf => { if (this.dead) return; const s = AC.ctx.createBufferSource(); s.buffer = buf; s.loop = true; if (th.dark) s.playbackRate.value = th.dark; const LP = TRACK_LOOP[th.track]; s.loopStart = LP ? LP[0] : 0; s.loopEnd = LP ? Math.min(LP[1], buf.duration) : th.gapless ? buf.duration : Math.max(0, buf.duration - .03); s.connect(this.bus); s.start(); this.src = s; const t = AC.ctx.currentTime; this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime((th.trackVol || 1) * (th.gapless ? .8 : .9), t + .35); })
+    p.then(buf => { if (this.dead) return; const s = AC.ctx.createBufferSource(); s.buffer = buf; s.loop = true; if (th.dark) s.playbackRate.value = th.dark; const LP = TRACK_LOOP[th.track]; s.loopStart = LP ? LP[0] : 0; s.loopEnd = LP ? Math.min(LP[1], buf.duration) : th.gapless ? buf.duration : Math.max(0, buf.duration - .03); s.connect(this.bus); s.start(); this.src = s; const t = AC.ctx.currentTime; this.bus.gain.setValueAtTime(0, t); this.bus.gain.linearRampToValueAtTime((th.trackVol || 1) * (th.gapless ? .8 : .9), t + (th._fadeIn || MUSIC_FADE.in)); })
      .catch(() => { TRACK_CACHE.delete(th.track); if (this.dead) return; const fb = th.fallback || { ...AREA_SPECS.vellum }; this.fb = new MidiPlayer({ ...fb, song:fb.song || (fb.song = composeSong(fb)) }); }); }
   stop(fade = 1.1) { this.dead = true; const c = AC.ctx, b = this.bus, s = this.src; b.gain.cancelScheduledValues(c.currentTime); b.gain.setValueAtTime(b.gain.value, c.currentTime); b.gain.linearRampToValueAtTime(0, c.currentTime + fade); if (this.fb) this.fb.stop(fade); setTimeout(() => { try { s && s.stop(); b.disconnect(); } catch (e) {} }, (fade + 2) * 1000); }
 }
@@ -19224,16 +19225,26 @@ function darkWrap(p, th) { if (!th.dark || !p) return p; const c = AC.ctx, lp = 
 function startPlayer(th) { if (th.dark && !th._darkDone) { th._darkDone = 1; const src = th.score && SCORES[th.score] ? SCORES[th.score]() : th.midi && MIDI_SONGS[th.midi] ? MIDI_SONGS[th.midi] : (!th.track ? composeSong(th) : null); if (src) th.song = darkSong(src, th.dark); }
   return darkWrap(startPlayer0(th), th); }
 function startPlayer0(th) { if (th.score && SCORES[th.score]) return new MidiPlayer({ ...th, song:th.song || (th.song = SCORES[th.score]()) }); if (th.track) return new TrackPlayer(th); if (th.midi && MIDI_SONGS[th.midi]) return new MidiPlayer(th); return new MidiPlayer({ ...th, song:th.song || (th.song = composeSong(th)) }); }
+// 14 Dec (Blaine): music never overlaps. The piece that's playing fades all the way out first (as you leave a place it starts
+// fading straight away); the next piece only starts once that's silent, and always fades in. Battles keep their quicker swap.
+const MUSIC_FADE = { out:1.0, in:1.6, quickOut:.3, quickIn:.6 };
+const quickTheme = th => !!(th && th.id && /^(battle|heart|boss)/.test(th.id));
+function musicFadeOut(f) { if (!AC.ctx || !AC.cur) return; AC.cur.stop(f); AC.quietAt = Math.max(AC.quietAt || 0, AC.ctx.currentTime + f); AC.cur = null; }
+// Leaving a place: if the next place plays something else, the current piece starts fading out now.
+function musicLeave(next) { if (!AC.ctx || !next || AC.next === next || (AC.cur && AC.cur.th === next)) return;
+  if (AC.timer) { clearTimeout(AC.timer); AC.timer = null; AC.next = null; }
+  preloadMusic(next); musicFadeOut(quickTheme(AC.cur && AC.cur.th) ? MUSIC_FADE.quickOut : MUSIC_FADE.out); }
 function playMusic(th) {
   if (!th) return;
   if (!AC.ctx) { AC.pending = th; return; }
   if (AC.next === th || (AC.cur && AC.cur.th === th && !AC.next)) return;
   if (AC.timer) { clearTimeout(AC.timer); AC.timer = null; }
   preloadMusic(th);
-  const fade = AC.cur ? (th.id && /^(battle|heart|boss)/.test(th.id) ? .3 : .6) : 0;
-  if (AC.cur) { AC.cur.stop(fade); AC.cur = null; }
-  AC.next = th;
-  AC.timer = setTimeout(() => { AC.timer = null; AC.next = null; AC.cur = startPlayer(th); }, fade ? (fade + .05) * 1000 : 0);
+  const quick = quickTheme(th) || quickTheme(AC.cur && AC.cur.th);
+  musicFadeOut(quick ? MUSIC_FADE.quickOut : MUSIC_FADE.out);
+  AC.next = th; th._fadeIn = quickTheme(th) ? MUSIC_FADE.quickIn : MUSIC_FADE.in;
+  const wait = Math.max(0, (AC.quietAt || 0) - AC.ctx.currentTime) + .08;   // starts only once the last piece is silent
+  AC.timer = setTimeout(() => { AC.timer = null; AC.next = null; AC.cur = startPlayer(th); }, wait * 1000);
 }
 const TYPE_NOTE = Object.fromEntries(WHEEL.map((t, i) => [t, 60 + [0, 4, 7, 2, 9, 3, 8, 1, 6, 10][i]]));
 function sfx(name, type) { if (name === 'hurt') padRumble(140, .7); else if (name === 'dyad') padRumble(240, .95); else if (name === 'settle' || name === 'keep') padRumble(110, .35);
