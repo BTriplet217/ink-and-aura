@@ -10607,7 +10607,7 @@ async function climbToGallery() {
   const R = .78 * LH_SCALE, top = 5.32 * LH_SCALE, cx = 4, cz = 2.3;             // the tower's centre (3x2 piece at 3,2, nudged back) and the gallery floor
   const P = W.player, sc0 = P.scale.x, z0 = camZoom, q0 = camQ; P.scale.setScalar(sc0 * .62);
   S.x = cx; S.y = cz + R * .9; RIDE_Y = top; S.dir = 'down'; mv.yaw = 0; camZoom = 1; CAM_TILT = [9.5, 2.6];
-  let orbit = true, yaw = camYaw; const spin = () => { if (!orbit) return; if (!RM.on) yaw -= .003; camFree = yaw; requestAnimationFrame(spin); }; spin();   // 14 Dec: slower (was .0045); still with Reduce motion
+  let orbit = true, yaw = camYaw; const spin = () => { if (!orbit) return; yaw -= RM.on ? .0012 : .003; camFree = yaw; requestAnimationFrame(spin); }; spin();   // 14 Dec: slower (was .0045); with Reduce motion it still turns, at about a third of that
   let keeper = null;
   try {
     await fadeTo(0, 700);
@@ -18072,7 +18072,7 @@ function spookyCave(M, grp) {
 // ---------------------------------------------------------------- comfort and controls (28 Nov tester notes)
 // Reduce motion: saved; on by default when the browser says the player prefers reduced motion. With it on, the title view
 // is still, battle cameras don't sway or swoop, and there's nothing drifting for the eye to chase. 14 Dec (Blaine): the air is minimal,
-// background motion (grass, mist, water, the shaders' shimmer) nearly still, Manifs only bob gently, and the lighthouse view holds still.
+// background motion (grass, mist, water, the shaders' shimmer) nearly still, Manifs only bob gently, and the lighthouse view turns very slowly.
 let MOTION_T = performance.now() / 1000;
 const RM = { on:(() => { try { const v = localStorage.getItem('ia_rm'); if (v != null) return v === '1'; } catch (e) {} return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); })() };
 function setRM(on) { RM.on = !!on; try { localStorage.setItem('ia_rm', RM.on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('rm', RM.on); }
