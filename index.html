@@ -18651,7 +18651,8 @@ async function gainXp(m, foe) {
 async function maybeIntensify(m) {
   const tier = SPECIES[m.sp].tier, nf = nextForm(m.sp);
   if (!nf || m.noIntensify || m.lvl < INTENSIFY_AT[tier] || (m.declineAt && m.lvl < m.declineAt + 4)) return;
-  const c = await ask(`${nm(m)} is deepening. Its ${TYPES[typeOf(m)].name} could intensify from ${['mild', 'core', 'intense'][tier]} to ${['mild', 'core', 'intense'][tier + 1]}, and it would become ${SPECIES[nf].name}. Let it?`, [{ label:`Let it intensify`, sub:SPECIES[nf].name }, { label:'Keep it as it is', sub:'Ask again later' }, { label:'Don\'t ask again', sub:'Change your mind from its menu' }], { cancel:false });
+  const nx = { sp:nf, lvl:m.lvl }, gain = `Health +${maxHp(nx) - maxHp(m)}, Force +${stat(nx, 'atk') - stat(m, 'atk')}, Poise +${stat(nx, 'def') - stat(m, 'def')}, Pace +${stat(nx, 'spd') - stat(m, 'spd')}`;   // 14 Dec: the question shows what intensifying would add
+  const c = await ask(`${nm(m)} could intensify into ${SPECIES[nf].name}: ${gain}. Let it?`, [{ label:`Let it intensify`, sub:SPECIES[nf].name }, { label:'Keep it as it is', sub:'Ask again later' }, { label:'Don\'t ask again', sub:'Change your mind from its menu' }], { cancel:false });
   if (c === 2) { m.noIntensify = 1; delete m.declineAt; await say(`${nm(m)} stays as it is, and won\'t ask again. (You can change this under Carried Manifs in the menu.)`); return; }
   if (c !== 0) { m.declineAt = m.lvl; await say(`${nm(m)} stays as it is. (It will ask again as it grows.)`); return; }
   const old = nm(m), oldMax = maxHp(m), g = B && B.models.get(m);
@@ -19832,6 +19833,7 @@ function nmManifs() { if (NM_MF) return NM_MF; const s = new Set();
 function nmNicks() { const s = new Set(); try { for (const m of [].concat(S.party || [], S.satchel || [])) { const n = m && m.nick && String(m.nick).trim(); if (n && n.length >= 2) s.add(n); } } catch (e) {} return s; }
 const NM_MF_VERB = /^\s+(?:me|you|him|her|them|us|it|its|that|this|these|those|the|a|an|your|my|his|their|our|what|how|why|when|where|who|about|if|so|down|up|off|out|we|I|everyone|nobody|anyone|someone|somebody|yourself|myself|not|to|for|with|ya)\b/;
 function nmMfOk(t, a, b) { const nm = t.slice(a, b), after = t.slice(b);
+  if (/^ \+\d/.test(after)) return false;   // 14 Dec (Blaine): a stat label ("Poise +6" in level-up and intensify lines), not the Manif
   if (/^ (?!Manif)[A-Z][a-z]/.test(after)) return false;   // the Hollow Choir, Hollow Way: someone's proper name
   const before = t.slice(0, a).replace(/["“'‘\s]+$/, '');
   if (before && !/[.!?…:;—]$/.test(before)) return true;   // mid-sentence with a capital: a Manif
