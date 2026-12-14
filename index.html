@@ -2645,7 +2645,9 @@ function buildManifLegacy(sp, o = {}) {
 }
 function animManif(g, t, k = 1) {
   const u = g.userData;
-  if (u.sculpt) { animSculpt(u, t); return; } u.body.position.y = Math.sin(t * 2.2 + u.phase) * .06 * k;
+  if (u.sculpt) { animSculpt(u, t); return; }
+  if (RM.on) { u.body.position.y = Math.sin(t * 1.2 + u.phase) * .025 * k; u.body.rotation.y = Math.sin(t * .4 + u.phase) * .08; if (u.special) animSpecial(g, t * .35); else if (u.hushAnim) u.hushAnim(t * .35); return; }   // 14 Dec: a gentle bob
+  u.body.position.y = Math.sin(t * 2.2 + u.phase) * .06 * k;
   u.body.rotation.y = Math.sin(t * .9 + u.phase) * .35;
   if (u.special) { animSpecial(g, t); return; }
   if (u.ring) u.ring.rotation.z = t * 1.2;
@@ -3237,13 +3239,15 @@ const ANIM = {
   inflate:(b, t) => { const k = (t * .55) % 1, s = k < .3 ? k / .3 : k < .7 ? 1 : 1 - (k - .7) / .3; b.scale.setScalar(.92 + s * .14); },
   dart:(b, t) => { b.rotation.y = Math.sin(t * 1.1) * .6; b.position.x = Math.sin(t * 2.3) * .05; b.position.y = Math.abs(Math.sin(t * 6)) * .05; }
 };
+// 14 Dec (Blaine): with Reduce motion every Manif just bobs gently; its own little movements are slow and small
+const GENTLE = (b, t) => { b.position.set(0, Math.sin(t * 1.2) * .025, 0); b.rotation.set(0, Math.sin(t * .4) * .08, 0); b.scale.set(1, 1, 1); };
 function animSculpt(u, t) {
-  const T = t + u.phase;
-  (ANIM[u.anim] || ANIM.bob)(u.body, T);
+  const T = t + u.phase, rm = RM.on, Tt = rm ? t * .35 + u.phase : T;
+  (rm ? GENTLE : ANIM[u.anim] || ANIM.bob)(u.body, T);
   for (const g of u.tags) {
-    const glowTag = g.key === 'e', x = T * (glowTag ? Math.min(g.f, 1.2) : g.f) + g.ph;   // light never pulses fast
+    const glowTag = g.key === 'e', x = Tt * (glowTag ? Math.min(g.f, 1.2) : g.f) + g.ph;   // light never pulses fast
     const v = glowTag ? Math.sin(x) : g.w === 'abs' ? Math.abs(Math.sin(x)) : g.w === 'saw' ? x / (Math.PI * 2) % 1 : g.w === 'sq' ? Math.max(-1, Math.min(1, Math.sin(x) * 2.5)) : g.w === 'tick' ? Math.floor(x) : g.w === 'spin' ? x : g.w === 'blink' ? ((x % 6.283) < .35 ? 1 : 0) : Math.sin(x);
-    const val = g.base + g.a * v;
+    const val = g.base + g.a * v * (rm && !(g.w === 'saw' || g.w === 'tick' || g.w === 'spin') ? .35 : 1);
     if (g.key === 's') g.o.scale.setScalar(val);
     else if (g.key === 'e') (g.o.isMaterial ? g.o : g.o.material).emissiveIntensity = val;
     else if (g.key[0] === 'r') g.o.rotation[g.key[1]] = val;
@@ -5747,11 +5751,12 @@ function buildWorld(id) {
     SURPRISE:['#e4f6ff', '#f6e4ff', '#e6fff2', '#fff6dc'], SADNESS:['#e2ecfa', '#a8bcdc', '#c8d8f0', '#8ea4c8'], FEAR:['#8a8698', '#6e6a80', '#9c98aa'], ANGER:['#ffb040', '#ff6a1e', '#e8441a', '#ffd070', '#ff7a2a'],
     SHAME:['#8a847e', '#6a6460', '#a8a29a', '#58534f'], DISGUST:['#a8c040', '#8aa830', '#c4d860', '#7a9a28'] };
   const kind0 = fam && FAM_AIR[fam] || V.parts;
-  const count = fam === 'SADNESS' ? 2200 : fam === 'ANGER' ? 420 : { petals:420, seeds:320, pollen:460, bubbles:180, ash:520, spores:400, wisps:260, fireflies:260, rain:300, motes:320 }[kind0] || 220;   // 5 Dec, pass 5b: enough to read from the phone's overhead view
+  const AIR_K = .7;   // 14 Dec (Blaine: a bit too much in the air; noticeable, not overwhelming): about 30% fewer everywhere
+  const count = Math.round(AIR_K * (fam === 'SADNESS' ? 2200 : fam === 'ANGER' ? 420 : { petals:420, seeds:320, pollen:460, bubbles:180, ash:520, spores:400, wisps:260, fireflies:260, rain:300, motes:320 }[kind0] || 220));   // 5 Dec, pass 5b: enough to read from the phone's overhead view
   const cols0 = fam && FAM_COL[fam] || V.partC;   // pass 5b: rain in light and mid tones so it shows on pale stone and on dark grass
   // 5 Dec (Blaine): the air in every place should read: rain as soft falling streaks, embers that glow and drift, and each kind big enough to see
   const PSIZE = { rain:.58, petals:.36, embers:.36, bubbles:.5, wisps:.36, fireflies:.32, sparks:.23, motes:.22, seeds:.6, pollen:.3, ash:.3, spores:.34 };
-  W.parts = makePoints(count, PSIZE[kind0] || .17, true, kind0 === 'rain' ? rainStreak() : kind0 === 'embers' || kind0 === 'fireflies' ? emberCore() : kind0 === 'wisps' ? null : kind0 === 'petals' ? petalTex() : kind0 === 'seeds' ? seedTex() : kind0 === 'bubbles' ? bubbleTex() : kind0 === 'motes' ? airGlow() : airRim());
+  W.parts = makePoints(count, PSIZE[kind0] || .17, true, kind0 === 'rain' ? rainStreak() : kind0 === 'embers' ? emberWarm() : kind0 === 'fireflies' ? emberCore() : kind0 === 'wisps' ? null : kind0 === 'petals' ? petalTex() : kind0 === 'seeds' ? seedTex() : kind0 === 'bubbles' ? bubbleTex() : kind0 === 'motes' ? airGlow() : airRim());
   W.parts.frustumCulled = false;
   if (kind0 === 'petals' || kind0 === 'seeds') varyPoints(W.parts, count);   // pass 6b: each petal and seed its own size and angle   // 5 Dec, pass 6: THE bug behind "no rain, no embers": the air follows you, but three.js measured its bounds once, where you came in, and stopped drawing it as soon as you walked away from there W.parts.material.opacity = .9; W.parts.userData.base = W.parts.material.size; W.parts.material.fog = false; W.parts.renderOrder = 8;   /* drawn after the ground haze and light shafts, which used to veil it by day */   // pass 5b: the air sits near you, so the distance haze shouldn't wash it out
   W.partData = Array.from({ length:count }, () => ({ life:-1 })); W.partKind = kind0; W.partC = cols0.map(c => { const k = new THREE.Color(c), hsl = k.getHSL({});
@@ -5760,7 +5765,7 @@ function buildWorld(id) {
     return k; });
   // (no additive blending: it made embers flare and blink)
   world.add(W.parts);
-  W.parts2 = null; if (fam === 'ANGER') { const n = 200; W.parts2 = { P:makePoints(n, .12, true), data:Array.from({ length:n }, () => ({ life:-1 })), kind:'ash', C:['#b8b0a8', '#a49c94', '#c8c0b8', '#9a928a'].map(c => new THREE.Color(c)) }; W.parts2.P.material.fog = false; W.parts2.P.renderOrder = 8; W.parts2.P.frustumCulled = false; world.add(W.parts2.P); }
+  W.parts2 = null; if (fam === 'ANGER') { const n = 110; W.parts2 = { P:makePoints(n, .12, true), data:Array.from({ length:n }, () => ({ life:-1 })), kind:'ash', C:['#e8441a', '#ff6a1e', '#c8321a', '#ffb040'].map(c => new THREE.Color(c)) };   /* 14 Dec (Blaine): embers are red, orange and yellow only, never white */ W.parts2.P.material.fog = false; W.parts2.P.renderOrder = 8; W.parts2.P.frustumCulled = false; world.add(W.parts2.P); }
   rebuildMinis();
   W.wilds = []; for (let k = 0; k < (M.kind === 'city' ? 7 : 5); k++) spawnWild();
   worldLights.sun.position.set((M.w - 1) / 2 - 8, 16, (M.h - 1) / 2 + 9); worldLights.sun.target.position.set((M.w - 1) / 2, 0, (M.h - 1) / 2);
@@ -5768,7 +5773,7 @@ function buildWorld(id) {
   // shafts of light slanting down through the air, the way dusty sun does: big, soft, still (they never move or flicker)
   if (M.kind !== 'inside' && !V.cave && M.kind !== 'still') { const rayC = new THREE.Color(V.hemi).lerp(new THREE.Color('#ffd9a0'), .5);
     const CONF = M.vibe === 'CONFIDENCE'; if (CONF) rayC.lerp(new THREE.Color('#ffc860'), .5);   // pass 6: warm golden shafts for the pollen to rise through
-    for (let k = 0; k < (CONF ? 11 : 7); k++) { const m = new THREE.Mesh(RAY_GEO, new THREE.MeshBasicMaterial({ map:rayTex(), color:rayC, transparent:true, opacity:(CONF ? .16 : .1) + hsh(k, 5, 3) * .08, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, fog:false }));
+    for (let k = 0; k < (CONF ? 8 : 5); k++) {   /* 14 Dec: a couple fewer shafts */ const m = new THREE.Mesh(RAY_GEO, new THREE.MeshBasicMaterial({ map:rayTex(), color:rayC, transparent:true, opacity:(CONF ? .16 : .1) + hsh(k, 5, 3) * .08, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, fog:false }));
       const x = 3 + hsh(k, 7, 1) * (M.w - 6), z = 3 + hsh(k, 9, 2) * (M.h - 6); m.position.set(x, 4.6, z); m.rotation.set(0, .5 + hsh(k, 3, 4) * .5, -.5); m.scale.set(2.2 + hsh(k, 1, 6) * 2.4, 12, 1); m.renderOrder = 6; world.add(m); (W.rays = W.rays || []).push(m); } }
   placePlayer(true);
   $('#place').textContent = M.name + (M.scene && M.sub ? ' · ' + M.sub : '');   // where you are, always shown (event scenes say which town they're in)
@@ -5826,6 +5831,10 @@ function emberCore() { if (emberCore.t) return emberCore.t; const c = document.c
   // to clear. The glow is part of the picture, so it is perfectly steady: it never pulses or flickers.
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.18, 'rgba(255,248,224,1)'); g.addColorStop(.32, 'rgba(255,214,150,.75)'); g.addColorStop(.6, 'rgba(255,190,120,.28)'); g.addColorStop(1, 'rgba(255,180,110,0)');
   x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return (emberCore.t = t); }   // sRGB, so the rim really is dark
+// 14 Dec (Blaine): Anger's embers glow yellow at the centre, orange round it, fading to clear. No white. Steady, never flickers.
+function emberWarm() { if (emberWarm.t) return emberWarm.t; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,214,90,1)'); g.addColorStop(.2, 'rgba(255,190,70,1)'); g.addColorStop(.36, 'rgba(255,140,50,.75)'); g.addColorStop(.62, 'rgba(235,90,30,.28)'); g.addColorStop(1, 'rgba(220,70,25,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return (emberWarm.t = t); }
 function rebuildMinis() {
   for (const m of W.minis) { world.remove(m); disposeTree(m); try { PERF.gone.delete(m); } catch (e) {} }   /* perf pass (4 Dec): the old minis were never freed, six more after every battle */
   W.minis = S.party.map(m => { const g = buildManif(m.sp, { mini:true, scale:.36 }); world.add(g); return g; });
@@ -5853,8 +5862,10 @@ function updateParticles(dt, t, px, pz) {
   if (!W.parts) return;
   // 5 Dec, pass 6b (Blaine: on the train the air vanished until it slowed): while you ride, the air gathers round the seat you're in, not the station
   if (typeof RIDE !== 'undefined' && RIDE.on && RIDE.anchor) { RIDE.anchor.getWorldPosition(RIDE_V); px = RIDE_V.x; pz = RIDE_V.z; }
-  stepParts(W.parts, W.partData, W.partKind, W.partC, dt, t, px, pz);
-  if (W.parts2) stepParts(W.parts2.P, W.parts2.data, W.parts2.kind, W.parts2.C, dt, t, px, pz);
+  // 14 Dec (Blaine): with Reduce motion the air is minimal: a quarter of the particles, drifting at a third of the speed
+  const dtA = RM.on ? dt * .35 : dt; W.parts.geometry.setDrawRange(0, RM.on ? Math.ceil(W.partData.length * .25) : Infinity);
+  stepParts(W.parts, W.partData, W.partKind, W.partC, dtA, t, px, pz);
+  if (W.parts2) { W.parts2.P.visible = !RM.on; if (!RM.on) stepParts(W.parts2.P, W.parts2.data, W.parts2.kind, W.parts2.C, dt, t, px, pz); }
   // 5 Dec, pass 5b (Blaine saw no rain or embers on his phone): from the overhead view the camera is 10 to 15 steps away and the
   // particles shrank to a pixel or two. They now keep about the same size on screen whatever the camera's distance. Size only:
   // nothing about their brightness changes from frame to frame, so nothing can flash.
@@ -5862,14 +5873,15 @@ function updateParticles(dt, t, px, pz) {
     if (W.parts.userData.base) W.parts.material.size = W.parts.userData.base * k;
     if (W.parts2) { const P2 = W.parts2.P; if (!P2.userData.base) P2.userData.base = P2.material.size; P2.material.size = P2.userData.base * k; } }
   const M = MAPS[S.map];
-  for (const f of W.fog) { f.position.x += f.userData.v * dt; if (f.position.x > M.w + 3) f.position.x = -3; if (f.position.x < -3) f.position.x = M.w + 3; if (f.material.userData.floor) f.material.userData.floor.value = groundY(f.position.x, f.position.z); }
+  const dtF = RM.on ? dt * .15 : dt;   // mist banks: barely drifting with Reduce motion
+  for (const f of W.fog) { f.position.x += f.userData.v * dtF; if (f.position.x > M.w + 3) f.position.x = -3; if (f.position.x < -3) f.position.x = M.w + 3; if (f.material.userData.floor) f.material.userData.floor.value = groundY(f.position.x, f.position.z); }
   // pass 6: the feeling's mist drifts slowly and wraps round you; a bank only ever thins away toward the edge of the view and thickens back
   // in from it, at walking pace, so nothing appears or vanishes at once
-  if (W.famFog) for (const f of W.famFog) { f.position.x += f.userData.v * dt; let dx = f.position.x - px, dz = f.position.z - pz;
+  if (W.famFog) for (const f of W.famFog) { f.position.x += f.userData.v * dtF; let dx = f.position.x - px, dz = f.position.z - pz;
     if (dx > 16) f.position.x -= 32; else if (dx < -16) f.position.x += 32; if (dz > 12) f.position.z -= 26; else if (dz < -14) f.position.z += 26;
     dx = f.position.x - px; dz = f.position.z - pz; const gyF = groundY(f.position.x, f.position.z); f.position.y = gyF + (f.userData.hi || .55); f.material.userData.floor.value = gyF;
     f.material.opacity = f.userData.op * Math.max(0, Math.min(1, (16 - Math.abs(dx)) / 5, dz > 0 ? (12 - dz) / 5 : (14 + dz) / 5)); }
-  if (W.water) W.water.position.y = BASE - .14 + Math.sin(t * 1.2) * .012;
+  if (W.water) W.water.position.y = BASE - .14 + Math.sin(t * 1.2) * (RM.on ? .002 : .012);
 }
 // 6 Dec (Blaine): "effects outside the map's edge; nothing should be there". The map's ground ends 1.7 tiles past its outer tiles. The air,
 // the mist banks, light shafts and loose drifting sprites stop there: they fade out over the last tile and anything left is cut at the edge.
@@ -6658,6 +6670,7 @@ async function changeMap(ex) {
   if (MAPS[ex.map] && MAPS[ex.map].kind === 'inside') setRun(false);
   try { musicLeave(themeFor(ex.map)); } catch (e) {}
   await fadeTo(1, 300); const from = { map:S.map, x:S.x, y:S.y, dir:S.dir };
+  try { playMusic(themeFor(ex.map)); } catch (e) {}   // 14 Dec: the new place's music is under way while it's built, so it plays the moment you arrive
   try { S.map = ex.map; S.x = ex.x; S.y = ex.y; S.dir = ex.dir; buildWorld(S.map); }
   catch (err) { console.error('changeMap failed for ' + ex.map, err); window.__iaLastError = String(err && err.stack || err);
     try { Object.assign(S, from); buildWorld(S.map); } catch (e2) { S.map = 'vellum'; S.x = 16; S.y = 16; S.dir = 'down'; buildWorld('vellum'); } }
@@ -10594,7 +10607,7 @@ async function climbToGallery() {
   const R = .78 * LH_SCALE, top = 5.32 * LH_SCALE, cx = 4, cz = 2.3;             // the tower's centre (3x2 piece at 3,2, nudged back) and the gallery floor
   const P = W.player, sc0 = P.scale.x, z0 = camZoom, q0 = camQ; P.scale.setScalar(sc0 * .62);
   S.x = cx; S.y = cz + R * .9; RIDE_Y = top; S.dir = 'down'; mv.yaw = 0; camZoom = 1; CAM_TILT = [9.5, 2.6];
-  let orbit = true, yaw = camYaw; const spin = () => { if (!orbit) return; yaw -= .0045; camFree = yaw; requestAnimationFrame(spin); }; spin();
+  let orbit = true, yaw = camYaw; const spin = () => { if (!orbit) return; if (!RM.on) yaw -= .003; camFree = yaw; requestAnimationFrame(spin); }; spin();   // 14 Dec: slower (was .0045); still with Reduce motion
   let keeper = null;
   try {
     await fadeTo(0, 700);
@@ -18058,7 +18071,9 @@ function spookyCave(M, grp) {
     else if (m.userData.rideHid) { m.userData.rideHid = false; if (!(TP.on && TP.fp)) m.visible = true; } } }; }
 // ---------------------------------------------------------------- comfort and controls (28 Nov tester notes)
 // Reduce motion: saved; on by default when the browser says the player prefers reduced motion. With it on, the title view
-// is still, battle cameras don't sway or swoop, and there's nothing drifting for the eye to chase.
+// is still, battle cameras don't sway or swoop, and there's nothing drifting for the eye to chase. 14 Dec (Blaine): the air is minimal,
+// background motion (grass, mist, water, the shaders' shimmer) nearly still, Manifs only bob gently, and the lighthouse view holds still.
+let MOTION_T = performance.now() / 1000;
 const RM = { on:(() => { try { const v = localStorage.getItem('ia_rm'); if (v != null) return v === '1'; } catch (e) {} return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); })() };
 function setRM(on) { RM.on = !!on; try { localStorage.setItem('ia_rm', RM.on ? '1' : '0'); } catch (e) {} document.body.classList.toggle('rm', RM.on); }
 document.body.classList.toggle('rm', RM.on);
@@ -19225,11 +19240,12 @@ function darkWrap(p, th) { if (!th.dark || !p) return p; const c = AC.ctx, lp = 
 function startPlayer(th) { if (th.dark && !th._darkDone) { th._darkDone = 1; const src = th.score && SCORES[th.score] ? SCORES[th.score]() : th.midi && MIDI_SONGS[th.midi] ? MIDI_SONGS[th.midi] : (!th.track ? composeSong(th) : null); if (src) th.song = darkSong(src, th.dark); }
   return darkWrap(startPlayer0(th), th); }
 function startPlayer0(th) { if (th.score && SCORES[th.score]) return new MidiPlayer({ ...th, song:th.song || (th.song = SCORES[th.score]()) }); if (th.track) return new TrackPlayer(th); if (th.midi && MIDI_SONGS[th.midi]) return new MidiPlayer(th); return new MidiPlayer({ ...th, song:th.song || (th.song = composeSong(th)) }); }
-// 14 Dec (Blaine): music never overlaps. The piece that's playing fades all the way out first (as you leave a place it starts
-// fading straight away); the next piece only starts once that's silent, and always fades in. Battles keep their quicker swap.
-const MUSIC_FADE = { out:1.0, in:1.6, quickOut:.3, quickIn:.6 };
+// 14 Dec (Blaine): music never overlaps. As you leave a place its music fades out; when you arrive, the new place's music
+// starts right away with no fade-in. If the old piece hasn't quite finished fading by then, its last moment is cut short so the
+// new one isn't held back. Battles keep their quicker swap.
+const MUSIC_FADE = { out:1.0, in:.04, quickOut:.3, quickIn:.6, cut:.12 };
 const quickTheme = th => !!(th && th.id && /^(battle|heart|boss)/.test(th.id));
-function musicFadeOut(f) { if (!AC.ctx || !AC.cur) return; AC.cur.stop(f); AC.quietAt = Math.max(AC.quietAt || 0, AC.ctx.currentTime + f); AC.cur = null; }
+function musicFadeOut(f) { if (!AC.ctx || !AC.cur) return; AC.cur.stop(f); AC.fading = { pl:AC.cur, until:AC.ctx.currentTime + f }; AC.quietAt = Math.max(AC.quietAt || 0, AC.ctx.currentTime + f); AC.cur = null; }
 // Leaving a place: if the next place plays something else, the current piece starts fading out now.
 function musicLeave(next) { if (!AC.ctx || !next || AC.next === next || (AC.cur && AC.cur.th === next)) return;
   if (AC.timer) { clearTimeout(AC.timer); AC.timer = null; AC.next = null; }
@@ -19242,9 +19258,12 @@ function playMusic(th) {
   preloadMusic(th);
   const quick = quickTheme(th) || quickTheme(AC.cur && AC.cur.th);
   musicFadeOut(quick ? MUSIC_FADE.quickOut : MUSIC_FADE.out);
+  if (!quickTheme(th) && AC.fading && AC.fading.until > AC.ctx.currentTime + MUSIC_FADE.cut) {   // arriving: finish the old fade quickly instead of waiting for it
+    AC.fading.pl.stop(MUSIC_FADE.cut); AC.fading.until = AC.quietAt = AC.ctx.currentTime + MUSIC_FADE.cut; }
   AC.next = th; th._fadeIn = quickTheme(th) ? MUSIC_FADE.quickIn : MUSIC_FADE.in;
-  const wait = Math.max(0, (AC.quietAt || 0) - AC.ctx.currentTime) + .08;   // starts only once the last piece is silent
-  AC.timer = setTimeout(() => { AC.timer = null; AC.next = null; AC.cur = startPlayer(th); }, wait * 1000);
+  const wait = Math.max(0, (AC.quietAt || 0) - AC.ctx.currentTime);   // starts the moment the last piece is silent
+  if (wait <= .02) { AC.next = null; AC.cur = startPlayer(th); return; }   // already quiet: start now, not on a timer
+  AC.timer = setTimeout(() => { AC.timer = null; AC.next = null; AC.cur = startPlayer(th); }, (wait + .02) * 1000);
 }
 const TYPE_NOTE = Object.fromEntries(WHEEL.map((t, i) => [t, 60 + [0, 4, 7, 2, 9, 3, 8, 1, 6, 10][i]]));
 function sfx(name, type) { if (name === 'hurt') padRumble(140, .7); else if (name === 'dyad') padRumble(240, .95); else if (name === 'settle' || name === 'keep') padRumble(110, .35);
@@ -22226,7 +22245,8 @@ function loopBody(now) {
   // the aura pill gets its own guarded step, so a hiccup anywhere in the world update can't leave it showing an old title
   if (scene === 'world' && S) { try { const tid = visTier(), hud = $('#aura'), txt = 'Aura: ' + (S.veil > 0 ? tierName(tid) : auraTitleCached()), lab = hud.querySelector('.lab');
     if (lab.textContent !== txt) lab.textContent = txt; if (hud._c !== TIERC[tid]) { hud._c = TIERC[tid]; hud.style.color = TIERC[tid]; } } catch (err) {} }
-  post.render(activeScene, activeCam, t);
+  MOTION_T += RM.on ? dt * .15 : dt;   // 14 Dec: the shaders' clock; background motion is minimal with Reduce motion
+  post.render(activeScene, activeCam, MOTION_T);
 }
 function updateWorld(dt, t) {
   const M = MAPS[S.map];
@@ -22248,8 +22268,8 @@ function updateWorld(dt, t) {
   tickMood(dt, t); rewardWatch();
   autosaveT += dt; if (autosaveT > 90) { autosaveT = 0; if (!busy) autosave(); }
   const n = W.minis.length;
-  W.minis.forEach((g, i) => { const a = t * .9 + i / n * Math.PI * 2; g.position.set(px + Math.cos(a) * .8, py + .95 + Math.sin(t * 2 + i) * .08, pz + Math.sin(a) * .8); animManif(g, t, 1); });
-  if (W.heart) { animManif(W.heart, t, 1.5); W.heart.position.y = 2.4 + Math.sin(t) * .15; }
+  W.minis.forEach((g, i) => { const tr = RM.on ? t * .3 : t, a = tr * .9 + i / n * Math.PI * 2; g.position.set(px + Math.cos(a) * .8, py + .95 + Math.sin(tr * 2 + i) * (RM.on ? .025 : .08), pz + Math.sin(a) * .8); animManif(g, t, 1); });
+  if (W.heart) { animManif(W.heart, t, 1.5); W.heart.position.y = 2.4 + Math.sin(t) * (RM.on ? .04 : .15); }
   for (const w of [...W.wilds]) {
     animManif(w.g, t);
     if (w.t < 1) { w.t = Math.min(1, w.t + dt / .7); { const wx = w.fx + (w.x - w.fx) * w.t, wz = w.fy + (w.y - w.fy) * w.t; w.g.position.set(wx, groundY(wx, wz) + .65, wz); } }
@@ -22272,7 +22292,7 @@ function updateWorld(dt, t) {
     const GD = W.grassData; for (let i = 0, n = GD.length; i < n; i++) { const b = GD[i];
       if (!full) { if (b.s === 0) continue; sp.center.set(b.x, b.y + .3, b.z); if (!fr.intersectsSphere(sp)) continue; }
       if (b.wph === undefined) b.wph = b.x * .37 + b.z * .23;
-      const gx = b.x - px, gz = b.z - pz; const near = gx * gx + gz * gz < .49 ? .5 : 0, wv = 1 + gw * (.25 + .3 * Math.sin(t * 1.05 + b.wph)); e.set(Math.sin(t * 1.8 + b.ph) * .12 * wv + near * .5, b.ry, Math.cos(t * 1.4 + b.ph) * .1 * wv - near * .3); q.setFromEuler(e); s.setScalar(b.s); pos.set(b.x, b.y, b.z); m4.compose(pos, q, s); W.grass.setMatrixAt(i, m4); }   /* perf (5 Dec): plain loop, no per-blade garbage */
+      const gx = b.x - px, gz = b.z - pz; const near = gx * gx + gz * gz < .49 ? .5 : 0, wv = (RM.on ? .2 : 1) * (1 + gw * (.25 + .3 * Math.sin(t * 1.05 + b.wph))); e.set(Math.sin(t * 1.8 + b.ph) * .12 * wv + near * .5, b.ry, Math.cos(t * 1.4 + b.ph) * .1 * wv - near * .3); q.setFromEuler(e); s.setScalar(b.s); pos.set(b.x, b.y, b.z); m4.compose(pos, q, s); W.grass.setMatrixAt(i, m4); }   /* perf (5 Dec): plain loop, no per-blade garbage */
     G9.mesh = W.grass; W.grass.instanceMatrix.needsUpdate = true;
   }
   updateParticles(dt, t, px, pz);
