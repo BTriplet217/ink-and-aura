@@ -2524,6 +2524,7 @@ function animPerson(g, moving, t, dt) {
   u.legs[0].rotation.x += (s * .55 - u.legs[0].rotation.x) * .3; u.legs[1].rotation.x += (-s * .55 - u.legs[1].rotation.x) * .3;
   for (const [i, h] of u.legs.entries()) h.userData.knee.rotation.x = Math.max(0, (i ? -s : s)) * .5;
   if (u.grab && u.arms) { for (const a of u.arms) a.rotation.x += (-1.25 - a.rotation.x) * .3; return; }
+  if (u.talkG && u.arms && !moving && !u.grab) { const k = Math.sin(t * (RM.on ? 1 : 2.1) + u.ph); u.arms[1].rotation.x += (-.55 + k * .16 - u.arms[1].rotation.x) * .2; u.arms[1].userData.el.rotation.x += (-.7 - u.arms[1].userData.el.rotation.x) * .2; u.arms[0].rotation.x += (Math.sin(t * 1.3 + u.ph) * .05 - u.arms[0].rotation.x) * .2; return; }
   if (u.pose === 'idle' && u.arms) { const sway = Math.sin(t * 1.3 + u.ph) * .03; u.arms[0].rotation.x = moving ? -s * .45 : sway; u.arms[1].rotation.x = moving ? s * .45 : -sway; }
   if (false && u.fists && u.arms && !moving) { const j = Math.sin(t * 7 + u.ph) * .08; for (const [i, a] of u.arms.entries()) { a.rotation.x = -.55 + (i ? j : -j); a.rotation.z = (i ? 1 : -1) * .25; a.userData.el.rotation.x = -1.5; } }   // fists up, bouncing
   else if (u.slump && u.arms) { for (const a of u.arms) { a.rotation.x = .05; a.userData.el.rotation.x = 0; } }                                         // arms just hanging
@@ -5060,7 +5061,7 @@ function routeEnts(map) {
   const M = MAPS[map], out = [];
   if (M.kind === 'inside') {
     const d = M.room;
-    if (d.note) out.push({ id:'note', note:true, x:d.note.x, y:d.note.y, talk:() => say(d.note.text) });
+    if (d.note) out.push({ id:'note', note:true, x:d.note.x, y:d.note.y, dy:d.note.dy, talk:() => say(d.note.text) });
     for (const it of [d.item, d.extra]) if (it && !pickedUp(it.id)) out.push({ id:'it_' + it.id, item:true, x:it.x, y:it.y, talk:() => pickUp(it) });
     if (!ruinHere(map)) for (const n of (d.npcsFn ? d.npcsFn() : d.npcs) || []) out.push({ folk:!n.numb, ...n, numb:n.numb });   // in the ruin they're all outside
     // Once all ten Hearts are settled, the Archive floor splits open: the way down to the Stillwell.
@@ -5518,6 +5519,7 @@ function rayTex() { if (RAY_TEX) return RAY_TEX; const c = document.createElemen
   g.globalCompositeOperation = 'destination-in'; const gy = g.createLinearGradient(0, 0, 0, 128); gy.addColorStop(0, 'rgba(0,0,0,0)'); gy.addColorStop(.25, 'rgba(0,0,0,1)'); gy.addColorStop(.7, 'rgba(0,0,0,.8)'); gy.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gy; g.fillRect(0, 0, 64, 128);
   return (RAY_TEX = new THREE.CanvasTexture(c)); }
 let world = null;
+let ODD_L = [];   // 16 Dec: each area's spare light for a glowing Manif (see oddGlowOn)
 const W = { player:null, npcs:{}, minis:[], wilds:[], grass:null, grassData:[], ring:null, light:null, motes:null, parts:null, fog:[], heart:null, hg:null, water:null };
 const GRASS9 = { mesh:null, m4:new THREE.Matrix4(), q:new THREE.Quaternion(), e:new THREE.Euler(), s:new THREE.Vector3(), pos:new THREE.Vector3(), pm:new THREE.Matrix4(), fr:new THREE.Frustum(), sp:new THREE.Sphere(new THREE.Vector3(), 2.2) };   // 9 Dec, speed pass: reused every frame by the tall grass
 const BASE = .3, SLAB_TOP = -.2;
@@ -5646,6 +5648,7 @@ function buildWorld(id) {
   MAP_VISIT++; ENTC.t = 0; SETOBJS = []; SPIN.length = 0; W.rays = [];   /* perf pass (4 Dec): W.rays kept every old area's light shafts, and with them the whole old area, in memory */ if (S.flags && S.flags.dndOutside && id !== TOWNS.JOY.id && id !== DND_ID) S.flags.dndOutside = 0; if (id === 'r_tumbledown' && postWorld() && !S.flags.doom) applyRestoredFair();
   if (world) { worldScene.remove(world); disposeTree(world); }
   world = new THREE.Group(); worldScene.add(world);
+  { const L = new THREE.PointLight('#ff3fd8', 0, 8, 1.6); L.position.set(0, -50, 0); world.add(L); ODD_L = [L]; }   // 16 Dec: there from the start, so a glow showing up later adds no light
   const M = MAPS[id], V = worldVibe(id); fitLamps(M); applyOrders(id, M);
   worldScene.background.set(V.sky); worldScene.fog.color.set(V.fog); worldScene.fog.near = V.fogNear + 2; worldScene.fog.far = V.fogFar + 8; W.fogBase = [V.fogNear + 2, V.fogFar + 8];
   worldLights.hemi.color.set(V.hemi); worldLights.sun.intensity = V.sun * SUN_GAIN; tintSky(worldSky, V);
@@ -5736,6 +5739,7 @@ function buildWorld(id) {
   W.player = buildHero(S.hero); world.add(W.player);   // (no burn scars: the Dragon's Table are people in costume, and nobody breathes fire)
   W.light = new THREE.PointLight('#ffd98a', 0, 4.5, 1.6); world.add(W.light);
   if (MAPS[id].kind === 'inside') for (const p of MAPS[id].set || []) if (p.lc) { const pl = new THREE.PointLight(p.lc, p.li || 2, 6.5, 1.4); pl.position.set(p.x, p.k === 'candle' ? 1.35 : 1, p.y); world.add(pl); }
+  W.talkLight = null;
   W.lantern = null; if (V.cave) { W.lantern = new THREE.PointLight('#ffcf8a', 3.2, 8, 1.4); world.add(W.lantern); }
   W.ring = new THREE.Mesh(new THREE.CircleGeometry(.9, 24), new THREE.MeshBasicMaterial({ map:glowTex, color:'#ffd98a', transparent:true, opacity:0, depthWrite:false, blending:THREE.AdditiveBlending }));
   W.ring.rotation.x = -Math.PI / 2; world.add(W.ring);
@@ -6085,10 +6089,10 @@ const MOUSE = { x:-1, y:-1, moved:false };
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; MOUSE.moved = e.clientX !== MOUSE.x || e.clientY !== MOUSE.y; MOUSE.x = e.clientX; MOUSE.y = e.clientY; }, true);
 function hoverSel(el, fn) { el.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && MOUSE.moved) fn(); }); }
 // the dialogue box: a click or tap moves on, unless it was a drag (selecting text to copy, C5) or a question is waiting for an answer (U2)
-{ let d0 = null; dlgEl.addEventListener('pointerdown', e => { e.stopPropagation(); d0 = { x:e.clientX, y:e.clientY, id:e.pointerId }; });
+{ let d0 = null; dlgEl.addEventListener('pointerdown', e => { e.stopPropagation(); let s0 = ''; try { s0 = String(getSelection() || ''); } catch (_) {} d0 = { x:e.clientX, y:e.clientY, id:e.pointerId, s0 }; });
   dlgEl.addEventListener('pointercancel', () => { d0 = null; });
-  dlgEl.addEventListener('pointerup', e => { e.stopPropagation(); if (!d0 || d0.id !== e.pointerId) return; const mvd = Math.hypot(e.clientX - d0.x, e.clientY - d0.y); d0 = null; if (mvd > 8) return;
-    try { if (String(getSelection() || '').length) return; } catch (_) {} if (!UI.cho) press('a'); }); }
+  dlgEl.addEventListener('pointerup', e => { e.stopPropagation(); if (!d0 || d0.id !== e.pointerId) return; const mvd = Math.hypot(e.clientX - d0.x, e.clientY - d0.y), s0 = d0.s0; d0 = null; if (mvd > 8) return;
+    try { const g = getSelection(), sel = String(g || ''); if (sel.length && sel !== s0) return; if (sel.length) g.removeAllRanges(); } catch (_) {} if (!UI.cho) press('a'); });   /* 16 Dec: a leftover selection never locks the box (Lissa Tull) */ }
 // The player's name and pronouns, for NPCs who know them. Lines can use {name} {they} {them} {their} {theirs} {themself}
 // (capitalise the first letter for sentence starts: {They}) and agreement helpers {is} {was} {has} {s} (verb -s: "{they} walk{s}").
 const PRON_T = { m:{ they:'he', them:'him', their:'his', theirs:'his', themself:'himself', is:'is', was:'was', has:'has', s:'s', are:"he's" },
@@ -6178,7 +6182,7 @@ let TALK_LEFT = null;   // null outside a conversation; interact sets it false w
 const LEFT_RE = /(?:^|[.!?]\s+|\(|, and |, then | and )(?:They|He|She)\b[^.!?()]*?\b(?:walks? (?:off|away)|walked (?:off|away)|storms? off|stalks? off|stomps? off|drifts? off(?! into)|wanders? off|hurr(?:y|ies) (?:off|away)|runs? (?:off|away)|bolts?\b|sprints? (?:off|away)|scurr(?:y|ies) (?:off|away)|shuffles? (?:off|away)|marches? off|strides? off|slips? away|limps? away|leaves?(?= ?[.,!]| town| without| the (?:room|shop|street|square))|goes? (?:back )?inside|heads? (?:off|inside|home)|slams? the door|disappears?(?= ?[.,!])|vanish(?:es)?|turns? on (?:their|his|her) heel|(?:is|are) gone)/;
 const LEFT_NOT = /until you leave|comes? back|come back|came back|want to leave|(?:before|when|if) you (?:leave|go)|don't|doesn't|won't|never|almost|nearly|wants? to/i;
 function leftLine(text) { if (typeof text !== 'string') return false; const stage = (text.match(/\([^)]*\)/g) || []).join(' ') + (/^[A-Z][\w .'-]{0,30}: /.test(text) ? '' : ' ' + text); return stage.split(/(?<=[.!?])\s+|[()]/).some(c => LEFT_RE.test(c) && !LEFT_NOT.test(c)); }   // judged sentence by sentence
-function say(text) { if (TALKING && (TALKING.look || TALKING.manif) && backTurned(text)) npcFace[TALKING.id] = S.dir; if (TALK_LEFT === false && leftLine(text)) TALK_LEFT = true;
+function say(text) { if (S && scene === 'world' && typeof EVSC !== 'undefined' && EVSC[S.map] && !EV_STAGE.raw) return evStageSay(text); if (TALKING && (TALKING.look || TALKING.manif) && backTurned(text)) npcFace[TALKING.id] = S.dir; if (TALK_LEFT === false && leftLine(text)) TALK_LEFT = true;
   return new Promise(res => { setDlg(text); UI.dlg.res = res; }); }
 function choose(opts, o = {}) {
   return new Promise(res => {
@@ -6617,7 +6621,7 @@ function entsBase(map) {
   if (M.kind !== 'still') out.push(...citizenEnts(map), ...jobEnts(map));
   return out;
 }
-const entAt = (x, y) => ents(S.map).find(e => e.x === x && e.y === y);
+const entAt = (x, y) => ents(S.map).find(e => e.x === x && e.y === y || (e.x !== (e.x | 0) || e.y !== (e.y | 0)) && Math.round(e.x) === x && Math.round(e.y) === y);   // 15 Dec: someone caught between two tiles still counts as on the nearer one, so you can talk to them and can't walk through them
 const wildAt = (x, y) => W.wilds.find(w => w.x === x && w.y === y);
 const walkable = (x, y) => !SOLID.has(tileAt(x, y)) && !entAt(x, y) && !trainAt(x, y);
 // The train (parked at a station, or lying wrecked in the ruin) is solid: you can't walk through its cars.
@@ -6777,6 +6781,8 @@ async function wrenIntro() {
     'This circle is the middle of Vellum, our village. Ten roads leave it, one for each feeling, and each road ends at a city ruled by that feeling.',
     'Every city has a Heart, its oldest and strongest Manif, and lately they\'ve all been restless.',
     'Something underneath, the Hush, is pulling at them, and it leaves people Numbed. Settle all ten Hearts and the way down to it opens.',
+    'And watch for people with a grey strip on the sleeve. They call themselves the Hollow Choir, and they\'ve turned up in every city where there\'s trouble.',
+    'They take feelings out of people, bottle them and sell them, and the people they take from go Numbed. They want every city quiet and grey. Somebody has to stop them.',
     'But nobody goes out there alone. Three Manifs have been following you round the circle. They\'ve chosen you. Now you choose one of them.']);
   const starters = [['CONTENTMENT', 'a quiet little sun. Joy is gentle to carry, and strong against Sadness.'], ['WISHFULNESS', 'a small light that keeps looking at the horizon. Hope is strong against Fear.'], ['WISTFULNESS', 'a soft grey ache for things that have passed. Sadness is slow, but strong against Joy.']];
   let st;
@@ -6826,6 +6832,9 @@ const WREN_TOPICS = [
   ['money', 'Marks, items and jobs', ['Marks are money. You earn them by settling Manifs, from jobs in the cities, from Holders and from favours.',
     'A Honey Cake brings back some of a Manif\'s Health, and Bitter Tonic brings back all of it. A Mending Light brings back half the Health of every Manif in your Chorus at once. Smelling Salts wake a Manif that\'s been overwhelmed.',
     'Look in the Bag in the menu to see everything you have. The Archive Supply here sells the basics.']],
+  ['choir', 'The Hollow Choir', ['The Hollow Choir wear a strip of grey cloth on the sleeve. They take feelings out of people, bottle them and sell them. Whoever they take from goes Numbed: polite, quiet and empty.',
+    'They call it a kindness. No more grief, no more fear, no more anger. Some people believe them and join, for the quiet or for the pay. You could too. I hope you won\'t.',
+    'Stand against them, and you put each city\'s trouble right. Side with them, and the cities go quiet and grey, and the Choir pays you for it.']],
   ['events', 'Trouble in the cities', ['Every city is in trouble right now, and it\'s the Choir\'s doing. Children who\'ve stopped laughing, a station held hostage, a whole town asleep. Somebody in each city will tell you about it. Look for the small gold marker over them.',
     'Until that trouble is dealt with, the city\'s Heart sleeps as a stone statue on its shrine, and the shrine stays shut. Help the city first, and the Heart wakes.',
     'You\'ll have to fight the Choir to do it, and in the end you\'ll have to choose. Some choices can\'t be taken back. People can die out there.']],
@@ -7137,7 +7146,7 @@ function storyGoal() {
   const open = TOWN_ORDER.filter(t => !S.hearts[t]);
   if (!open.length) return S.flags.riftTold ? `Go down into the ${pl('Stillwell')} under the ${pl('Archive')} when you're ready.` : `Go home to ${pl('Vellum')} and talk to ${pp('Wren')} at the ${pl('Archive')}.`;
   const t = open.find(x => { const st = (EVS()[x] || {}).st || 0; return st > 0 && st < 9; }) || open.find(x => evDone(x)) || open[0];
-  const city = pl(TOWNS[t].name), st = (EVS()[t] || {}).st || 0, lv = EV_LV[t];
+  const city = pl(TOWNS[t].name), st = (EVS()[t] || {}).st || 0, lv = evLv(t);
   if (st === 0) return `Go to ${city}, the city of ${TYPES[t].name}, and find out what's wrong there. Look for the gold marker. (Its fights are around level ${lv}.)`;
   if (st < 9) return `Finish helping ${city} with its trouble. (Its fights are around level ${lv}.)`;
   const w = FAR_WORD[t];
@@ -7681,6 +7690,7 @@ async function sableChoir() {
   if (!c.asked) {
     c.asked = 1;
     await say('Sable: (She lowers her voice.) The Choir isn\'t a gang. A gang wants money. The Choir wants quiet. Every city numb, every Heart bound, everyone doing what they\'re told because they\'ve forgotten how to want anything else.');
+    await say('Sable: Think about it. No more grief, no more fear, nobody hurting. Join them and you get paid to bring that quiet to every city. Fight them and you\'ll be fighting it the whole way.');
     await say('Sable: They\'ll take you. People like you, with shadow on them. But you have to prove you can hand over a feeling and not look back. Sell me two. Then we\'ll talk.');
     return;
   }
@@ -8114,12 +8124,11 @@ const EVS = () => (S.ev = S.ev || {});
 const evS = t => (EVS()[t] = EVS()[t] || { st:0 });
 const evDone = t => (EVS()[t] || {}).st >= 9;
 const EV_LV = { JOY:10, HOPE:12, CALM:14, CONFIDENCE:16, SURPRISE:18, SADNESS:20, FEAR:22, SHAME:25, DISGUST:28, ANGER:31 };
-const evLv = (t, d = 0) => EV_LV[t] + d;
+const evLv = (t, d = 0) => Math.max(2, EV_LV[t] - 5 + d);   // 15 Dec (Blaine): an event's fights sit about 5 levels under its Heart, never above it (EV_LV is the Heart's level)
 const pLook = (coat, hair, skin, gear = [], o = {}) => ({ coat, accent:o.accent || '#c8b8a0', skin, hair, legs:o.legs || '#2c221c', hat:o.hat || null, gear });
 const SKINS = ['#f0c8a2', '#d9a882', '#b88468', '#8a5a3c', '#e8c0a0', '#6a4430'];
 // A Choir fight. Losing doesn't end the event: you come round somewhere safe and can go back.
 async function evFight(owner, team) {
-  if (window.IA_TEST) team = team.map(([sp]) => [sp, 30]);
   const ok = await trainerFight(owner, team);
   if (!ok) await say('(It isn\'t over. They\'re still there, and so is everyone they\'re hurting. You can go back when you\'re ready.)');
   return ok;
@@ -8321,7 +8330,7 @@ function eventEnts(map, taken) {
     // Grandad: flattened reeds on the bank where he lay down; afterwards, his grave there, two steps along from the mooring post.
     { const g = bankSpot(M, bk.x + 2, bk.y, all());
       if (done) out.push({ id:'ev_tull', name:'Grave', model:calmGraveModel, x:g.x, y:g.y, dir:'down', stay:true, talk:() => say('(A fresh grave by the pond, with a ferryman\'s cap on the marker. "GAFFER TULL. HE LIKED IT HERE.")') });
-      else out.push({ id:'ev_tull', note:true, x:g.x, y:g.y, talk:() => say('(Reeds, flattened in the shape of a man. The water has gone back over the place.)') }); }
+      }   // 15 Dec (Blaine): nothing here until the event is over, then the headstone
     out.push(...calmPondEnts(map, s, cx, cy, at, all)); }
   // ...and once it's over, her mother is home: awake and getting supper, or (if the crates went back) asleep in her chair.
   if (MAPS[map] && MAPS[map].kind === 'inside' && map === TOWNS.CALM.id + '_room1' && evS('CALM').st >= 9 && !S.flags.doom) { const s = evS('CALM');
@@ -8569,10 +8578,12 @@ const EVSC = {};   // scene id → definition
 const sceneV = o => ({ sky:'#2a2620', fog:'#2a2620', fogNear:6, fogFar:22, hemi:'#d8c8a8', sun:.6, ground:['#6a5c48', '#62553f', '#72634e'], tall:['#4a5a3a', '#52623e', '#465436'],
   trees:'dead', treeC:['#3a3028', '#2e2620', '#46382c'], prop:null, parts:'motes', partC:['#e8d8b8', '#c8b898'], groundFog:null, fogOp:.15, roof:'#555', wall:'#6a5a48', ...o });
 function defScene(t, d) {
-  const id = 'evsc_' + t.toLowerCase(), rows = d.rows, H = rows.length, W = rows[0].length;
+  // 15 Dec: a scene can have more than one floor (d.floors: the rows of each floor above or below the first); evS(t).fl says which one you're on
+  const id = 'evsc_' + t.toLowerCase(), FL = [d.rows, ...(d.floors || [])].map(r => ({ tiles:r.map(x => x.split('')), w:r[0].length, h:r.length })), fl = () => FL[FL.length < 2 || !S || !S.ev ? 0 : Math.min(FL.length - 1, evS(t).fl | 0)];
   EVSC[id] = { t, ...d, id };
-  MAPS[id] = { kind:'inside', scene:t, tiles:rows.map(r => r.split('')), houses:[], set:[], doors:{}, room:{}, name:d.name, sub:d.sub || TOWNS[t].name, vibe:t, route:TOWNS[t].id, wild:null, w:W, h:H, V:d.V,
-    exit:(nx, ny) => { if (ny < H) return null; const r = evS(t).ret || { map:TOWNS[t].id, x:MAPS[TOWNS[t].id].entryS.x, y:MAPS[TOWNS[t].id].entryS.y }; return { map:r.map, x:r.x, y:r.y, dir:'down' }; } };
+  MAPS[id] = { kind:'inside', scene:t, get tiles() { return fl().tiles; }, get w() { return fl().w; }, get h() { return fl().h; }, houses:[], set:[], doors:{}, room:{}, name:d.name, sub:d.sub || TOWNS[t].name, vibe:t, route:TOWNS[t].id, wild:null, V:d.V,
+    exit:(nx, ny) => { const s = evS(t); if ((s.fl | 0) || ny < fl().h) return null; const r = s.ret || { map:TOWNS[t].id, x:MAPS[TOWNS[t].id].entryS.x, y:MAPS[TOWNS[t].id].entryS.y };
+      evStageCam(false); EV_STAGE.who = null; EV_STAGE.look = null; return { map:r.map, x:r.x, y:r.y, dir:'down' }; } };   // walking out at the bottom: the view goes back as it was
 }
 const sceneOf = t => EVSC['evsc_' + t.toLowerCase()];
 // Into the scene, and back out.
@@ -8580,13 +8591,13 @@ async function evEnter(t, line) {
   const s = evS(t), d = sceneOf(t); if (!d) return;
   s.ret = { map:S.map, x:S.x, y:S.y };
   if (line) await say(line);
-  await fadeTo(1, 900); S.map = d.id; S.x = d.start[0]; S.y = d.start[1]; S.dir = 'up'; ENTC.t = 0; buildWorld(d.id); playMusic(themeFor(d.id)); await wait(250); await fadeTo(0, 900);
+  await fadeTo(1, 900); S.map = d.id; S.x = d.start[0]; S.y = d.start[1]; S.dir = 'up'; ENTC.t = 0; if (s.sc == null) s.sc = 0; s.fl = 0; evStageCam(true); EV_STAGE.near = {}; buildWorld(d.id); placePlayer(true); playMusic(themeFor(d.id)); await wait(250); await fadeTo(0, 900);
   if (d.intro) await d.intro(s);
 }
 async function evLeave(t, line) {
   const s = evS(t), r = s.ret || { map:TOWNS[t].id, x:MAPS[TOWNS[t].id].entryS.x, y:MAPS[TOWNS[t].id].entryS.y };
   if (line) await say(line);
-  await fadeTo(1, 900); S.map = r.map; S.x = r.x; S.y = r.y; S.dir = 'down'; ENTC.t = 0; buildWorld(r.map); playMusic(themeFor(r.map)); await wait(250); await fadeTo(0, 900);
+  await fadeTo(1, 900); S.map = r.map; S.x = r.x; S.y = r.y; S.dir = 'down'; ENTC.t = 0; s.fl = 0; evStageCam(false); EV_STAGE.who = null; EV_STAGE.look = null; buildWorld(r.map); placePlayer(true); playMusic(themeFor(r.map)); await wait(250); await fadeTo(0, 900);
 }
 // Who is where in a scene: a scene's own list, with anyone who has walked somewhere standing where they walked to.
 function sceneEnts(map) {
@@ -8594,10 +8605,10 @@ function sceneEnts(map) {
   const s = evS(d.t), P = s.pos || {}, D = s.dirs || {};
   if (d.tiles) d.tiles(s, MAPS[map].tiles);
   const gone = s.gone || {};
-  return d.ents(s).filter(e => e && !gone[e.key]).map(e => { const p = P[e.key]; return { ...e, id:'evs_' + e.key, x:p ? p[0] : e.x, y:p ? p[1] : e.y, dir:D[e.key] || e.dir || 'down' }; });
+  return d.ents(s).filter(e => e && !gone[e.key] && (e.fl | 0) === (s.fl | 0)).map(e => { const p = P[e.key]; return { ...e, id:'evs_' + e.key, x:p ? p[0] : e.x, y:p ? p[1] : e.y, dir:D[e.key] || e.dir || 'down' }; });
 }
 // Someone walks across the scene (eased start and stop). Several can walk at once.
-async function evWalk(t, moves, ms = 1100) {
+async function evWalkRaw(t, moves, ms = 1100) { for (const m of moves) EV_STAGE.halt[m[0]] = 1;
   const s = evS(t); s.pos = s.pos || {}; s.dirs = s.dirs || {};
   const L = EVSC[S.map] ? sceneEnts(S.map) : ents(S.map), st = moves.map(([k, x, y, dir]) => { const e = L.find(o => o.id === 'evs_' + k); const g = W.npcs['evs_' + k]; return { k, g, x0:e ? e.x : x, y0:e ? e.y : y, x, y, dir }; });
   for (const m of st) { if (m.g) m.g.userData.forceWalk = true; if (m.dir) s.dirs[m.k] = m.dir; }
@@ -8652,6 +8663,239 @@ async function evHeroTo(x, y, dir) {
 }
 // Someone walks away out of the scene and is gone.
 async function evExit(t, keys, x, y, ms = 1500) { await evWalk(t, keys.map(k => [k, x, y, 'down']), ms); const s = evS(t); s.gone = s.gone || {}; for (const k of keys) s.gone[k] = 1; evRedrawOne(...keys); }
+// ---------------------------------------------------------------- staging the town events (14 Dec, Blaine, from Mary's playtest)
+// "make sure people are there when someone is talking, and have them walk up to the player". In the event scenes, before
+// anyone speaks, they walk up to you (round the walls, never through them) and turn to face you, and you turn to them.
+// A soft warm light settles on whoever is talking (it fades in and out slowly: nothing flashes), they gesture a little as they
+// talk, the camera starts looking into the room, and the people around look about while it happens.
+const EV_STAGE = { raw:false, cam:null, who:null, look:null, glance:2, halt:{}, pat:{} };
+// lines that place the speaker away from you on purpose ("From the back of the room"): they stay put, and the view leans toward them
+const EV_FAR_RX = /^\s*\((from the back|from across|from the far|from the doorway|from somewhere|from behind|without looking|shouting from|calling from|calling across|calling out from|across the)/i;
+const EV_STILL_RX = /^\s*\([^)]*\b(doesn't move|does not move|hasn't moved|without moving|tied to|stays where|won't move)/i;
+const evStayCue = body => EV_FAR_RX.test(body) || EV_STILL_RX.test(body);
+const evDirTo = (fx, fy, tx, ty) => { const dx = tx - fx, dy = ty - fy; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : dy < 0 ? 'up' : 'down'); };
+function evStageFind(who) {
+  const d = EVSC[S.map]; if (!d || !who) return null;
+  const full = String(who).toLowerCase(), nm = full.replace(/\s*\(.*\)\s*$/, '').trim();
+  const L = sceneEnts(S.map).filter(e => e.look && e.name && !e.model && !e.invisible);
+  const hits = L.filter(e => { const n = String(e.name).toLowerCase(); return n === full || n === nm || nm === n.replace(/^(choir|cantor|mistress|master|old|young) /, '') || n.endsWith(' ' + nm); });
+  if (!hits.length) {
+    // someone the story has just written out (beaten, and gone next frame) but who is still standing there as they speak: light them and look their way
+    const m = Object.values(EV_STAGE.seen || {}).filter(e => { const n = String(e.name).toLowerCase(); return W.npcs[e.id] && W.npcs[e.id].visible !== false && (n === full || n === nm || n.endsWith(' ' + nm)); });
+    if (!m.length) return null; const g = W.npcs[m[0].id]; return { ...m[0], x:g.position.x, y:g.position.z, nostage:true };
+  }
+  const dd = e => Math.hypot(e.x - S.x, e.y - S.y); hits.sort((a, b) => dd(a) - dd(b)); return hits[0];
+}
+function evStageFree(x, y, self) {
+  const c = tileAt(x, y); if (c == null || SOLID.has(c) || c === '~' || c === 'D') return false; if (x === S.x && y === S.y) return false;
+  for (const o of ents(S.map)) if (o.id !== self && !o.invisible && Math.round(o.x) === x && Math.round(o.y) === y) return false; return true;
+}
+function evStageClear(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 4); for (let i = 1; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); const c = tileAt(x, y); if (c == null || SOLID.has(c)) return false; } return true; }
+// a route from where they stand to the spot beside you: straight if nothing is in the way, else round one corner, else through the room's middle
+function evStagePath(x0, y0, x1, y1) {
+  if (evStageClear(x0, y0, x1, y1)) return [[x1, y1]];
+  for (const [cx, cy] of [[x0, y1], [x1, y0]]) if (evStageClear(x0, y0, cx, cy) && evStageClear(cx, cy, x1, y1)) return [[cx, cy], [x1, y1]];
+  const M = MAPS[S.map], key = (x, y) => y * M.w + x, prev = new Map([[key(x0, y0), null]]), q = [[x0, y0]];   // a small search across the floor (rooms are small)
+  while (q.length) { const [x, y] = q.shift(); if (x === x1 && y === y1) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = key(nx, ny); if (prev.has(k)) continue; const c = tileAt(nx, ny); if (c == null || SOLID.has(c)) continue; prev.set(k, [x, y]); q.push([nx, ny]); } }
+  if (!prev.has(key(x1, y1))) return null;
+  const pts = []; let p = [x1, y1]; while (p && (p[0] !== x0 || p[1] !== y0)) { pts.unshift(p); p = prev.get(key(p[0], p[1])); }
+  const out = []; for (let i = 0; i < pts.length; i++) { const a = i ? pts[i - 1] : [x0, y0], b = pts[i], c = pts[i + 1]; if (!c || (c[0] - b[0]) !== (b[0] - a[0]) || (c[1] - b[1]) !== (b[1] - a[1])) out.push(b); }   // corners only
+  return out;
+}
+async function evStageUp(e, body) {
+  const d = EVSC[S.map], t = d.t, s = evS(t), key = e.key || e.id.replace(/^evs_/, '');
+  const far = Math.hypot(e.x - S.x, e.y - S.y);
+  if (e.nostage) { EV_STAGE.look = Math.hypot(e.x - S.x, e.y - S.y) > 2.3 ? [e.x, e.y] : null; return e; }   // speaking to someone else beside them (a guard to the man he's arresting): they stay, lit
+  if (far > 2.3 && e.hold && !evStayCue(body)) {
+    // someone in the middle of something (a struggle in a doorway): they stay where they are, and you go up to them
+    const spots = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const r = Math.hypot(dx, dy); if (r < 1.4 || r > 2.3) continue; const x = Math.round(e.x) + dx, y = Math.round(e.y) + dy; if (evStageFree(x, y, null)) spots.push([x, y, Math.hypot(x - S.x, y - S.y)]); }
+    spots.sort((a, b) => a[2] - b[2]);
+    for (const sp of spots.slice(0, 4)) { const path = evStagePath(S.x, S.y, sp[0], sp[1]); if (!path) continue; for (const [x, y] of path) await evHeroTo(x, y); break; }
+    S.dir = evDirTo(S.x, S.y, e.x, e.y); EV_STAGE.look = null; return e; }
+  if (far > 2.3 && !evStayCue(body)) {
+    // the spot beside you nearest to them: in front, to the side, or a step further off if the near tiles are taken
+    const spots = []; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const r = Math.hypot(dx, dy); if (r < 1 || r > 2.3) continue; const x = S.x + dx, y = S.y + dy; if (evStageFree(x, y, e.id)) spots.push([x, y, r]); }
+    spots.sort((a, b) => (Math.hypot(a[0] - e.x, a[1] - e.y) + a[2] * 1.2) - (Math.hypot(b[0] - e.x, b[1] - e.y) + b[2] * 1.2));
+    let path = null, spot = null; for (const p of spots.slice(0, 6)) { path = evStagePath(Math.round(e.x), Math.round(e.y), p[0], p[1]); if (path) { spot = p; break; } }
+    if (path) { let x0 = e.x, y0 = e.y; S.dir = evDirTo(S.x, S.y, e.x, e.y);
+      for (const [x, y] of path) { const n = Math.hypot(x - x0, y - y0); await evWalk(t, [[key, x, y, evDirTo(x0, y0, x, y)]], Math.max(380, Math.min(2400, n * 330))); x0 = x; y0 = y; }
+      e = { ...e, x:spot[0], y:spot[1] }; }
+  }
+  // turn to each other
+  if (!evStayCue(body) || far <= 2.3) { s.dirs = s.dirs || {}; s.dirs[key] = evDirTo(e.x, e.y, S.x, S.y); S.dir = evDirTo(S.x, S.y, e.x, e.y); ENTC.t = 0; }
+  if (Math.hypot(e.x - S.x, e.y - S.y) > 2.3) EV_STAGE.look = [e.x, e.y]; else EV_STAGE.look = null;   // still far (a voice from the back of the room): the view leans toward them
+  return e;
+}
+// Every line said in an event scene comes through here (see say): stage it first, then show it.
+async function evStageSay(text) {
+  let e = null, body = text;
+  try { const r = speakerOf(fillP(text)); body = r.text; e = evStageFind(r.who); } catch (_) {}
+  if (e) { try { e = await evStageUp(e, body); } catch (err) { console.warn('evStageUp', err); } EV_STAGE.who = e.id; }
+  else { EV_STAGE.who = null; EV_STAGE.look = null; }
+  EV_STAGE.raw = true; let p; try { p = say(text); } finally { EV_STAGE.raw = false; }
+  const r = await p; EV_STAGE.who = null; EV_STAGE.look = null; return r;
+}
+// entering a scene: the view turns to look into the room (where the people are); leaving puts it back as it was
+function evStageCam(on) {
+  EV_STAGE.halt = {}; EV_STAGE.pat = {}; EV_STAGE.seen = {};
+  if (!on && EV_STAGE.estab) camZoomV = null;
+  EV_STAGE.estab = null;
+  // 15 Dec (Blaine: more immersive): on the way in, the view starts a little wider and settles in, slowly. Not with Reduce motion or the over-the-shoulder view
+  if (on && !RM.on && !(typeof TP !== 'undefined' && TP.on) && camZoomV == null) { const z = CAM_ZOOMS[camZoom]; EV_STAGE.estab = { t:0, dur:3.4, z, z0:Math.min(1.9, z * 1.45) }; camZoomV = EV_STAGE.estab.last = EV_STAGE.estab.z0; }
+  if (on) { EV_STAGE.cam = { q:camQ, free:camFree }; camQ = 0; camFree = null; camYaw = 0; if (typeof TP !== 'undefined' && TP.on) TP.pitch = TP.fp ? 0 : .1; }
+  else if (EV_STAGE.cam) { camQ = EV_STAGE.cam.q; camFree = EV_STAGE.cam.free; camYaw = camFree != null ? camFree : camQ * Math.PI / 2; EV_STAGE.cam = null; }
+}
+// each frame in a scene: the talk light eases onto the speaker (slowly, never a flash), the speaker gestures, the others look about
+function evStageTick(dt, t) {
+  // the wider view on the way in settles over about 3 s; if the player zooms themselves it stops and leaves their choice
+  const E = EV_STAGE.estab; if (E) { if (camZoomV !== E.last) EV_STAGE.estab = null; else { E.t += dt; const k = Math.min(1, E.t / E.dur), e = k * k * (3 - 2 * k); if (k >= 1) { camZoomV = null; EV_STAGE.estab = null; } else camZoomV = E.last = E.z0 + (E.z - E.z0) * e; } }
+  const L = W.talkLight;
+  if (L) {
+  const g = EV_STAGE.who && W.npcs[EV_STAGE.who], want = g ? 2.6 : 0;
+  if (g) { L.position.x += (g.position.x - L.position.x) * Math.min(1, dt * 6); L.position.z += (g.position.z - L.position.z) * Math.min(1, dt * 6); L.position.y = g.position.y + 2.1; }
+  L.intensity += (want - L.intensity) * Math.min(1, dt * 2.2);
+  }
+  for (const id in W.npcs) { const n = W.npcs[id]; if (n.userData && n.userData.arms) n.userData.talkG = id === EV_STAGE.who; }
+  // people the words say are busy (walking round the cages, pacing, chalking) really are, until the story moves them or they speak
+  const d0 = EVSC[S.map], s0 = evS(d0.t), LL = sceneEnts(S.map);
+  if ((EV_STAGE.seenT = (EV_STAGE.seenT || 0) - dt) <= 0) { EV_STAGE.seenT = .4; const M = EV_STAGE.seen || (EV_STAGE.seen = {}); for (const e of LL) if (e.look && e.name && !e.model) M[e.id] = e; }
+  for (const e of LL) { if (!e.patrol || EV_STAGE.halt[e.key] || e.id === EV_STAGE.who || !W.npcs[e.id]) continue;
+    const P = EV_STAGE.pat[e.key] || (EV_STAGE.pat[e.key] = { i:1, wait:.5 });
+    s0.pos = s0.pos || {}; s0.dirs = s0.dirs || {};
+    // 15 Dec (Blaine): "If you have to talk to someone they should stand still". When you come near, they finish their step
+    // onto a whole tile, stop there facing you and stay put; they take up their rounds again only once you've walked well away
+    const near = Math.hypot(e.x - S.x, e.y - S.y);
+    if (!P.stop && near < 3.2) { const rx = Math.round(e.x), ry = Math.round(e.y), prev = e.patrol[(P.i + e.patrol.length - 1) % e.patrol.length];
+      P.stop = evOpen(rx, ry) && !(rx === S.x && ry === S.y) ? [rx, ry] : [prev[0], prev[1]]; P.still = false; }
+    if (P.stop && P.still && near > 5.5) { P.stop = null; P.still = false; P.wait = .6; }
+    if (P.stop) { if (P.still) continue;
+      const [sx, sy] = P.stop, ex = sx - e.x, ey = sy - e.y, ed = Math.hypot(ex, ey), sp = (RM.on ? .5 : .85) * dt;
+      if (ed <= sp) { s0.pos[e.key] = [sx, sy]; P.still = true; s0.dirs[e.key] = evDirTo(sx, sy, S.x, S.y); } else { s0.pos[e.key] = [e.x + ex / ed * sp, e.y + ey / ed * sp]; s0.dirs[e.key] = evDirTo(e.x, e.y, sx, sy); }
+      ENTC.t = 0; continue; }
+    if (P.wait > 0) { P.wait -= dt; continue; }
+    const [tx, ty] = e.patrol[P.i % e.patrol.length], dx = tx - e.x, dy = ty - e.y, dd = Math.hypot(dx, dy), sp = (RM.on ? .5 : .85) * dt;
+    if (dd <= sp) { s0.pos[e.key] = [tx, ty]; P.i++; P.wait = .8 + Math.random() * .9; } else { s0.pos[e.key] = [e.x + dx / dd * sp, e.y + dy / dd * sp]; s0.dirs[e.key] = evDirTo(e.x, e.y, tx, ty); }
+    ENTC.t = 0; }
+  // the others glance about: toward you, toward whoever is talking, or away, now and then (a few at a time, slowly)
+  if ((EV_STAGE.glance -= dt) <= 0) { EV_STAGE.glance = RM.on ? 4 : 1.6 + Math.random() * 1.6;
+    const pool = sceneEnts(S.map).filter(e => e.look && e.name && e.id !== EV_STAGE.who && W.npcs[e.id] && !(evS(EVSC[S.map].t).dirs || {})[e.key] && Math.hypot(e.x - S.x, e.y - S.y) > 1.2);
+    if (pool.length) { const e = pool[Math.floor(Math.random() * pool.length)], sp = EV_STAGE.who && W.npcs[EV_STAGE.who];
+      const f = sp && Math.random() < .6 ? evDirTo(e.x, e.y, sp.position.x, sp.position.z) : Math.random() < .5 ? evDirTo(e.x, e.y, S.x, S.y) : ['up', 'down', 'left', 'right'][Math.floor(Math.random() * 4)];
+      npcFace[e.id] = f; const id = e.id; setTimeout(() => { if (npcFace[id] === f) delete npcFace[id]; }, 1800 + Math.random() * 1600); } }
+}
+// 15 Dec (Blaine): "in a lot of the events a choir member runs into walls after being defeated". In a scene, anyone sent
+// somewhere now walks there round the walls (never through them); if the spot they were sent to is inside a wall (a side
+// passage, a hatch), they walk to the nearest open floor beside it, and leave from there.
+const evOpen = (x, y) => { const c = tileAt(x, y); return c != null && !SOLID.has(c) && c !== '~'; };
+function evNearOpen(x, y) { for (let r = 1; r <= 5; r++) { let best = null, bd = 1e9; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const nx = x + dx, ny = y + dy; if (!evOpen(nx, ny)) continue; const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = [nx, ny]; } } if (best) return best; } return null; }
+async function evWalk(t, moves, ms = 1100) {
+  if (!EVSC[S.map]) return evWalkRaw(t, moves, ms);
+  const L = sceneEnts(S.map), raw = [], routed = [];
+  for (const m of moves) { const [k, x, y, dir] = m, e = L.find(o => o.key === k);
+    if (!e) { raw.push(m); continue; }
+    let tx = Math.round(x), ty = Math.round(y); if (!evOpen(tx, ty)) { const n = evNearOpen(tx, ty); if (n) [tx, ty] = n; }
+    if (tx === x && ty === y && evStageClear(e.x, e.y, x, y)) { raw.push(m); continue; }
+    const path = evStagePath(Math.round(e.x), Math.round(e.y), tx, ty); if (!path || !path.length) { raw.push([k, tx, ty, dir]); continue; }
+    routed.push({ k, e, path, dir }); }
+  const jobs = []; if (raw.length) jobs.push(evWalkRaw(t, raw, ms));
+  for (const r of routed) jobs.push((async () => { const straight = Math.max(.5, Math.hypot(r.path[r.path.length - 1][0] - r.e.x, r.path[r.path.length - 1][1] - r.e.y));
+    let len = 0, px = r.e.x, py = r.e.y; for (const [x, y] of r.path) { len += Math.hypot(x - px, y - py); px = x; py = y; }
+    const total = ms * Math.min(2.5, Math.max(1, len / straight)); px = r.e.x; py = r.e.y;
+    for (let i = 0; i < r.path.length; i++) { const [x, y] = r.path[i], n = Math.hypot(x - px, y - py); if (n < .01) continue;
+      await evWalkRaw(t, [[r.k, x, y, evDirTo(px, py, x, y)]], Math.max(260, total * n / Math.max(.01, len))); px = x; py = y; }
+    if (r.dir) { const s = evS(t); s.dirs = s.dirs || {}; s.dirs[r.k] = r.dir; ENTC.t = 0; } })());
+  await Promise.all(jobs);
+}
+// ---------------------------------------------------------------- moving about in the town events (15 Dec, Blaine)
+// "We mostly stay by the door in every event. Make it so we need to move around, go up stairs or down stairs if relevant...
+//  We must be doing things in these events rather than standing. If we help get someone, like tie them free or unlock them
+//  from cages, we need to be seen doing so. What is happening in the event and in descriptive dialog must be done."
+// So: an event room can have floors (a stair takes you up or down), people wait where they are and come at you as you get
+// near (rather than marching to the door), and whatever the words say you do, you walk over and are seen doing it.
+const evFl = t => evS(t).fl | 0;
+// Up or down a stair: a soft fade, and you're on the next floor, beside the stair you came by.
+async function evFloor(t, f, x, y, dir = 'up', line) {
+  const s = evS(t), d = sceneOf(t); if (!d) return;
+  if (line) await say(line);
+  setRun(false); await fadeTo(1, 650); s.fl = f; S.x = x; S.y = y; S.dir = dir; ENTC.t = 0;
+  EV_STAGE.halt = {}; EV_STAGE.pat = {}; EV_STAGE.seen = {}; EV_STAGE.near = {}; EV_STAGE.who = null; EV_STAGE.look = null;
+  buildWorld(d.id); placePlayer(true); await wait(200); await fadeTo(0, 650);
+  if (d.arrive) await d.arrive(s, f);
+}
+// A stair you walk into (like a door): up through a doorway in the wall, or down through a hatch in the floor.
+// dir is the way it faces into the room ('down' for one set in the north wall).
+const EV_YAW = { down:0, up:Math.PI, left:-Math.PI / 2, right:Math.PI / 2 };
+const evStair = (key, x, y, up, go, dir = 'down', o = {}) => ({ key, x, y, walkIn:true, name:up ? 'Stairs up' : 'Stairs down', ...o,
+  model:() => { const g = new THREE.Group(), m = up ? SET.stairup({}) : SET.stairdown({}); if (up) m.scale.set(.62, .9, .8); m.rotation.y = EV_YAW[dir] || 0; g.add(m); return g; }, talk:go });
+// Something to find, lying on the floor (the game's usual pouch on a ring). Once picked up, it's gone.
+const evFind = (s, key, x, y, line, items) => !(s.found || {})[key] && { key, item:true, x, y, talk:async () => { s.found = s.found || {}; s.found[key] = 1; evRedrawOne(key);
+  await evWork(500, 'kneel'); if (line) await say(line); for (const [k, n] of items) await giveItem(k, n); } };
+// Someone tied to a post: the post behind them and two turns of rope round them.
+const tiedModel = look => () => { const g = new THREE.Group(), p = buildPerson(look); g.add(p);
+  g.add(place(inkBox(.13, 1.8, .13, PM('#5a3a22')), 0, .9, -.22));
+  for (const y of [.72, 1.02]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.25, .035, 5, 18), PM('#c8a868')); r.rotation.x = Math.PI / 2; r.position.set(0, y, -.05); g.add(r); }
+  return g; };
+// The way across the floor from where you stand to (x1, y1): round walls, people and things (never through them).
+function evRoute(x1, y1) {
+  const M = MAPS[S.map], key = (x, y) => y * M.w + x, block = new Set();
+  for (const e of ents(S.map)) if (!e.invisible) block.add(key(Math.round(e.x), Math.round(e.y)));
+  block.delete(key(x1, y1));
+  const prev = new Map([[key(S.x, S.y), null]]), q = [[S.x, S.y]];
+  while (q.length) { const [x, y] = q.shift(); if (x === x1 && y === y1) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= M.w || ny >= M.h) continue; const k = key(nx, ny);
+      if (prev.has(k) || block.has(k)) continue; const c = tileAt(nx, ny); if (c == null || SOLID.has(c) || c === '~' || c === 'D') continue; prev.set(k, [x, y]); q.push([nx, ny]); } }
+  if (!prev.has(key(x1, y1))) return null;
+  const pts = []; let p = [x1, y1]; while (p && (p[0] !== S.x || p[1] !== S.y)) { pts.unshift(p); p = prev.get(key(p[0], p[1])); } return pts;
+}
+// You walk somewhere in the room, at walking pace, round whatever is in the way.
+async function evGo(x, y, dir) {
+  if (S.x !== x || S.y !== y) { const path = evRoute(x, y); if (!path) { const n = evNearOpen(x, y), p2 = n && evRoute(n[0], n[1]); if (!p2) return false; for (const [px, py] of p2) await evHeroTo(px, py); }
+    else for (const [px, py] of path) await evHeroTo(px, py); }
+  if (dir) S.dir = dir; return true;
+}
+// You walk up to someone or something and turn to it (pref: which side to stand, as [dx, dy] from it).
+async function evGoTo(key, pref) {
+  const e = sceneEnts(S.map).find(o => o.key === key); if (!e) return false;
+  const ex = Math.round(e.x), ey = Math.round(e.y);
+  if (!pref && Math.abs(S.x - ex) + Math.abs(S.y - ey) === 1) { S.dir = evDirTo(S.x, S.y, ex, ey); return true; }
+  let best = null;
+  for (const [dx, dy] of [...(pref ? [pref] : []), [0, 1], [0, -1], [-1, 0], [1, 0]]) { const x = ex + dx, y = ey + dy;
+    if (!(x === S.x && y === S.y) && !evStageFree(x, y, null)) continue;
+    const p = x === S.x && y === S.y ? [] : evRoute(x, y); if (!p) continue;
+    if (pref && dx === pref[0] && dy === pref[1]) { best = { p }; break; }
+    if (!best || p.length < best.p.length) best = { p }; }
+  if (!best) return false;
+  for (const [px, py] of best.p) await evHeroTo(px, py);
+  S.dir = evDirTo(S.x, S.y, ex, ey); return true;
+}
+// You at work with your hands for a moment: kneeling at a cage, working at knots, lifting jars out of a crate. Slow and small.
+async function evWork(ms = 1400, kind = 'hands') { const u = W.player && W.player.userData; if (u) u.workP = kind;
+  try { await wait(ms); } finally { if (W.player && W.player.userData) W.player.userData.workP = null; } }
+{ const _ah = animHero; animHero = function (g, k, moving, t) { const u = g.userData;
+  if (!u.workP || moving || !u.arms) return _ah(g, k, moving, t);
+  const p = Math.sin(t * (RM.on ? 1.6 : 4)), kneel = u.workP === 'kneel';
+  u.legs[0].rotation.x = u.legs[1].rotation.x = kneel ? 1.45 : 0; u.inner.position.y = kneel ? -.36 - (u.hero2 ? .12 : 0) : 0; u.inner.rotation.x = kneel ? .22 : .14;
+  u.arms[0].rotation.set(-1.1 - p * .16, 0, -.1); u.arms[1].rotation.set(-1.1 + p * .16, 0, .1); for (const a of u.arms) if (a.userData.el) a.userData.el.rotation.x = -.6; }; }
+// People who come at you as you get near them (a guard at his post, a Cantor at the far end): once per visit, when you're
+// within a couple of tiles and nothing else is going on. Until then they stay where they are, doing what they were doing.
+function evNearTick() {
+  if (busy || mv.active || scene !== 'world') return; const d = EVSC[S.map]; if (!d) return;
+  const N = EV_STAGE.near || (EV_STAGE.near = {});
+  for (const e of ents(S.map)) { if (!e.near) continue; const far = Math.hypot(e.x - S.x, e.y - S.y), r = e.nearR || 2.6;
+    if (N[e.key]) { if (far > r + 1.5) delete N[e.key]; continue; }   // walk well away (after running from a fight) and they'll come at you again
+    if (far > r) continue;
+    N[e.key] = 1; runScript(() => e.near()); return; }
+}
+{ const _st = evStageTick; evStageTick = function (dt, t) { _st(dt, t); evNearTick(); }; }
+// Walking out at the end, with whoever is coming with you a step behind.
+async function evOut(t, keys = [], line) {
+  const d = sceneOf(t), M = MAPS[d.id], gx = M.tiles[M.h - 1].indexOf('.'), gy = M.h - 1;
+  if (line) await say(line);
+  if (keys.length) evWalk(t, keys.map((k, i) => [k, gx + (i % 2 ? 1 : -1) * (1 + (i >> 1)), gy - 2, 'down']), 2600);
+  await evGo(gx, gy - 1, 'down'); await evHeroTo(gx, gy, 'down');
+  await evLeave(t);
+}
 // Sitting down (Gorse in the mud) or lying still without being hurt.
 const sitModel = look => () => { const g = new THREE.Group(), p = buildPerson(look); p.scale.y = .72; p.position.y = -.05; g.add(p); return g; };
 // A soldier with a musket, raised or lowered.
@@ -8693,92 +8937,129 @@ Object.assign(EV_PROP, {
 });
 
 // ---------------------------------------------------------------- 1. JOY — the well cavern
-defScene('JOY', { name:'Under the Wishing Well', start:[6, 13], V:sceneV({ cave:true, sky:'#14100a', fog:'#1e180e', fogNear:4, fogFar:15, hemi:'#c8a870', sun:.3, ground:['#4a3e2e', '#42372a', '#524433'], parts:'wisps', partC:['#ffe0a0', '#f0c070'], wall:'#3a3024' }),
+// 15 Dec (Blaine): you walk the cavern. Hettie climbs down after you and tells you what this place is; the collector and Gilt
+// come at you as you get near them; you go shelf to shelf yourself to break the jars, and climb the ladder out.
+const JOY_SH = [[2, 3], [10, 3], [3, 5], [9, 5]];
+defScene('JOY', { name:'Under the Wishing Well', start:[6, 13], V:sceneV({ cave:true, sky:'#2a2014', fog:'#3a2c1a', fogNear:9, fogFar:26, hemi:'#e8c890', sun:.72, ground:['#4a3e2e', '#42372a', '#524433'], parts:'wisps', partC:['#ffe0a0', '#f0c070'], wall:'#3a3024' }),
   rows:['RRRRRRRRRRRRR', 'RRR.......RRR', 'RR.........RR', 'R...........R', 'R...........R', 'RR.........RR', 'RRR.......RRR', 'RRRR.....RRRR', 'RRRR.....RRRR', 'RRR.......RRR', 'RR.........RR', 'RR....~....RR', 'RRR.......RRR', 'RRRR.....RRRR', 'RRRRR...RRRRR'],
   ents:s => [
     { key:'ladder', model:EV_PROP.ropeladder, x:5, y:14, talk:() => evJoyClimb() },
-    ...[[2, 3], [10, 3], [3, 5], [9, 5]].map(([x, y], i) => (s.sc >= 3 && s.dark !== 1 && !s.keptShelves) || (s.broke && s.broke[i]) ? { key:'sh' + i, model:() => EV_PROP.jars(false), x, y, talk:() => say('(Broken glass, and a smell like birthday candles.)') }
+    ...JOY_SH.map(([x, y], i) => (s.sc >= 3 && s.dark !== 1 && !s.keptShelves) || (s.broke && s.broke[i]) ? { key:'sh' + i, model:() => EV_PROP.jars(false), x, y, talk:() => say('(Broken glass, and a smell like birthday candles.)') }
       : { key:'sh' + i, model:() => EV_PROP.jars(true), x, y, talk:() => say('(Jars of gold light. Put your ear close and you can hear a child laughing, very far away.)') }),
-    s.sc < 1 && { key:'collector', look:CHOIR(1), x:6, y:8, dir:'down', name:'Choir collector', talk:() => evJoyCollector() },
-    s.sc < 3 && { key:'gilt', look:{ ...CHOIR(3), hat:'#3a2a1a', gear:['veil', 'longcoat', 'book', 'tall', 'lantern'] }, x:6, y:2, dir:'down', name:'Cantor Gilt', talk:() => evJoyGilt() },
+    { key:'hettie', look:HETTIE, x:7, y:13, dir:'up', name:'Hettie Brack', hold:true, talk:() => say(s.st >= 9 ? (s.dark ? '(Hettie doesn\'t look at you. She is listening up the shaft, and there is nothing to hear.)' : 'Hettie Brack: (Laughing and crying at once.) Listen. Listen to them!') : s.sc >= 1 ? 'Hettie Brack: (From the ladder, very quietly.) That one at the end. Be careful.' : 'Hettie Brack: I\'ll stay by the ladder. I\'m no use in a fight. Go on.') },
+    evFind(s, 'buns', 11, 10, '(A paper bag of sugared buns, dropped behind a rock. Somebody\'s lunch, left in a hurry.)', [['cake', 2]]),
+    s.sc < 1 && { key:'collector', look:CHOIR(1), x:6, y:8, dir:'down', name:'Choir collector', patrol:[[6, 8], [5, 7], [7, 7]], near:() => evJoyCollector(), nearR:2.4, talk:() => evJoyCollector() },
+    s.sc < 3 && { key:'gilt', look:{ ...CHOIR(3), hat:'#3a2a1a', gear:['veil', 'longcoat', 'book', 'tall', 'lantern'] }, x:6, y:2, dir:'down', name:'Cantor Gilt', hold:true, ...(s.sc >= 1 ? { near:() => evJoyGilt(), nearR:2.8 } : { patrol:[[6, 2], [4, 2], [8, 2]] }), talk:() => evJoyGilt() },
     s.sc >= 3 && !s.dark && { key:'shards', model:EV_PROP.shards, x:6, y:4, talk:() => say('(Glass all over the floor, still faintly warm.)') }
   ],
   intro:async s => { if (s.sc) return; await say('(The rope ladder ends in a cavern. Shelves of jars glow gold along the walls, and in each one, very faintly, a child is laughing.)');
-    await say('Choir collector: Hm? Wrong well, friend.'); await evWalk('JOY', [['collector', 6, 11, 'down']], 1400); await evJoyCollector(); } });
+    await say('Hettie Brack: (Climbing down behind you, out of breath.) So this is where it went. The Choir\'s been bottling the children\'s joy, one jar at a time, to sell. Get it back, and they can laugh again. I\'ll stay by the ladder.'); } });
 async function evJoyWell() { const s = evS('JOY'); if (s.st < 1) return say('(An old wishing well. Pennies glint at the bottom. A rope ladder has been tied to the crank, and it\'s new.)'); if (s.st >= 9) return say('(The old wishing well. You can hear children in the garden.)');
   await evEnter('JOY', '(You climb over the edge and down the rope ladder, into the dark.)'); }
 async function evJoyCollector() { const s = evS('JOY'); if (s.sc >= 1) return;
-  await say('Choir collector: Go back up the ladder and forget you saw this. No? All right.');
+  await say('Choir collector: Hm? Wrong well, friend. Go back up the ladder and forget you saw this. No? All right.');
   if (!await evFight('Choir collector', [[spAt('JOY', 0, 1), evLv('JOY', -3)], [spAt('JOY', 1, 0), evLv('JOY', -2)]])) return;
-  await say('(The collector bolts up a side passage.)'); await evExit('JOY', ['collector'], 2, 10, 1200); s.sc = 1; evRedraw();
+  await say('(The collector bolts up a side passage.)'); await evExit('JOY', ['collector'], 2, 10, 1200); s.sc = 1; evRedraw(); await evWalk('JOY', [['gilt', 6, 2, 'down']], 700);
   await say('Cantor Gilt: (From the far end of the cavern, without turning round.) Leave him. Come here. I want you to see this before you ruin it.'); }
-async function evJoyGilt() { const s = evS('JOY'); if (s.sc >= 3) return;
+async function evJoyGilt() { const s = evS('JOY'); if (s.sc >= 3) return; if (s.sc < 1) return say('(At the far end, a tall figure in grey is corking jars, one after another, and doesn\'t look round.)');
   if (s.sc < 2) { await say('Cantor Gilt: (Corking a jar with great care.) Do you know what a child\'s laugh fetches in the capital? Nothing is purer. They\'ll make more. Children always do.');
-    await evWalk('JOY', [['gilt', 6, 4, 'down']], 900);
     if (!await evFight('Cantor Gilt', [[spAt('JOY', 1, 1), evLv('JOY', -1)], [spAt('JOY', 2, 0), evLv('JOY')]])) return; s.sc = 2; }
   await say('(Gilt staggers back against the shelves.)'); await say('Cantor Gilt: Keep one. Just one. Do you know what a laugh like that does for you, on a bad night?');
   const c = await ask('The jars of laughter', ['Smash them all', 'Pocket one, smash the rest', 'Leave them for Sable']);
   await evWalk('JOY', [['gilt', 11, 1, 'up']], 900);
-  const smash = async (skip) => { s.broke = s.broke || {}; for (let i = 0; i < 4; i++) { const xy = [[2, 3], [10, 3], [3, 5], [9, 5]][i]; s.broke[i] = 1; evRedrawOne('sh' + i); evMist(xy[0], xy[1], '#ffd77a', 10, 3.2, 2400); await wait(450); }
-    await evMist(6, 6, '#ffe2a0', 22, 6, 3200); };
-  if (c === 1) s.jarKept = 1; if (c === 1) await evHoldUp(EV_HELD.jar('#ffd870'), '(You take one jar down, still warm, and slip it into your coat.)');
+  // you go along the shelves yourself, one after another, and break them
+  const smash = async () => { s.broke = s.broke || {};
+    for (let i = 0; i < 4; i++) { const [x, y] = JOY_SH[i]; await evGoTo('sh' + i); await evWork(450, 'hands'); s.broke[i] = 1; evRedrawOne('sh' + i); evMist(x, y, '#ffd77a', 10, 3.2, 2400); await wait(300); }
+    await evGo(6, 6, 'up'); await evMist(6, 6, '#ffe2a0', 22, 6, 3200); };
+  if (c === 1) { s.jarKept = 1; await evGoTo('sh0'); await evWork(500, 'hands'); await evHoldUp(EV_HELD.jar('#ffd870'), '(You take one jar down, still warm, and slip it into your coat.)'); }
   if (c !== 2) await smash();
   s.sc = 3;
   if (c === 0) { evRedraw(); await say('(You sweep the shelves clean. The jars burst one after another, and gold mist pours up the well shaft like smoke up a chimney. Far above, a child shrieks with laughter at nothing at all.)'); s.st = 9; await evReward(250, [['quill', 2], ['cake', 3]]); }
   else if (c === 1) { evRedraw(); await say('(You break the rest. Up above, most of the children start laughing again. One doesn\'t.)'); s.st = 9; evSin(1); await evDark('JOY', 300); await evReward(150, [['quill', 1]]); }
   else { s.st = 9; s.dark = 1; s.keptShelves = 1; evSin(3); evRedraw(); await say('(You leave every jar where it is. Sable\'s people will be by for them tonight. Larkhollow\'s children will grow up very quiet.)'); await evDark('JOY', 700); }
-  await evLeave('JOY', '(You climb the rope ladder back up into the daylight.)'); }
-async function evJoyClimb() { const s = evS('JOY'); const c = await ask('Climb back up?', ['Climb up', 'Stay']); if (c === 0) await evLeave('JOY'); }
+  await evWalk('JOY', [['hettie', 7, 12, 'up']], 900); }
+// Out the way you came: walk to the ladder and climb it.
+async function evJoyClimb() { const s = evS('JOY');
+  if (s.st >= 9) { await evGoTo('ladder', [1, 0]); return evLeave('JOY', '(You climb the rope ladder back up into the daylight.)'); }
+  const c = await ask('Climb back up?', ['Climb up', 'Stay']); if (c === 0) await evLeave('JOY'); }
 
 // ---------------------------------------------------------------- 2. HOPE — inside the station
+// 15 Dec (Blaine): Orla comes in with you and says what's going on; the usher and the clerk come at you as you get near; the
+// signal box is up a stair, where Lowe has Abel. You help Abel up and down the stair yourself, and see the passengers leave.
 defScene('HOPE', { name:'Trothaven Station', start:[7, 15], V:sceneV({ inside:true, sky:'#2a2a24', fog:'#3a3a30', fogNear:8, fogFar:26, hemi:'#e8dcc0', sun:.75, ground:['#7a6a54', '#72624e', '#826f58'], wall:'#5a6a5a', parts:'motes', partC:['#f0e0c0', '#d8c8a0'] }),
-  rows:['###############', '#.............#', '#.............#', '######...######', '#.............#', '#.............#', '#.............#', '######...######', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#######.#######'],
+  rows:['###############', '###############', '###############', '###############', '#.............#', '#.............#', '#.............#', '######...######', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#######.#######'],
+  floors:[['###########', '#.........#', '#.........#', '#.........#', '#.........#', '###########']],
   ents:s => [
-    { key:'board', model:() => EV_PROP.board(s.board1 ?? '4:10   DELAYED\n4:40   ON TIME\n5:15   ON TIME'), x:2, y:8, talk:() => say(s.sc >= 3 ? '(Someone has wiped the board clean and written, in big careful letters: "NO TRAINS TODAY. GO HOME. — A.H.")' : '(The departures board. "4:10 — DELAYED. 4:40 — ON TIME. 5:15 — ON TIME." The chalk is fresh.)') },
+    // the waiting room and the ticket hall
+    { key:'board', model:() => EV_PROP.board(s.board1 ?? '4:10   DELAYED\n4:40   ON TIME\n5:15   ON TIME'), x:2, y:8, talk:() => say(s.chalked ? '(Someone has wiped the board clean and written, in big careful letters: "NO TRAINS TODAY. GO HOME. — A.H.")' : '(The departures board. "4:10 — DELAYED. 4:40 — ON TIME. 5:15 — ON TIME." The chalk is fresh.)') },
     ...[[4, 10], [10, 10], [4, 12], [10, 12]].map(([x, y], i) => ({ key:'bench' + i, model:EV_PROP.bench, x, y, talk:() => say('(A station bench, worn smooth.)') })),
     ...(s.sc >= 3 ? [] : [[5, 10], [9, 10], [11, 10], [3, 12], [5, 12], [11, 12]].map(([x, y], i) => ({ key:'pass' + i, look:folkLook('HOPE', i + 2), x, y, dir:'up', name:'Passenger', talk:() => say(['Passenger: The 4:40 is on time. It says so. It says so on the board.', 'Passenger: (Holding a ticket very tight.) Any minute now.', 'Passenger: My daughter\'s meeting me. She\'ll be on the platform. Any minute.', 'Passenger: Don\'t look at him. (Nodding at the man on the floor.) Just look at the board.', 'Passenger: I\'ve been here since Tuesday. Is it still Tuesday? It doesn\'t matter. It\'s coming.', 'Passenger: (She has a cake tin on her knees.) It\'s for my son. It\'ll keep. It\'ll keep till the train.'][i % 6]) }))),
     { key:'rusk', model:() => { const g = EV_PROP.bench(); g.add(place(cyl(.045, .036, .08, '#e8e0cc', 12), .22, .5, 0)); if (s.sc >= 3) g.add(place(cyl(.12, .12, .05, '#3a3632', 14), -.2, .48, 0), place(cyl(.075, .08, .1, '#3a3632', 14), -.2, .55, 0)); return g; }, x:9, y:8, talk:() => say(s.sc >= 3 ? '(Mr. Rusk\'s place on the bench. Someone has set his hat down beside his cup.)' : '(Mr. Rusk\'s place on the platform bench, his cup still on it. He\'s the man lying under the board. He didn\'t live through the waiting.)') },
-    s.sc < 1 && { key:'usher', look:CHOIR(2), x:7, y:9, dir:'down', name:'Choir usher', talk:() => evHopeUsher() },
-    s.sc < 2 && { key:'clerk', look:CHOIR(4), x:10, y:5, dir:'left', name:'Choir clerk', talk:() => evHopeClerk() },
+    { key:'orla', look:ORLA, x:8, y:15, dir:'up', name:'Orla Hollis', hold:true, talk:() => say(s.chalked ? 'Orla Hollis: (Holding on to her dad.) Thank you. Thank you.' : s.sc >= 2 ? 'Orla Hollis: The stair\'s in the ticket hall. Dad\'s up there. Please.' : 'Orla Hollis: (Whispering.) Don\'t let them see me. They know my face.') },
+    s.sc < 1 && { key:'usher', look:CHOIR(2), x:7, y:9, dir:'down', name:'Choir usher', near:() => evHopeUsher(), nearR:2.4, talk:() => evHopeUsher() },
+    s.sc < 2 && { key:'clerk', look:CHOIR(4), x:10, y:5, dir:'left', name:'Choir clerk', patrol:[[10, 5], [11, 4], [12, 5]], ...(s.sc >= 1 ? { near:() => evHopeClerk(), nearR:2.4 } : {}), talk:() => evHopeClerk() },
     { key:'chalk', model:() => EV_PROP.board(s.board2 ?? '4:10   DELAYED\n4:40   ON TIME'), x:12, y:4, talk:() => say('(A second board. The clerk keeps writing the same two departures, wiping them out, and writing them again.)') },
-    { key:'levers', model:EV_PROP.levers, x:7, y:1, talk:() => say('(The signal levers. One of them is painted red.)') },
-    { key:'abel', look:pLook('#3a6a5a', '#8a8a8a', SKINS[3], ['cap', 'beard']), x:9, y:2, dir:'down', name:'Abel Hollis', talk:() => say(s.sc >= 3 ? 'Abel Hollis: (Holding his ribs, humming.) Tell Orla I\'m all right. Tell her I\'ll be home for supper.' : 'Abel Hollis: (Humming, very quietly, eyes on you.)') },
-    s.loweDown ? { key:'lowe', model:sleeperModel({ ...CHOIR(0), gear:['veil', 'longcoat'] }), x:12, y:1, talk:() => say('(Cantor Lowe, lying in the broken glass below the window. He doesn\'t get up.)') }
-      : s.sc < 3 && { key:'lowe', look:{ ...CHOIR(0), gear:['veil', 'longcoat', 'tall', 'book'] }, x:8, y:2, dir:'down', name:'Cantor Lowe', talk:() => evHopeLowe() }
+    evStair('up', 7, 4, true, () => evHopeUp()),
+    evFind(s, 'ticket', 2, 5, '(Behind the ticket counter, a cash tin somebody left open. Inside it, under the coins, a bottle of tonic.)', [['tonic', 1]]),
+    s.abelDown && { key:'abel', look:pLook('#3a6a5a', '#8a8a8a', SKINS[3], ['cap', 'beard']), x:6, y:5, dir:'down', name:'Abel Hollis', hold:true, talk:() => say('Abel Hollis: (Holding his ribs, humming.) Tell Orla I\'m all right. Tell her I\'ll be home for supper.') },
+    s.loweDownstairs && { key:'lowe', look:{ ...CHOIR(0), gear:['veil', 'longcoat', 'tall', 'book'] }, x:8, y:5, dir:'down', name:'Cantor Lowe', talk:() => say('Cantor Lowe: (Not looking up from the board.) Run along.') },
+    // the signal box, up the stair
+    { ...evStair('down', 2, 4, false, () => evFloor('HOPE', 0, 7, 5, 'down', '(You go back down the stair.)')), fl:1 },
+    { key:'levers', model:EV_PROP.levers, x:5, y:1, fl:1, talk:() => say('(The signal levers. One of them is painted red.)') },
+    !s.abelDown && { key:'abel', look:pLook('#3a6a5a', '#8a8a8a', SKINS[3], ['cap', 'beard']), x:6, y:2, dir:'down', name:'Abel Hollis', fl:1, talk:() => say(s.sc >= 3 || s.loweDown ? 'Abel Hollis: (Holding his ribs, humming.) Tell Orla I\'m all right. Tell her I\'ll be home for supper.' : 'Abel Hollis: (Humming, very quietly, eyes on you.)') },
+    s.loweDown ? { key:'lowe', model:sleeperModel({ ...CHOIR(0), gear:['veil', 'longcoat'] }), x:9, y:1, fl:1, talk:() => say('(Cantor Lowe, lying in the broken glass below the window. He doesn\'t get up.)') }
+      : !s.loweDownstairs && s.sc < 3 && { key:'lowe', look:{ ...CHOIR(0), gear:['veil', 'longcoat', 'tall', 'book'] }, x:7, y:2, dir:'down', name:'Cantor Lowe', hold:true, fl:1, near:() => evHopeLowe(), nearR:2.4, talk:() => evHopeLowe() }
   ],
   intro:async s => { if (s.sc) return; await say('(The waiting room. Passengers on every bench, coats on, bags in their laps, all watching the departures board. Under it, a man lies very still with his hat beside him.)');
-    await say('Choir usher: Ticket? No? Then sit down and wait like everyone else.'); await evWalk('HOPE', [['usher', 7, 13, 'down']], 1300); await evHopeUsher(); } });
+    await say('Orla Hollis: (Slipping in behind you, whispering.) The Choir keeps chalking new times on that board to keep them hoping, and bottles the hope. My dad\'s up in the signal box. The stair\'s through the ticket hall.'); },
+  arrive:async (s, f) => {
+    if (f === 1 && !s.sawBox && s.sc === 2) { s.sawBox = 1; await say('(The signal box. Cantor Lowe has Abel Hollis pressed back against the levers, and he doesn\'t let go when he sees you.)'); }
+    if (f === 0 && s.pend) await evHopeBelow(); } });
 // The passengers get up and walk out of the station, a few at a time.
 async function evFileOut() { await evExit('HOPE', ['pass0', 'pass1', 'pass2'], 7, 15, 1800); await evExit('HOPE', ['pass3', 'pass4', 'pass5'], 7, 15, 1800); }
 async function evHopeStation() { const s = evS('HOPE'); if (s.st < 1) return say('(Trothaven Station. The doors are open, but nobody is coming out. Through the window, a grey figure is chalking on the departures board.)'); if (s.st >= 9) return say('(The station. The board is honest again.)');
   await evEnter('HOPE', '(You slip in through the parcels door at the side.)'); }
 async function evHopeUsher() { const s = evS('HOPE'); if (s.sc >= 1) return;
+  await say('Choir usher: Ticket? No? Then sit down and wait like everyone else.');
   if (!await evFight('Choir usher', [[spAt('HOPE', 1, 0), evLv('HOPE', -3)], [spAt('HOPE', 0, 2), evLv('HOPE', -2)]])) return;
   await say('(The usher runs for the door.)'); await evExit('HOPE', ['usher'], 7, 15, 1100); s.sc = 1; evRedraw(); await say('(Through the doorway ahead, in the ticket hall, someone is chalking times on a board and doesn\'t even look round.)'); }
 async function evHopeClerk() { const s = evS('HOPE'); if (s.sc >= 2) return;
-  await evWalk('HOPE', [['clerk', 11, 4, 'right']], 700); await evWipe('HOPE', 'chalk', 'board2'); await evChalk('HOPE', 'chalk', 'board2', '4:10   DELAYED\n4:40   ON TIME', 2200);
+  await evWalk('HOPE', [['clerk', 11, 5, 'right']], 700); await evWipe('HOPE', 'chalk', 'board2'); await evChalk('HOPE', 'chalk', 'board2', '4:10   DELAYED\n4:40   ON TIME', 2200);
   await say('Choir clerk: (Without looking round, chalk still in hand.) People need something to look forward to. I give it to them. Isn\'t that kind?');
-  await evWalk('HOPE', [['clerk', 10, 5, 'down']], 600);
   if (!await evFight('Choir clerk', [[spAt('HOPE', 1, 1), evLv('HOPE', -2)], [spAt('FEAR', 1, 0), evLv('HOPE', -1)]])) return;
   await evExit('HOPE', ['clerk'], 7, 8, 1000); s.sc = 2; evRedraw(); await say('(The clerk runs. Up the stair, in the signal box, a Cantor has an old man pressed against the levers.)'); }
-async function evHopeLowe() { const s = evS('HOPE'); if (s.sc >= 3) return;
+async function evHopeUp() { const s = evS('HOPE');
+  if (s.sc < 2) return say(s.sc < 1 ? '(The usher is watching you from the waiting room. Not yet.)' : '(The clerk at the board is right beside the stair. You won\'t get past him.)');
+  await evFloor('HOPE', 1, 3, 4, 'right', s.sc >= 3 ? '(You climb back up to the signal box.)' : '(You climb the stair, quietly, up to the signal box.)'); }
+async function evHopeLowe() { const s = evS('HOPE'); if (s.sc >= 3 || s.loweDown || s.loweDownstairs) return;
   await say('Cantor Lowe: Close enough. Here\'s my offer. Walk away, and every passenger goes home. I keep the board. People keep coming to wait for trains that never arrive, and I keep what they feel. Nobody else gets hurt. Or try me, and see how fast I am.');
   const c = await ask('Cantor Lowe', ['Rush him', 'Take his deal', 'Take his deal, and his money']);
   if (c === 0) {
-    await evWalk('HOPE', [['lowe', 7, 3, 'down']], 600);
     if (!await evFight('Cantor Lowe', [[spAt('HOPE', 1, 2), evLv('HOPE', -1)], [spAt('HOPE', 2, 0), evLv('HOPE')]])) return;
-    await evWalk('HOPE', [['lowe', 12, 1, 'up']], 700); s.loweDown = 1; evRedrawOne('lowe');
+    await evWalk('HOPE', [['lowe', 9, 1, 'up']], 700); s.loweDown = 1; evRedrawOne('lowe');
     await say('(Lowe goes backwards through the signal box window and doesn\'t get up. Abel sits down on the floor and laughs, and then cries, and then hums.)');
+    await say('Abel Hollis: Give me a hand up, would you? I want to fix that board before anybody else believes it.');
+    await evGoTo('abel', [1, 0]); await evWork(1100, 'hands'); evWalk('HOPE', [['abel', 3, 3, 'left']], 1700); await evGo(4, 3, 'left');
+    s.abelDown = 1; delete (s.pos || {}).abel; s.pend = 'light'; evRedraw();
+    await say('(Abel goes down the stair ahead of you, one step at a time, holding his ribs.)');
+  } else { s.dark = 1; s.paidDeal = c === 2; evSin(c === 2 ? 3 : 1); if (c === 2) await evHoldUp(EV_HELD.purse(), '(Lowe counts coins into your hand, smiling.)');
+    await say('Cantor Lowe: Then go down and send them home. I\'ll be right behind you.');
+    s.loweDownstairs = 1; delete (s.pos || {}).lowe; s.pend = 'dark'; evRedraw(); }
+}
+// Back down in the ticket hall: what happens below once the signal box is settled.
+async function evHopeBelow() { const s = evS('HOPE'), p = s.pend; s.pend = null;
+  if (p === 'light') {
     await say('(Below, the passengers are getting up off the benches.)'); await evFileOut();
     s.sc = 3; evRedraw();
-    await say('(Abel goes slowly down the stair, holding his ribs. He wipes the departures board clean, and writes on it, in big careful letters.)');
-    await evWalk('HOPE', [['abel', 3, 9, 'up']], 1600); await evWipe('HOPE', 'board', 'board1'); await evChalk('HOPE', 'board', 'board1', 'NO TRAINS TODAY.\nGO HOME.\n— A.H.', 2400);
+    await say('(Abel goes slowly to the departures board. He wipes it clean, and writes on it, in big careful letters.)');
+    await evWalk('HOPE', [['abel', 3, 9, 'up']], 1800); await evWipe('HOPE', 'board', 'board1'); await evChalk('HOPE', 'board', 'board1', 'NO TRAINS TODAY.\nGO HOME.\n— A.H.', 2400); s.chalked = 1;
+    await evWalk('HOPE', [['orla', 4, 9, 'left']], 1800);
     s.st = 9; await evReward(300, [['hearth', 1], ['tonic', 2]]);
-  } else { s.st = 9; s.dark = 1; evSin(c === 2 ? 3 : 1); if (c === 2) await evHoldUp(EV_HELD.purse(), '(Lowe counts coins into your hand, smiling.)');
-    await say('(The passengers file out.)'); await evFileOut(); s.sc = 3; evRedraw();
-    await evWalk('HOPE', [['lowe', 11, 4, 'right']], 1600); await evChalk('HOPE', 'chalk', 'board2', '4:10   DELAYED\n4:40   ON TIME\n5:15   ON TIME', 1400);
-    await say('(Behind you, the chalk squeaks: "5:15 — ON TIME." Tomorrow, new people will come and wait.)'); if (c === 2) await evDark('HOPE', 500); }
-  await evLeave('HOPE'); }
+  } else {
+    await say('(The passengers file out.)'); await evFileOut(); s.sc = 3; s.st = 9; evRedraw();
+    await evWalk('HOPE', [['lowe', 11, 5, 'up']], 1600); await evChalk('HOPE', 'chalk', 'board2', '4:10   DELAYED\n4:40   ON TIME\n5:15   ON TIME', 1400);
+    await say('(Behind you, the chalk squeaks: "5:15 — ON TIME." Tomorrow, new people will come and wait.)'); if (s.paidDeal) await evDark('HOPE', 500);
+  } }
 
 // ---------------------------------------------------------------- 3. CALM — the reeds at dusk
 defScene('CALM', { name:'The Reeds at Dusk', sub:'Moonmoss pond', start:[8, 11], V:sceneV({ sky:'#4a5a6a', fog:'#5a6a78', fogNear:6, fogFar:22, hemi:'#c8d8e8', sun:.55, ground:['#5a6a4a', '#526244', '#627250'], tall:['#4a6a3a', '#527240', '#466234'], parts:'fireflies', partC:['#e8f0c0', '#c8e0a0'], wall:'#4a5a48' }),
@@ -8792,7 +9073,7 @@ defScene('CALM', { name:'The Reeds at Dusk', sub:'Moonmoss pond', start:[8, 11],
     s.sc < 2 && { key:'sloe', look:{ ...CHOIR(5), gear:['longcoat', 'satchel'] }, x:14, y:2, dir:'left', name:'Sloe', talk:() => say('Sloe: (Pretending very hard not to be there.)') }
   ],
   intro:async s => { if (s.sc) return evCalmSloe();
-    await say('(The pond lies glass-still in the dusk. People lie asleep along the bank, wherever they stopped. The air smells of cold water and something sweet.)');
+    await say('(The pond lies glass-still in the dusk. People lie asleep along the bank, wherever they stopped. The air smells of cold water and something sweet.)'); await say('(This is what the Choir\'s crates did. Anyone who came near the water lay down and slept. Lissa\'s grandad never woke. Her mother still might, if the horn is loud enough.)');
     await evHoldUp(EV_HELD.horn(), '(You raise Old Ruddock\'s ferry horn and blow. The note rolls out across Moonmoss, low and long.)');
     evMist(8, 3, '#d8e8f0', 18, 2.4, 3000); await say('(The pond shudders. Something huge and pale rises out of it, made of every sleep that\'s been poured in.)');
     const r = await battle(newManif(spAt('CALM', 2, 1), evLv('CALM')), { owner:'the pond' }); if (r === 'blackout') return blackout(); if (r !== 'won') return say('(It sinks back under. The sleepers sigh. You\'ll have to blow the horn again.)');
@@ -8865,20 +9146,30 @@ async function evCalmSloe() { const s = evS('CALM'); if (s.sc >= 2) return;
   if (S.map === 'evsc_calm') await evLeave('CALM'); else { evRedraw(); try { playMusic(themeFor(S.map)); } catch (e) {} } }
 
 // ---------------------------------------------------------------- 4. CONFIDENCE — the Proving ring
+// 15 Dec (Blaine): you walk into the ring yourself for each bout and back to your corner after it; you climb the high stair
+// to the champion's platform yourself at the end, and what happens up there happens in front of you.
 defScene('CONFIDENCE', { name:'The Proving Ring', sub:'Highcrest', start:[8, 12], V:sceneV({ inside:true, sky:'#c8a868', fog:'#d8b878', fogNear:10, fogFar:30, hemi:'#fff0c8', sun:1, ground:['#c8b088', '#bca47e', '#d4bc92'], wall:'#8a7458', parts:'motes', partC:['#fff0c0', '#ffe08f'] }),
   rows:['#################', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#######...#######'],
+  floors:[['###########', '#.........#', '#.........#', '#.........#', '#.........#', '###########']],
   ents:s => [
-    { key:'stair', model:EV_PROP.stair, x:8, y:1, talk:() => say(s.idrisDead ? '(The high stair. On the bottom step, a pair of practice gloves that nobody has the heart to move.)' : '(The high stair. At the top, the champion\'s platform, and the whole city below.)') },
-    { key:'ring', model:EV_PROP.ring, x:8, y:7, talk:() => say('(The Proving ring, chalked fresh this morning.)') },
+    { key:'stair', model:EV_PROP.stair, x:8, y:1, walkIn:true, talk:() => evConfUp() },
+    { key:'ring', model:EV_PROP.ring, x:8, y:7, ...(s.st < 9 && s.sc !== 2 && s.sc < 4 ? { near:() => evConfRound(), nearR:2.2 } : {}), talk:() => s.st < 9 && s.sc < 4 ? evConfRound() : say('(The Proving ring, chalked fresh this morning.)') },
     ...[[2, 3], [2, 6], [2, 9], [14, 3], [14, 6], [14, 9], [4, 12], [12, 12], [5, 2], [11, 2]].map(([x, y], i) => ({ key:'crowd' + i, look:folkLook('CONFIDENCE', i), x, y, dir:x < 8 ? 'right' : x > 8 ? 'left' : 'down', name:'Spectator', talk:() => say(['Spectator: Go on! Go on!', 'Spectator: Evander has never lost. Never!', 'Spectator: I\'ve got two Marks on you. Don\'t you dare.', 'Spectator: (Chanting.) PROVE IT! PROVE IT!', 'Spectator: My grandad fought in the Proving. Lost every year. Proudest man in Highcrest.', 'Spectator: (Waving a paper flag with Evander\'s face on it.) EVANDER! EVANDER!', 'Spectator: Roasted nuts! Two for a Mark! (She isn\'t watching the fight at all.)', 'Spectator: Keep your guard up. No, higher. Oh, I can\'t look.', 'Spectator: Whoever wins, I\'m buying them a drink. Whoever loses, I\'m buying two.', 'Spectator: (A small girl on her father\'s shoulders.) Is that the challenger? They look tired.'][i % 10]) })),
-    { key:'herald', look:HERALD, x:6, y:3, dir:'down', name:'Herald', talk:() => evConfRound() },
+    { key:'herald', look:HERALD, x:6, y:3, dir:'down', name:'Herald', hold:true, nostage:true, talk:() => s.st < 9 && s.sc < 4 ? evConfRound() : say('Herald: What a Proving. What a Proving!') },
+    evFind(s, 'gloves', 15, 12, '(A pair of practice gloves, and tucked inside one of them, a little tin of liniment.)', [['tonic', 1]]),
     s.sc === 0 && { key:'dace', look:pLook('#8a6a3a', '#3a2a1a', SKINS[1], ['stout', 'beard']), x:1, y:7, dir:'right', name:'Dace Morrow', talk:() => evConfRound() },
     s.sc === 1 && { key:'hilde', look:pLook('#c8a03a', '#d8c060', SKINS[0], ['longcoat']), x:15, y:7, dir:'left', name:'Hilde Garrow', talk:() => evConfRound() },
-    !s.idrisDead && s.st < 9 && { key:'idris', look:IDRIS, real:true, x:10, y:3, dir:'down', name:'Evander', talk:() => evConfRound() },
-    s.sc >= 2 && s.st < 9 && { key:'marro', look:{ ...CHOIR(2), coat:'#5a5a62', gear:['longcoat', 'tall'] }, x:12, y:11, dir:'up', name:'Marro', talk:() => evConfRound() },
-    ...(s.guards ? [0, 1].map(i => ({ key:'guard' + i, look:pLook('#3a4a6a', i ? '#2a1a10' : '#6a4a2a', SKINS[i ? 3 : 1], ['cap', 'stout']), x:7 + i * 2, y:13, dir:'up', name:'Highcrest guard', talk:() => say('Highcrest guard: Move along, please. Nothing to see.') })) : [])
+    !s.idrisDead && !s.idrisUp && s.st < 9 && { key:'idris', look:IDRIS, real:true, x:10, y:3, dir:'down', name:'Evander', talk:() => s.sc >= 4 ? say('Evander: Up the stair. Come on.') : evConfRound() },
+    s.sc >= 2 && s.st < 9 && !s.marroGone && { key:'marro', look:{ ...CHOIR(2), coat:'#5a5a62', gear:['longcoat', 'tall'] }, x:12, y:11, dir:'up', name:'Marro', talk:() => say('Marro: (Smiling, not looking at you.) Enjoy the final.') },
+    ...(s.guards ? [0, 1].map(i => ({ key:'guard' + i, look:pLook('#3a4a6a', i ? '#2a1a10' : '#6a4a2a', SKINS[i ? 3 : 1], ['cap', 'stout']), x:7 + i * 2, y:13, dir:'up', name:'Highcrest guard', nostage:true, talk:() => say('Highcrest guard: Move along, please. Nothing to see.') })) : []),
+    // the champion's platform, at the top of the high stair
+    { ...evStair('down', 5, 4, false, () => evFloor('CONFIDENCE', 0, 8, 2, 'down', '(You go back down the high stair.)')), fl:1 },
+    s.idrisUp && !s.idrisDead && { key:'idris', look:IDRIS, real:true, x:6, y:2, dir:'down', name:'Evander', hold:true, fl:1, talk:() => say('Evander: Our city. Look at it. Next year, I\'ll have you.') },
+    s.kitUp && { key:'kit', ...(s.kitSat ? { model:sitModel(folkLook('CONFIDENCE', 14)) } : { look:folkLook('CONFIDENCE', 14) }), x:4, y:4, dir:'up', name:'Kit Rowe', fl:1, talk:() => say('(Kit looks straight through you.)') }
   ],
-  intro:async s => { await say('(The Proving ring is packed. Every balcony in Highcrest has people hanging off it. Someone is selling roasted nuts. Someone else is already crying.)'); await evConfRound(); } });
+  intro:async s => { await say('(The Proving ring is packed. Every balcony in Highcrest has people hanging off it. Someone is selling roasted nuts. Someone else is already crying.)');
+    if (!s.sc) await say('Herald: (Calling across the ring.) Three bouts, challenger, and the last against Evander, who has never been beaten! Win, and you climb the high stair to be crowned beside him! Into the ring!'); },
+  arrive:async (s, f) => { if (f === 1 && s.pendTop) await evConfTop(); } });
 async function evConfHerald() { const s = evS('CONFIDENCE');
   if (s.st === 0) {
     await say('Herald: The Highcrest Proving! Three bouts, and the last against our champion, Evander, who has never once been beaten. Win, and you climb the high stair to be crowned.');
@@ -8888,22 +9179,26 @@ async function evConfHerald() { const s = evS('CONFIDENCE');
   if (s.st < 9) return evEnter('CONFIDENCE', 'Herald: Back to the ring!');
   return say(s.idrisDead ? 'Herald: (Quietly.) There won\'t be a Proving next year. Nobody has the heart for it.' : 'Herald: Our new champion! And Evander says he\'ll have you back next year, and this time he\'ll win.');
 }
-async function evConfRound() { const s = evS('CONFIDENCE'); if (s.st >= 9) return;
+// Back to your own corner of the ring between bouts.
+async function evConfCorner() { await evHeroTo(8, 11, 'up'); }
+async function evConfRound() { const s = evS('CONFIDENCE'); if (s.st >= 9 || s.sc >= 4) return;
   if (s.sc === 0) {
     await say('Herald: First bout! Dace Morrow, quarry foreman, who once arm-wrestled a mule!'); await Promise.all([evHeroTo(8, 9, 'up'), evWalk('CONFIDENCE', [['dace', 8, 5, 'down']], 1500)]);   // both inside the ring, facing each other across it
     if (!await evFight('Dace Morrow', [[spAt('CONFIDENCE', 1, 0), evLv('CONFIDENCE', -3)]])) return;
-    s.sc = 1; await say('Dace Morrow: (Rubbing his shoulder, grinning.) Fair. Fair! Go get \'em.'); evRedraw(); }
+    await say('Dace Morrow: (Rubbing his shoulder, grinning.) Fair. Fair! Go get \'em.'); s.sc = 1; evRedraw(); await evConfCorner();
+    return say('Herald: Second bout, when the challenger is ready!'); }
   if (s.sc === 1) {
     await say('Herald: Second bout! Hilde Garrow, who has never apologised for anything!'); await Promise.all([evHeroTo(8, 9, 'up'), evWalk('CONFIDENCE', [['hilde', 8, 5, 'down']], 1500)]);
     if (!await evFight('Hilde Garrow', [[spAt('CONFIDENCE', 1, 1), evLv('CONFIDENCE', -2)], [spAt('CONFIDENCE', 1, 2), evLv('CONFIDENCE', -2)]])) return;
-    s.sc = 2; await say('Hilde Garrow: (She doesn\'t apologise. She does shake your hand.)'); evRedraw();
-    await say('(Between bouts, a soft-voiced man in a good grey coat comes and stands beside you.)'); await evWalk('CONFIDENCE', [['marro', 9, 9, 'left']], 1300);
+    await say('Hilde Garrow: (She doesn\'t apologise. She does shake your hand.)'); s.sc = 2; evRedraw(); await evConfCorner();
+    await say('(In your corner, a soft-voiced man in a good grey coat comes and stands beside you.)'); await evWalk('CONFIDENCE', [['marro', 9, 11, 'left']], 1300);
     await say('Marro: Lovely work. A word. When Evander is crowned on the high stair, I\'ll be standing close, and I\'ll take what he has. All of it. Twenty years of never doubting himself. Do you know what that\'s worth?');
     await say('Marro: You\'ll win the final either way. Just don\'t look round when he\'s on the stair.'); await evHoldUp(EV_HELD.purse(), '(A purse, heavy, presses into your hand.)');
     const d = await ask('Marro\'s purse', ['Warn Evander', 'Keep the purse and say nothing']);
-    s.warned = d === 0; if (d === 1) { s.dark = 1; evSin(3); await evDark('CONFIDENCE', 700); }
-    else { await evWalk('CONFIDENCE', [['idris', 9, 6, 'down']], 1000); await say('Evander: (He listens, very still. The smile stays; his eyes don\'t.) Marro. I\'ve seen him at every Proving for six years. Thank you. Fight me properly, then stand beside me. Nobody takes anything from my people.'); }
-    s.sc = 3; }
+    s.warned = d === 0; await evWalk('CONFIDENCE', [['marro', 12, 11, 'up']], 1100);
+    if (d === 1) { s.dark = 1; evSin(3); await evDark('CONFIDENCE', 700); }
+    else { await evGoTo('idris', [0, 1]); await say('Evander: (He listens, very still. The smile stays; his eyes don\'t.) Marro. I\'ve seen him at every Proving for six years. Thank you. Fight me properly, then stand beside me. Nobody takes anything from my people.'); await evConfCorner(); }
+    s.sc = 3; evRedraw(); return say('Herald: The final, when the challenger is ready!'); }
   if (s.sc === 3) {
     await say('Herald: The final! Evander, champion of Highcrest!'); await Promise.all([evHeroTo(8, 9, 'up'), evWalk('CONFIDENCE', [['idris', 8, 5, 'down']], 1500)]);
     if (!await evFight('Evander', [[spAt('CONFIDENCE', 2, 0), evLv('CONFIDENCE', -1)], [spAt('CONFIDENCE', 2, 1), evLv('CONFIDENCE')]])) return;
@@ -8918,214 +9213,311 @@ async function evConfRound() { const s = evS('CONFIDENCE'); if (s.st >= 9) retur
       await say('Highcrest guard: That\'ll do, sir. Outside.');
       await evWalk('CONFIDENCE', [['marro', 8, 12, 'down'], ['guard0', 7, 12, 'down'], ['guard1', 9, 12, 'down']], 2000);
       await evWalk('CONFIDENCE', [['marro', 8, 15, 'down'], ['guard0', 7, 15, 'down'], ['guard1', 9, 15, 'down']], 1500);
-      s.gone = s.gone || {}; for (const k of ['marro', 'guard0', 'guard1']) s.gone[k] = 1; evRedrawOne('marro', 'guard0', 'guard1');
-      await evWalk('CONFIDENCE', [['idris', 7, 7, 'right']], 700); S.dir = 'left';
-      await say('(The Highcrest guard walks Marro out through the crowd. Evander laughs, and puts the champion\'s sash over your head himself.)');
-      s.st = 9; await evReward(400, [['iron', 3], ['ember', 2], ['quill', 1]]);
-    } else {
-      await say('(You climb the high stair to be crowned. Evander climbs beside you, laughing, gracious in defeat. At the foot of the stair the young fighters he trains are cheering loudest of all, Kit Rowe at the front.)'); await evWalk('CONFIDENCE', [['idris', 8, 2, 'up']], 1500);
-      await say('(Halfway up, Marro reaches for Evander as he passes. Evander catches his wrist without even looking. Marro only smiles, and on his way back into the crowd he brushes a hand across Kit Rowe\'s back. Kit, twenty and fearless, is climbing the stair to stand beside his teacher. Then Kit stops. He looks at his own hands like they belong to someone else. Then he sits down on the step, very slowly, and doesn\'t get up.)');
-      await fadeTo(.85, 1400); s.idrisDead = 1; await fadeTo(0, 1400); await say('(The cheering stops. Evander is down the stair before anyone else moves, kneeling by the boy, saying his name. Kit looks straight through him. You don\'t look round. You were paid not to.)'); await say('(By evening Evander has packed a bag and walked out of Highcrest with Kit beside him, a hand on his shoulder. He tells no one where. He doesn\'t look at you once.)'); evRedraw();
-      s.st = 9; await evReward(200, [['ember', 1]]);
-    }
-    await evLeave('CONFIDENCE');
+      s.gone = s.gone || {}; for (const k of ['marro', 'guard0', 'guard1']) s.gone[k] = 1; s.marroGone = 1; evRedrawOne('marro', 'guard0', 'guard1');
+      await say('Evander: (Laughing, out of breath.) Well. Up the high stair with me, champion. They\'ll want to see you.');
+    } else await say('Herald: Our new champion! Up the high stair, champion, and be crowned!');
+    await evWalk('CONFIDENCE', [['idris', 8, 2, 'up']], 1700); s.idrisUp = 1; delete (s.pos || {}).idris; s.pendTop = 1; evRedraw();
   }
 }
+// The high stair: closed until the final is won.
+async function evConfUp() { const s = evS('CONFIDENCE');
+  if (s.sc < 4) return say(s.idrisDead ? '(The high stair. On the bottom step, a pair of practice gloves that nobody has the heart to move.)' : '(The high stair. At the top, the champion\'s platform, and the whole city below. It\'s for the winner.)');
+  await evFloor('CONFIDENCE', 1, 6, 3, 'up', s.pendTop && !s.warned ? '(You climb the high stair to be crowned. Evander climbs beside you, laughing, gracious in defeat. At the foot of the stair the young fighters he trains are cheering loudest of all, Kit Rowe at the front.)' : '(You climb the high stair, the crowd roaring under you.)'); }
+// At the top: crowned, and, if you took Marro's purse, what it cost.
+async function evConfTop() { const s = evS('CONFIDENCE'); s.pendTop = 0;
+  if (s.warned) {
+    await evGoTo('idris', [0, 1]);
+    await say('(Evander laughs, and puts the champion\'s sash over your head himself.)');
+    s.st = 9; await evReward(400, [['iron', 3], ['ember', 2], ['quill', 1]]);
+  } else {
+    s.kitUp = 1; evRedrawOne('kit'); await evWalk('CONFIDENCE', [['kit', 4, 3, 'up']], 1100);
+    await say('(Halfway up, Marro reaches for Evander as he passes. Evander catches his wrist without even looking. Marro only smiles, and on his way back into the crowd he brushes a hand across Kit Rowe\'s back. Kit, twenty and fearless, is climbing the stair to stand beside his teacher. Then Kit stops. He looks at his own hands like they belong to someone else. Then he sits down on the step, very slowly, and doesn\'t get up.)');
+    s.kitSat = 1; evRedrawOne('kit'); await evWalk('CONFIDENCE', [['idris', 4, 2, 'down']], 900);
+    await say('(The cheering stops. Evander is down beside the boy before anyone else moves, kneeling by him, saying his name. Kit looks straight through him. You don\'t look round. You were paid not to.)');
+    await fadeTo(.85, 1400); s.idrisDead = 1; s.kitUp = 0; evRedraw(); await fadeTo(0, 1400);
+    await say('(By evening Evander has packed a bag and walked out of Highcrest with Kit beside him, a hand on his shoulder. He tells no one where. He doesn\'t look at you once.)');
+    s.st = 9; await evReward(200, [['ember', 1]]);
+  } }
 
 // ---------------------------------------------------------------- 5. SURPRISE — behind the third mirror
-defScene('SURPRISE', { name:'Behind the Third Mirror', sub:'Tumbledown Fair', start:[6, 14], V:sceneV({ inside:true, sky:'#1a1420', fog:'#2a2030', fogNear:5, fogFar:18, hemi:'#d8c8f0', sun:.45, ground:['#4a3a5a', '#423452', '#524062'], wall:'#3a2a48', parts:'sparks', partC:['#e8d8ff', '#c8b8f0'] }),
+// 15 Dec (Blaine): Dot waits at the mirror and tells you what's here; you work the levers yourself, the startler and Vell come
+// at you as you get near; you go cage to cage and open each one with your own hands, then lead everyone out past Dot.
+const SURP_CAGE = [[2, 4], [4, 2], [8, 4], [10, 2]], SURP_NAMES = ['Tibbs', 'Ruth', 'Corin', 'Abernathy'];
+defScene('SURPRISE', { name:'Behind the Third Mirror', sub:'Tumbledown Fair', start:[6, 14], V:sceneV({ inside:true, sky:'#2a2234', fog:'#3a3046', fogNear:9, fogFar:26, hemi:'#e8dcff', sun:.74, ground:['#4a3a5a', '#423452', '#524062'], wall:'#3a2a48', parts:'sparks', partC:['#e8d8ff', '#c8b8f0'] }),
   rows:['#############', '#...........#', '#...........#', '#...........#', '#...........#', '#...........#', '#####...#####', '#####...#####', '#####...#####', '#...........#', '#...........#', '#...........#', '#...........#', '#...........#', '#...........#', '######.######'],
-  ents:s => [
+  ents:s => { const op = s.op || {}; return [
     ...[[1, 10], [1, 12], [11, 10], [11, 12], [3, 14], [9, 14]].map(([x, y], i) => ({ key:'mir' + i, model:EV_PROP.mirror, x, y, talk:() => say(['(A mirror. You look very tall in this one.)', '(A mirror. You look very small and very worried.)', '(A mirror. Your reflection is a half-second late.)', '(A mirror. There\'s someone standing behind you in it. There isn\'t, when you turn.)', '(A mirror. Cracked right across.)', '(A mirror. You look tired.)'][i]) })),
+    { key:'dot', look:DOT, x:7, y:14, dir:'up', name:'Dot Pim', hold:true, talk:() => say(op[0] ? 'Dot Pim: (Holding on to Tibbs with both arms.) I\'m never letting go. Never.' : 'Dot Pim: (Whispering.) Last the left, first the right. Please find him.') },
     { key:'levers', model:() => EV_PROP.levers(s.sc >= 1 ? [0, 2, 4] : s.pulled || []), x:6, y:10, talk:() => evSurpLevers() },
     s.sc < 1 && { key:'gate', model:() => { const g = new THREE.Group(); g.add(place(inkBox(2.8, 2, .3, PM('#2a2030')), 0, 1, 0)); return g; }, x:6, y:7, talk:() => say('(A wall that ticks. Something behind it.)') },
-    // once the cages are open, the people in them are out and standing on their own two feet
-    ...['Tibbs', 'Ruth', 'Corin'].map((n, i) => s.sc >= 4 && { key:'fr' + i, look:n === 'Tibbs' ? DOT : folkLook('SURPRISE', i + 3), x:[2, 4, 8][i], y:(i % 2 ? 2 : 4) + 1, dir:'down', name:n === 'Tibbs' ? 'Tibbs Pim' : n, talk:() => say(n === 'Tibbs' ? 'Tibbs Pim: Dot sent you? Dot sent you. (He holds on to your sleeve and doesn\'t let go.)' : `${n}: Thank you. Thank you. Can we go?`) }),
-    ...['Tibbs', 'Ruth', 'Corin', 'Abernathy'].map((n, i) => { const x = [2, 4, 8, 10][i], y = i % 2 ? 2 : 4, open = s.sc >= 4, dead = n === 'Abernathy';
-      return { key:'cage' + i, model:() => EV_PROP.cagewith(dead || open ? null : (n === 'Tibbs' ? DOT : folkLook('SURPRISE', i + 3)), open), x, y, talk:() => say(dead ? '(The last cage. On the floor of it, a ticket-collector\'s hat. The tag on the cage says ABERNATHY. His heart gave out before anyone came.)'
-        : open ? (n === 'Tibbs' ? 'Tibbs Pim: Dot sent you? Dot sent you. (He holds on to your sleeve and doesn\'t let go.)' : `${n}: Thank you. Thank you. Can we go?`) : (n === 'Tibbs' ? 'Tibbs Pim: (Flinching at your voice.) Please don\'t. Please don\'t make a noise.' : (n === 'Ruth' ? 'Ruth: (Curled small, eyes squeezed shut, waiting for the next bang.)' : 'Corin: (He has his hands over his ears. He has had them there so long his arms shake.)'))) }; }),
-    s.sc >= 1 && s.sc < 2 && { key:'startler', look:{ ...CHOIR(3), gear:['veil', 'longcoat', 'lantern'] }, x:6, y:3, dir:'down', name:'Choir startler', talk:() => evSurpStartler() },
-    s.sc < 3 && s.sc >= 1 && { key:'vell', look:{ ...CHOIR(0), coat:'#4a2a5a', gear:['veil', 'longcoat', 'tall'] }, x:6, y:1, dir:'down', name:'Mistress Vell', talk:() => evSurpVell() },
-    s.sc >= 1 && !s.boxTaken && !s.boxBroken && { key:'box', model:() => { const g = new THREE.Group(); g.add(place(inkBox(.5, .4, .4, PM('#5a3a2a')), 0, .2, 0)); g.add(place(cyl(.08, .08, .1, '#c8a03a', 10), 0, .45, 0)); return g; }, x:9, y:5, talk:() => say(s.sc >= 4 ? '(The startle-box. Still ticking.)' : '(A wooden box, ticking. A wire runs from it to every cage.)') }
-  ],
+    evFind(s, 'tickets', 10, 13, '(Behind the last mirror, a fistful of ghost-train tickets and a little bottle of salts somebody dropped.)', [['salts', 1]]),
+    // the people in the cages: each one comes out when you open their cage
+    ...SURP_NAMES.slice(0, 3).map((n, i) => op[i] && { key:'fr' + i, look:n === 'Tibbs' ? DOT : folkLook('SURPRISE', i + 3), x:SURP_CAGE[i][0], y:SURP_CAGE[i][1] + 1, dir:'down', name:n === 'Tibbs' ? 'Tibbs Pim' : n, talk:() => say(n === 'Tibbs' ? 'Tibbs Pim: Dot sent you? Dot sent you. (He holds on to your sleeve and doesn\'t let go.)' : `${n}: Thank you. Thank you. Can we go?`) }),
+    ...SURP_NAMES.map((n, i) => { const [x, y] = SURP_CAGE[i], open = !!op[i], dead = n === 'Abernathy';
+      return { key:'cage' + i, model:() => EV_PROP.cagewith(dead || open ? null : (n === 'Tibbs' ? DOT : folkLook('SURPRISE', i + 3)), open), x, y, talk:async () => { if (s.sc === 3 && !open) return evSurpOpen(i); await say(dead ? '(The last cage. On the floor of it, a ticket-collector\'s hat. The tag on the cage says ABERNATHY. His heart gave out before anyone came.)'
+        : open ? '(The cage door hangs open.)' : (n === 'Tibbs' ? 'Tibbs Pim: (Flinching at your voice.) Please don\'t. Please don\'t make a noise.' : (n === 'Ruth' ? 'Ruth: (Curled small, eyes squeezed shut, waiting for the next bang.)' : 'Corin: (He has his hands over his ears. He has had them there so long his arms shake.)')));
+          if (s.sc === 1) await evSurpStartler();
+          else if (s.sc === 2) { await say('Mistress Vell: (From the back of the room.) Leave those, dear. They\'re mine. Come here.'); await evGoTo('vell'); await evSurpVell(); } } }; }),
+    s.sc >= 1 && s.sc < 2 && { key:'startler', look:{ ...CHOIR(3), gear:['veil', 'longcoat', 'lantern'] }, x:6, y:3, dir:'down', name:'Choir startler', patrol:[[6, 3], [3, 3], [9, 3]], near:() => evSurpStartler(), nearR:2.6, talk:() => evSurpStartler() },
+    s.sc < 3 && s.sc >= 1 && { key:'vell', look:{ ...CHOIR(0), coat:'#4a2a5a', gear:['veil', 'longcoat', 'tall'] }, x:6, y:1, dir:'down', name:'Mistress Vell', hold:true, ...(s.sc === 2 ? { near:() => evSurpVell(), nearR:2.4 } : {}), talk:() => evSurpVell() },
+    s.sc >= 1 && !s.boxTaken && !s.boxBroken && { key:'box', model:() => { const g = new THREE.Group(); g.add(place(inkBox(.5, .4, .4, PM('#5a3a2a')), 0, .2, 0)); g.add(place(cyl(.08, .08, .1, '#c8a03a', 10), 0, .45, 0)); return g; }, x:9, y:5, talk:() => s.sc === 3 ? evSurpBox() : say(s.sc >= 4 ? '(The startle-box. Still ticking.)' : '(A wooden box, ticking. A wire runs from it to every cage.)') }
+  ]; },
   tiles:(s, T) => { for (const x of [5, 6, 7]) T[7][x] = s.sc >= 1 ? '.' : '#'; },
-  intro:async s => { if (s.sc) return; await say('(Behind the third mirror, a long corridor of more mirrors. Every one of them shows you slightly wrong. At the end, three iron levers, and a wall that ticks.)'); } });
+  intro:async s => { if (s.sc) return; await say('(Behind the third mirror, a long corridor of more mirrors. Every one of them shows you slightly wrong. At the end, three iron levers, and a wall that ticks.)');
+    await say('Dot Pim: (Squeezing in behind you, whispering.) The ghost train\'s riders came this way. Tibbs is past that wall, I know it. Remember the rhyme for the levers: last the left, first the right.'); } });
 async function evSurpMirror() { const s = evS('SURPRISE'); if (s.st !== 1) return say('(A tall cracked mirror, propped by the Funhouse wall. Your reflection looks tired.)');
   await evEnter('SURPRISE', '(You run your fingers round the edge of the third mirror, and it swings inward like a door.)'); }
 async function evSurpLevers() { const s = evS('SURPRISE'); if (s.sc >= 1) return say('(The levers are down. The wall is open.)');
+  await evGoTo('levers', [0, 1]); S.dir = 'up';
   const c = await ask('Pull the levers in which order?', ['Right, middle, left', 'Left, middle, right', 'Middle, right, left']);
-  const pull = async order => { s.pulled = []; evRedrawOne('levers'); for (const i of order) { await wait(450); s.pulled.push(i); evRedrawOne('levers'); } await wait(500); };
+  const pull = async order => { s.pulled = []; evRedrawOne('levers'); for (const i of order) { await evWork(420, 'hands'); s.pulled.push(i); evRedrawOne('levers'); } await wait(400); };
   await pull([[4, 2, 0], [0, 2, 4], [2, 4, 0]][c]);
   if (c !== 0) { await say('(A bell rings somewhere inside. A door in the wall bangs open and a Choir guard comes out at a run.)');
     if (!await evFight('Choir guard', [[spAt('SURPRISE', 1, 0), evLv('SURPRISE', -3)]])) { s.pulled = []; evRedrawOne('levers'); return; } await say('(You push the levers back up and try again: right first, left last. Dot\'s rhyme.)'); await pull([4, 2, 0]); }
   { const g = W.npcs.evs_gate; if (g) { const y0 = g.position.y; await tween(1800, k => { g.position.y = y0 - 2.1 * (k * k * (3 - 2 * k)); }); } }   // the wall sinks into the floor
-  s.sc = 1; evRedraw(); await say('(The ticking wall grinds aside. Beyond it: a room of cages, and in each one a person, flinching. A Choir startler is going from cage to cage with a pan and a spoon.)');
-  await evWalk('SURPRISE', [['startler', 6, 8, 'down']], 1500); await evSurpStartler(); }
-async function evSurpStartler() { const s = evS('SURPRISE'); if (s.sc >= 2) return;
+  s.sc = 1; evRedraw(); await say('(The ticking wall grinds aside. Beyond it: a room of cages, and in each one a person, flinching. A Choir startler is going from cage to cage with a pan and a spoon.)'); }
+async function evSurpStartler() { const s = evS('SURPRISE'); if (s.sc >= 2 || s.sc < 1) return;
   await say('Choir startler: (Banging the pan right in your face.) BOO! Hah. You didn\'t even jump. Shame.');
   if (!await evFight('Choir startler', [[spAt('SURPRISE', 1, 1), evLv('SURPRISE', -2)], [spAt('FEAR', 1, 1), evLv('SURPRISE', -2)]])) return;
-  s.sc = 2; evRedraw(); await say('Mistress Vell: (From the back of the room.) Do you know how hard it is to surprise someone who\'s expecting it? You have to be creative. Let me show you.');
-  await evWalk('SURPRISE', [['vell', 6, 4, 'down']], 1100); await evSurpVell(); }
-async function evSurpVell() { const s = evS('SURPRISE'); if (s.sc >= 3 || s.sc < 2) return;
+  s.sc = 2; evRedraw(); await say('Mistress Vell: (From the back of the room.) Do you know how hard it is to surprise someone who\'s expecting it? You have to be creative. Come here. Let me show you.'); }
+async function evSurpVell() { const s = evS('SURPRISE'); if (s.sc >= 3) return; if (s.sc < 2) return say('Mistress Vell: (From the back of the room, not looking up.) Not yet, dear.');
   if (!await evFight('Mistress Vell', [[spAt('SURPRISE', 1, 2), evLv('SURPRISE', -1)], [spAt('SURPRISE', 2, 0), evLv('SURPRISE')]])) return;
-  await evExit('SURPRISE', ['vell'], 11, 1, 900); s.sc = 3; evRedraw(); await say('(Vell is gone through a side hatch before you can catch her. The startle-box on the table ticks on.)');
-  const d = await ask('Vell\'s startle-box', ['Free everyone and smash the box', 'Free everyone, keep the box to sell']);
-  s.sc = 4; s.st = 9; evRedrawOne('cage0', 'cage1', 'cage2', 'cage3');
-  await say('(You go from cage to cage, lifting the latches. One by one, they come out.)');
-  await evWalk('SURPRISE', [['fr0', 5, 11, 'down'], ['fr1', 6, 12, 'down'], ['fr2', 7, 11, 'down']], 2200);
-  if (d === 1) { s.boxTaken = 1; evRedrawOne('box'); await evHoldUp(EV_HELD.box(), '(You tuck the ticking box under your arm.)'); }
-  if (d === 0) { evMist(9, 5, '#c8b8f0', 10, 1.6, 1800); s.boxBroken = 1; evRedrawOne('box');
-    await say('(You open every cage. Tibbs Pim comes out last but one, and holds on to your sleeve. In the very last cage there is only Mr. Abernathy\'s hat. Ruth picks it up and asks if someone will take it home to his family.)'); await evReward(450, [['salts', 2], ['charm', 2]]); }
-  else { s.dark = 1; evSin(2); await say('(Sable will love it.)'); await evDark('SURPRISE', 900); }
-  await evLeave('SURPRISE', '(You lead them all out through the mirror, into the fairground lights.)'); }
+  await evExit('SURPRISE', ['vell'], 11, 1, 900); s.sc = 3; evRedraw(); await say('(Vell is gone through a side hatch before you can catch her. The startle-box on the table ticks on, and the people in the cages are watching you.)'); }
+// Opening the cages, one at a time: you kneel at the latch, the door swings, and they come out.
+async function evSurpOpen(i) { const s = evS('SURPRISE'); s.op = s.op || {}; if (s.op[i]) return;
+  await evGoTo('cage' + i, [i % 2 ? -1 : 1, 0]); await evWork(1300, 'kneel'); s.op[i] = 1; evRedrawOne('cage' + i, 'fr' + i);
+  if (i === 3) await say('(In the very last cage there is only Mr. Abernathy\'s hat.)');
+  else await say(['(The latch gives. Tibbs Pim comes out and holds on to your sleeve.)', '(Ruth uncurls, very slowly, and climbs out.)', '(Corin takes his hands off his ears for the first time in days, and steps out.)'][i]);
+  if ([0, 1, 2, 3].every(k => s.op[k])) { { const L = sceneEnts(S.map), sp = [[S.x + 1, S.y], [S.x, S.y + 1], [S.x - 1, S.y], [S.x, S.y - 1], [S.x + 1, S.y + 1], [S.x - 1, S.y + 1]].find(([x, y]) => evOpen(x, y) && !L.some(e => e.key !== 'fr1' && Math.round(e.x) === x && Math.round(e.y) === y)) || [S.x + 1, S.y]; await evWalk('SURPRISE', [['fr1', sp[0], sp[1], evDirTo(sp[0], sp[1], S.x, S.y)]], 1000); S.dir = evDirTo(S.x, S.y, sp[0], sp[1]); } await say('Ruth: (Picking up the hat from the last cage.) Will someone take it home to his family?'); await say('(The startle-box on the table ticks on.)'); } }
+async function evSurpBox() { const s = evS('SURPRISE'); if (s.sc !== 3) return;
+  if (![0, 1, 2, 3].every(k => (s.op || {})[k])) return say('(The startle-box. The people in the cages flinch every time it ticks.)');
+  await evGoTo('box', [-1, 0]);
+  const d = await ask('Vell\'s startle-box', ['Smash it', 'Keep the box to sell']);
+  s.sc = 4; s.st = 9;
+  if (d === 1) { s.boxTaken = 1; evRedrawOne('box'); await evHoldUp(EV_HELD.box(), '(You tuck the ticking box under your arm.)'); s.dark = 1; evSin(2); await say('(Sable will love it.)'); await evDark('SURPRISE', 900); }
+  else { await evWork(500, 'hands'); evMist(9, 5, '#c8b8f0', 10, 1.6, 1800); s.boxBroken = 1; evRedrawOne('box'); await say('(The box comes apart in your hands, and the ticking stops.)'); await evReward(450, [['salts', 2], ['charm', 2]]); }
+  await evOut('SURPRISE', ['fr0', 'fr1', 'fr2'], '(You lead them all out through the mirror, into the fairground lights.)'); }
 
 // ---------------------------------------------------------------- 6. SADNESS — the bell tower
-defScene('SADNESS', { name:'The Bell Tower', sub:'Sorrowmere', start:[5, 15], V:sceneV({ inside:true, sky:'#2a3040', fog:'#3a4050', fogNear:5, fogFar:18, hemi:'#b8c8e0', sun:.5, ground:['#6a6a72', '#62626a', '#72727a'], wall:'#4a5060', parts:'rain', partC:['#c8d8e8', '#a8b8c8'] }),
-  rows:['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '####...####', '####...####', '####...####', '####...####', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#####.#####'],
+// 15 Dec (Blaine): "For sorrowmere tower, we should need to go inside at the floor level of the tower, and go upstairs twice."
+// The base of the tower (Ewan comes in behind you), the landing halfway up (Maren's grief, the Choir's mourners), and the bell
+// chamber at the top (Osmund tied to a post by the bell). You untie him yourself, and when the bell rings, the town comes in.
+defScene('SADNESS', { name:'The Bell Tower', sub:'Sorrowmere', start:[5, 6], V:sceneV({ inside:true, sky:'#323a4c', fog:'#424a5c', fogNear:9, fogFar:26, hemi:'#c8d4ea', sun:.66, ground:['#6a6a72', '#62626a', '#72727a'], wall:'#4a5060', parts:'rain', partC:['#c8d8e8', '#a8b8c8'] }),
+  rows:['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '#####.#####'],
+  floors:[
+    ['###########', '#.........#', '#.........#', '#.........#', '#.........#', '#.........#', '###########'],
+    ['###########', '#.........#', '#.........#', '#.........#', '#.........#', '###########']],
   ents:s => [
-    { key:'bell', model:() => { EV_PROP.ringing = !!s.ringing; const g = EV_PROP.bellframe(); EV_PROP.ringing = false; return g; }, x:5, y:1, talk:() => evSadAldous() },
-    { key:'aldous', look:pLook('#3a3a4a', '#d8d4cc', SKINS[0], ['hood', 'beard']), x:7, y:2, dir:s.ringing ? 'left' : 'down', name:'Brother Osmund', talk:() => evSadAldous() },
-    s.sc < 1 && { key:'maren', manif:spAt('SADNESS', 2, 2), odd:true, x:5, y:8, talk:() => evSadMaren() },
-    s.sc < 2 && { key:'m1', look:CHOIR(1), x:3, y:3, dir:'down', name:'Choir mourner', talk:() => evSadMourners() },
-    s.sc < 2 && { key:'m2', look:CHOIR(4), x:7, y:4, dir:'down', name:'Choir mourner', talk:() => evSadMourners() },
-    !s.crateTaken && { key:'crate', model:() => EV_PROP.jars(!(s.sc >= 3 && !s.dark)), x:2, y:1, talk:() => say(s.sc >= 3 && !s.dark ? '(Empty shelves.)' : '(A month of Sorrowmere\'s grief, in jars. Each one has a name on it.)') },
-    ...[[2, 12], [8, 12]].map(([x, y], i) => ({ key:'shawl' + i, model:EV_PROP.bench, x, y, talk:() => say(i ? '(A pew. Somebody\'s left a black glove on it.)' : '(A pew, dragged in from the chapel. Someone has been sleeping on it.)') }))
+    // the base of the tower
+    evStair('up0', 5, 1, true, () => evFloor('SADNESS', 1, 3, 4, 'right', '(You climb the stair, round and round, into the dark.)')),
+    { key:'rope', model:() => { const g = new THREE.Group(); g.add(place(cyl(.03, .03, 1.7, '#c8a868', 6), 0, 2.5, 0)); g.add(place(cyl(.05, .03, .12, '#a88a52', 6), 0, 1.62, 0)); return g; }, x:8, y:2, talk:() => say(s.ringing ? '(The bell rope, swinging. Far above you, the bell is ringing.)' : '(The bell rope comes down through a hole in the ceiling. Someone has cut it short, out of reach.)') },
+    ...[[2, 3], [2, 5]].map(([x, y], i) => ({ key:'shawl' + i, model:EV_PROP.bench, x, y, talk:() => say(i ? '(A pew. Somebody\'s left a black glove on it.)' : '(A pew, dragged in from the chapel. Someone has been sleeping on it.)') })),
+    evFind(s, 'salts', 8, 5, '(Tucked under the pew: a tin of smelling salts somebody brought to a funeral and forgot.)', [['salts', 1]]),
+    { key:'ewan', look:EWAN, x:s.st >= 9 ? 4 : 3, y:s.st >= 9 ? 5 : 6, dir:'up', name:'Ewan', hold:true, talk:() => say(s.st >= 9 ? (s.dark ? '(Ewan looks at the crate under your arm, and then at the floor.)' : '(Ewan stands under the bell with his eyes shut, listening.)') : s.sc >= 2 ? 'Ewan: Is that him? Is that Osmund, calling? Go on up.' : 'Ewan: Go on up. Be gentle with her.') },
+    ...(s.st >= 9 && !s.dark ? [[6, 3], [4, 3], [7, 4], [6, 5]].map(([x, y], i) => ({ key:'tf' + i, look:folkLook('SADNESS', i + 1), x, y, dir:'up', name:'Townsfolk', talk:() => say(['(She is crying with both hands over her face, and she doesn\'t mind who sees.)', 'Townsfolk: (Through tears, smiling.) That\'s for my mum. He said her name. Did you hear? He said her name.', '(He stands with his head back, looking up at the sound, tears running into his collar.)', 'Townsfolk: A month. A whole month, and nobody could cry. (She can now.)'][i]) })) : []),
+    // the landing, halfway up
+    { ...evStair('dn1', 2, 5, false, () => evFloor('SADNESS', 0, 5, 2, 'down', '(You go back down the stair.)')), fl:1 },
+    { ...evStair('up1', 8, 1, true, () => evSadUp()), fl:1 },
+    s.sc < 1 && { key:'maren', manif:spAt('SADNESS', 2, 2), odd:true, x:5, y:3, fl:1, near:() => evSadMaren(), nearR:1.6, talk:() => evSadMaren() },
+    s.sc < 2 && { key:'m1', look:CHOIR(1), x:7, y:2, dir:'down', name:'Choir mourner', fl:1, patrol:[[7, 2], [6, 2]], talk:() => evSadMourners() },
+    s.sc < 2 && { key:'m2', look:CHOIR(4), x:9, y:2, dir:'down', name:'Choir mourner', fl:1, patrol:[[9, 2], [9, 3]], talk:() => evSadMourners() },
+    // the bell chamber, at the top
+    { ...evStair('dn2', 9, 4, false, () => evFloor('SADNESS', 1, 8, 2, 'down', '(You go back down to the landing.)')), fl:2 },
+    { key:'bell', model:() => { EV_PROP.ringing = !!s.ringing; const g = EV_PROP.bellframe(); EV_PROP.ringing = false; return g; }, x:5, y:1, fl:2, talk:() => evSadAldous() },
+    s.untied || s.sc >= 3 && !s.dark ? { key:'aldous', look:pLook('#3a3a4a', '#d8d4cc', SKINS[0], ['hood', 'beard']), x:7, y:2, dir:s.ringing ? 'left' : 'down', name:'Brother Osmund', hold:true, fl:2, talk:() => evSadAldous() }
+      : { key:'aldous', model:tiedModel(pLook('#3a3a4a', '#d8d4cc', SKINS[0], ['hood', 'beard'])), x:7, y:2, name:'Brother Osmund', fl:2, near:() => s.sc === 2 && evSadAldous(), nearR:1.6, talk:() => evSadAldous() },
+    !s.crateTaken && { key:'crate', model:() => EV_PROP.jars(!(s.sc >= 3 && !s.dark)), x:2, y:1, fl:2, talk:() => say(s.sc >= 3 && !s.dark ? '(Empty shelves.)' : '(A month of Sorrowmere\'s grief, in jars. Each one has a name on it.)') }
   ],
-  intro:async s => { if (s.sc) return; await say('(The tower is cold and the stair goes up into the dark. Rain blows in through the louvres. Halfway up, something is weeping without a sound. It is wearing Maren Thrale\'s shawl.)'); } });
+  intro:async s => { if (s.sc) return;
+    await say('(Inside, the tower is cold. The stair climbs away into the dark, and rain blows in through the louvres far above.)');
+    await say('Ewan: (Coming in behind you, shaking off the rain.) Maren\'s grief is halfway up, on the landing. It cries like her. The Choir\'s people are up there with their jars, catching what comes off her.');
+    await say('Ewan: Brother Osmund is right at the top, with the bell. It hasn\'t rung in a month. I\'ll wait down here. Go on up.'); },
+  arrive:async (s, f) => {
+    if (f === 1 && s.sc < 1 && !s.sawLanding) { s.sawLanding = 1; await say('(Halfway up, on the landing, something is weeping without a sound. It is wearing Maren Thrale\'s shawl. Past it, by the next stair, two people in grey are holding open jars.)'); }
+    if (f === 2 && s.sc === 2 && !s.sawTop) { s.sawTop = 1; await say('(The bell chamber. The great bell hangs silent in its frame. An old monk is tied to a post beside it, and against the wall is a crate of jars, every one with a name on it.)'); }
+    if (f === 0 && s.st >= 9 && !s.dark && !s.sawCry) { s.sawCry = 1; await say('(The tower door stands open. People have come in out of the rain to stand under the bell, and they are crying, properly, at last.)'); }
+  } });
 async function evSadTower() { const s = evS('SADNESS'); if (s.st < 1) return say('(The bell tower. The door is open. The stair goes up into the dark.)'); if (s.st >= 9) return say('(The bell tower. The rope moves a little in the draught.)');
   await evEnter('SADNESS', '(You push the tower door open.)'); }
+async function evSadUp() { const s = evS('SADNESS');
+  if (s.sc < 1) return say('(Maren\'s grief is between you and the stair. You can\'t get past her.)');
+  if (s.sc < 2) return say('(The two in grey are standing in front of the stair, jars open.)');
+  await evFloor('SADNESS', 2, 8, 4, 'left', '(You climb the last of the stair, up toward the bell.)'); }
 async function evSadMaren() { const s = evS('SADNESS'); if (s.sc >= 1) return;
   await say('(It turns to you. Maren Thrale\'s grief: everything she felt about this town and everyone in it, still here, with nowhere to go.)');
-  const r = await battle(newManif(spAt('SADNESS', 2, 2), evLv('SADNESS', -1)), {}); if (r === 'blackout') return blackout(); if (r === 'fled') return say('(You back down the stair. She is still there, weeping.)');
-  s.sc = 1; evRedraw(); await say('(What was left of Maren settles, very quietly, like someone finally sitting down after a long day. The stair is clear. Above you, two people in grey are holding open jars over the stairwell.)');
-  await evWalk('SADNESS', [['m1', 4, 7, 'down'], ['m2', 6, 7, 'down']], 1400); await evSadMourners(); }
-async function evSadMourners() { const s = evS('SADNESS'); if (s.sc >= 2 || s.sc < 1) return;
+  const r = await battle(newManif(spAt('SADNESS', 2, 2), evLv('SADNESS', -1)), {}); if (r === 'blackout') return blackout(); if (r === 'fled') return say('(You back away down the landing. She is still there, weeping.)');
+  s.sc = 1; evRedraw(); await say('(What was left of Maren settles, very quietly, like someone finally sitting down after a long day. By the next stair, the two people in grey turn round, jars still open.)');
+  await evWalk('SADNESS', [['m1', S.x + 1, S.y - 1, 'left'], ['m2', S.x + 2, S.y, 'left']], 1400); await evSadMourners(); }
+async function evSadMourners() { const s = evS('SADNESS'); if (s.sc >= 2) return; if (s.sc < 1) return say('Choir mourner: (Watching Maren\'s grief, jar held out, not even looking at you.)');
   await say('Choir mourner: You\'re interrupting a service.');
   if (!await evFight('Choir mourners', [[spAt('SADNESS', 1, 0), evLv('SADNESS', -2)], [spAt('SADNESS', 1, 1), evLv('SADNESS', -2)], [spAt('SADNESS', 2, 0), evLv('SADNESS', -1)]])) return;
-  await say('(They run past you down the stair.)'); await evExit('SADNESS', ['m1', 'm2'], 5, 15, 1600); s.sc = 2; evRedraw(); await say('(At the top, an old monk is tied to the bell frame.)'); }
-async function evSadAldous() { const s = evS('SADNESS'); if (s.sc < 2) return say('Brother Osmund: (Tied to the frame. He shakes his head at you: not yet. Behind you.)'); if (s.sc >= 3) return say('Brother Osmund: Go on. I\'ll be ringing all night.');
-  await say('Brother Osmund: They let me ring nothing. Every death in a month, and I couldn\'t ring for one of them. And that crate. That\'s everybody\'s crying. Every funeral.');
+  await say('(They run past you and down the stair.)'); await evExit('SADNESS', ['m1', 'm2'], 2, 5, 1600); s.sc = 2; evRedraw();
+  await say('Brother Osmund: (Calling from above, hoarse.) Is someone there? Up here! Please!'); }
+async function evSadAldous() { const s = evS('SADNESS'); if (s.sc < 2) return; if (s.sc >= 3) return say(s.dark ? '(Brother Osmund, tied to his post. He doesn\'t look at you.)' : 'Brother Osmund: Go on. I\'ll be ringing all night.');
+  await say('Brother Osmund: (Tied to the post, straining at the rope.) They let me ring nothing. Every death in a month, and I couldn\'t ring for one of them. And that crate. That\'s everybody\'s crying. Every funeral.');
   const c = await ask('The crate of grief', ['Untie Osmund. Let him ring', 'Take the crate. It\'ll sell']);
-  s.sc = 3; s.st = 9;
-  if (c === 0) { await say('(You work the knots loose. Osmund rubs his wrists, and goes to the bell.)'); await evWalk('SADNESS', [['aldous', 6, 2, 'left']], 900);
+  if (c === 0) {
+    await evGoTo('aldous', [0, 1]); await say('(You get your fingers into the knots and work them loose, one turn at a time.)'); await evWork(2400, 'hands');
+    s.untied = 1; s.sc = 3; s.st = 9; evRedrawOne('aldous');
+    await say('(The rope drops. Osmund rubs his wrists, and goes to the bell.)'); await evWalk('SADNESS', [['aldous', 6, 2, 'left']], 900);
     s.ringing = 1; evRedrawOne('bell', 'aldous'); evRedrawOne('crate'); evMist(2, 1, '#b8c8e0', 14, 3.5, 3200);
-    await say('(Osmund takes the rope in both hands. The bell rings out over Sorrowmere, once for Maren, and then for each name he says aloud. Down in the streets, people stop where they are and cry, properly, at last.)'); await evReward(500, [['hearth', 2], ['tonic', 2]]); }
-  else { s.dark = 1; evSin(3); s.crateTaken = 1; evRedrawOne('crate'); await evHoldUp(EV_HELD.crate()); await say('(You take the crate and leave Osmund where he is. The bell stays silent. Sorrowmere goes very flat.)'); await evDark('SADNESS', 1000); }
-  await evLeave('SADNESS'); }
+    await say('(Osmund takes the rope in both hands. The bell rings out over Sorrowmere, once for Maren, and then for each name he says aloud. Down in the streets, people stop where they are and cry, properly, at last.)'); await evReward(500, [['hearth', 2], ['tonic', 2]]);
+  } else {
+    s.sc = 3; s.st = 9; s.dark = 1; evSin(3);
+    await evGoTo('crate', [0, 1]); await evWork(900, 'hands'); s.crateTaken = 1; evRedrawOne('crate'); await evHoldUp(EV_HELD.crate()); await say('(You take the crate and leave Osmund where he is. The bell stays silent. Sorrowmere goes very flat.)'); await evDark('SADNESS', 1000); }
+}
 
 // ---------------------------------------------------------------- 7. FEAR — the farm in the Hushwood
-defScene('FEAR', { name:'The Clearing', sub:'Hushwood', start:[8, 13], V:sceneV({ sky:'#14161c', fog:'#1c2028', fogNear:4, fogFar:16, hemi:'#8a98b8', sun:.3, ground:['#3a4234', '#343c2e', '#42483a'], tall:['#2a3a2a', '#304030', '#263426'], parts:'fireflies', partC:['#c8d0ff', '#a8b0e0'], wall:'#2a2e28', cave:true }),
+// 15 Dec (Blaine): Delphine comes with you and tells you what this is; the farmers come at you as you get near; Grieve waits by
+// the last cage; you open every cage yourself, one after another, and Delphine runs to Ossie.
+const FEAR_CAGE = [[3, 4], [6, 3], [10, 3], [13, 4], [3, 8], [13, 8]];
+const fearKid = i => i === 2 ? { ...kidLook('FEAR', 9), coat:'#4a3a6a' } : kidLook('FEAR', i + 1);
+defScene('FEAR', { name:'The Clearing', sub:'Hushwood', start:[8, 13], V:sceneV({ sky:'#1e2230', fog:'#283040', fogNear:8, fogFar:24, hemi:'#a8b4d0', sun:.58, ground:['#3a4234', '#343c2e', '#42483a'], tall:['#2a3a2a', '#304030', '#263426'], parts:'fireflies', partC:['#c8d0ff', '#a8b0e0'], wall:'#2a2e28', cave:true }),
   rows:['RRRRRRRRRRRRRRRRR', 'RR,,,,,,,,,,,,,RR', 'R,,.............R', 'R,..............R', 'R...............R', 'R...............R', 'R...............R', 'R...............R', 'R...............R', 'R...............R', 'R...............R', 'R,.............,R', 'RR,,.........,,RR', 'RRRRRR,...,RRRRRR', 'RRRRRRR...RRRRRRR'],
-  ents:s => [
-    ...[[3, 4], [6, 3], [10, 3], [13, 4], [3, 8], [13, 8]].map(([x, y], i) => s.sc >= 3 && { key:'kid' + i, look:i === 2 ? { ...kidLook('FEAR', 9), coat:'#4a3a6a' } : kidLook('FEAR', i + 1), x, y:y + 1, dir:'down', name:i === 2 ? 'Ossie Crane' : 'Child', talk:() => say(i === 2 ? 'Ossie Crane: Are owls just birds? Are they really?' : ['(The child takes hold of the next one\'s hand, and won\'t let go.)', '(She looks at the open door of the clearing as if it might close again.)', '', '(He walks to the edge of the firelight, and then a little past it, on purpose.)', 'Child: Is it morning now? Can we go home now?', '(Still half asleep, holding on to your coat.)'][i]) }),
-    ...[[3, 4], [6, 3], [10, 3], [13, 4], [3, 8], [13, 8]].map(([x, y], i) => ({ key:'cage' + i, model:() => EV_PROP.cagewith(s.sc >= 3 ? null : i === 2 ? { ...kidLook('FEAR', 9), coat:'#4a3a6a' } : kidLook('FEAR', i + 1), s.sc >= 3), x, y,
-      talk:() => say(s.sc >= 3 ? (i === 2 ? 'Ossie Crane: Are owls just birds? Are they really?' : '(The cage door hangs open. The child inside is already holding on to the one next to them.)') : i === 2 ? '(A small boy, holding his knees, absolutely silent. Ossie.)' : ['(A child with wide, sleepless eyes. Every time one of the men in grey passes, they flinch.)', '(A girl with her face pressed into her sleeve. She is counting under her breath, and keeps losing her place.)', '', '(A boy who watches the fire and nothing else. When the pan bangs, he doesn\'t even blink any more.)', '(Two small hands round the bars. "Is it morning? They said we could go home in the morning.")', '(A child asleep sitting up, twitching at every sound.)'][i]) })),
-    s.sc < 1 && { key:'f1', look:{ ...CHOIR(2), coat:'#3a3a3a', gear:['hood', 'lantern'] }, x:5, y:6, dir:'right', name:'Fear farmer', talk:() => evFearFarmers() },
-    s.sc < 2 && { key:'f2', look:{ ...CHOIR(5), coat:'#3a3a3a', gear:['hood', 'lantern'] }, x:11, y:6, dir:'left', name:'Fear farmer', talk:() => evFearFarmers() },
-    s.sc < 3 && { key:'grieve', look:GRIEVE, x:8, y:2, dir:'down', name:'Mother Grieve', talk:() => evFearGrieve() },
+  ents:s => { const op = s.op || {}; return [
+    ...FEAR_CAGE.map(([x, y], i) => op[i] && { key:'kid' + i, look:fearKid(i), x, y:y + 1, dir:'down', name:i === 2 ? 'Ossie Crane' : 'Child', talk:() => say(i === 2 ? 'Ossie Crane: Are owls just birds? Are they really?' : ['(The child takes hold of the next one\'s hand, and won\'t let go.)', '(She looks at the open door of the clearing as if it might close again.)', '', '(He walks to the edge of the firelight, and then a little past it, on purpose.)', 'Child: Is it morning now? Can we go home now?', '(Still half asleep, holding on to your coat.)'][i]) }),
+    ...FEAR_CAGE.map(([x, y], i) => ({ key:'cage' + i, model:() => EV_PROP.cagewith(op[i] ? null : fearKid(i), !!op[i]), x, y,
+      talk:async () => { if (s.sc === 3 && !op[i] && !s.dark) return evFearOpen(i); await say(op[i] ? (i === 2 ? 'Ossie Crane: Are owls just birds? Are they really?' : '(The cage door hangs open.)') : i === 2 ? '(A small boy, holding his knees, absolutely silent. Ossie.)' : ['(A child with wide, sleepless eyes. Every time one of the men in grey passes, they flinch.)', '(A girl with her face pressed into her sleeve. She is counting under her breath, and keeps losing her place.)', '', '(A boy who watches the fire and nothing else. When the pan bangs, he doesn\'t even blink any more.)', '(Two small hands round the bars. "Is it morning? They said we could go home in the morning.")', '(A child asleep sitting up, twitching at every sound.)'][i]); if (s.sc < 2) await evFearFarmers(); } })),
+    { key:'delphine', look:DELPHINE, x:9, y:13, dir:'up', name:'Delphine Crane', hold:true, talk:() => say(op[2] ? 'Delphine Crane: (She has Ossie in both arms, and won\'t put him down.)' : s.sc >= 3 ? 'Delphine Crane: The cages. Open the cages. Please.' : 'Delphine Crane: (Whispering, eyes on the cages.) Ossie\'s in one of those. I can\'t see which.') },
+    s.sc < 2 && { key:'f1', look:{ ...CHOIR(2), coat:'#3a3a3a', gear:['hood', 'lantern'] }, x:5, y:6, dir:'right', name:'Fear farmer', patrol:[[5, 6], [2, 6], [2, 10], [5, 10]], near:() => evFearFarmers(), nearR:2.4, talk:() => evFearFarmers() },
+    s.sc < 2 && { key:'f2', look:{ ...CHOIR(5), coat:'#3a3a3a', gear:['hood', 'lantern'] }, x:11, y:6, dir:'left', name:'Fear farmer', patrol:[[11, 6], [14, 6], [14, 10], [11, 10]], near:() => evFearFarmers(), nearR:2.4, talk:() => evFearFarmers() },
+    s.sc < 3 && { key:'grieve', look:GRIEVE, x:8, y:2, dir:'down', name:'Mother Grieve', hold:true, ...(s.sc === 2 ? { near:() => evFearGrieve(), nearR:2.6 } : {}), talk:() => evFearGrieve() },
+    evFind(s, 'mitten', 14, 11, '(A child\'s mitten in the leaves, and beside it a twist of paper with two sweets in it, saved for later.)', [['cake', 1]]),
     { key:'fire', model:() => { const g = new THREE.Group(); for (let i = 0; i < 5; i++) { const l = inkBox(.5, .07, .07, PM('#3a2a1e')); l.rotation.y = i * 1.25; g.add(place(l, 0, .05, 0)); } g.add(place(cyl(.12, .2, .25, s.sc >= 3 ? '#3a3a3a' : '#e8a040', 8), 0, .15, 0)); return g; }, x:8, y:7, talk:() => say('(A small fire, kept low. A kettle. A pan to bang.)') }
-  ],
+  ]; },
   intro:async s => { if (s.sc) return; await say('(A clearing deep in the Hushwood. Cages in a ring. In each, a child with wide, sleepless eyes. Two men in grey walk round the outside, tapping the bars with sticks, never letting them rest.)');
-    await say('Fear farmer: Someone\'s here.'); await evWalk('FEAR', [['f1', 7, 11, 'down'], ['f2', 9, 11, 'down']], 1500); await evFearFarmers(); } });
+    await say('Delphine Crane: (Low, at your shoulder.) Ossie\'s in one of those. They keep the children frightened so they can bottle the fear that comes off them, and sell it.'); } });
 async function evFearCamp() { const s = evS('FEAR'); if (s.st !== 1) return say(s.st >= 9 ? '(Wheel ruts going off into the trees. Nobody goes that way any more.)' : '(An empty cage on a cart, left at the edge of the trees, and wheel ruts going off into the wood. A child\'s mitten is caught in the bars. Folk here say a woman in Quailmoor, Delphine Crane, is looking for her boy.)');
   await evEnter('FEAR', '(You follow the wheel ruts into the trees, until the lanterns of Hushwood are far behind you.)'); }
 async function evFearFarmers() { const s = evS('FEAR'); if (s.sc >= 2) return;
-  if (s.sc < 1) { if (!await evFight('Fear farmer', [[spAt('FEAR', 1, 0), evLv('FEAR', -3)], [spAt('FEAR', 1, 1), evLv('FEAR', -2)]])) return; s.sc = 1; evRedraw(); }
+  if (s.sc < 1) { await say('Fear farmer: Someone\'s here.'); const n = [S.x, S.y];
+    await evWalk('FEAR', [['f1', n[0] - 1, n[1] - 1, 'down'], ['f2', n[0] + 1, n[1] - 1, 'down']], 1400);
+    if (!await evFight('Fear farmer', [[spAt('FEAR', 1, 0), evLv('FEAR', -3)], [spAt('FEAR', 1, 1), evLv('FEAR', -2)]])) return; s.sc = 1; }
   if (!await evFight('Fear farmer', [[spAt('FEAR', 1, 2), evLv('FEAR', -2)], [spAt('ANGER', 1, 0), evLv('FEAR', -2)]])) return;
   await evExit('FEAR', ['f1', 'f2'], 8, 0, 1600); s.sc = 2; evRedraw(); await say('(The farmers vanish into the trees. An old woman with a lantern hasn\'t moved from the last cage.)'); }
 async function evFearGrieve() { const s = evS('FEAR'); if (s.sc < 2) return say('Mother Grieve: (She watches you deal with her men, and doesn\'t move.)'); if (s.sc >= 3) return;
-  await evWalk('FEAR', [['grieve', 8, 4, 'down']], 900);
   await say('Mother Grieve: My Cally was eight too. The fever took her. The doctor wanted money I didn\'t have, and by the time I had it... (She looks at the cages.) The Choir pays for fear. I tell myself it\'s for the next Cally.');
   if (!await evFight('Mother Grieve', [[spAt('FEAR', 2, 0), evLv('FEAR', -1)], [spAt('SADNESS', 2, 1), evLv('FEAR')]])) return;
   await say('(Mother Grieve sinks to her knees in the leaves.)');
   const c = await ask('Mother Grieve', ['Take the children home. Let her go', 'Take her to Quailmoor\'s watch', 'Leave the children. Take the Choir\'s money']);
-  s.st = 9;
-  if (c === 2) { s.dark = 1; evSin(5); await say('(You walk away. Behind you, someone starts tapping on the bars again.)'); await evDark('FEAR', 1200); return evLeave('FEAR'); }
+  s.choice = c;
+  if (c === 2) { s.st = 9; s.dark = 1; s.sc = 3; evSin(5); await say('(You walk away. Behind you, someone starts tapping on the bars again.)'); await evDark('FEAR', 1200); return evOut('FEAR'); }
   if (c === 0) { await say('(Grieve gets up and walks off into the dark without a word.)'); await evExit('FEAR', ['grieve'], 1, 2, 2000); }
   else { await fadeTo(.9, 1400); s.gone = { ...(s.gone || {}), grieve:1 }; await wait(300); await say('(You walk her back to Quailmoor, and come back with the watch for the children.)'); }
   s.sc = 3; evRedraw(); if (c === 1) await fadeTo(0, 1400);
-  await say('(You open every cage. The children come out slowly, holding on to each other.)');
-  await evWalk('FEAR', [['kid0', 6, 10, 'down'], ['kid1', 7, 10, 'down'], ['kid2', 8, 12, 'down'], ['kid3', 9, 10, 'down'], ['kid4', 7, 11, 'down'], ['kid5', 9, 11, 'down']], 2400);
-  if (c === 0) { await say('(Ossie climbs onto your back, and the other children follow you like ducklings.)'); await evReward(500, [['salts', 2], ['charm', 2]]); }
+  await say('Delphine Crane: (Running in.) The cages. Help me with the cages.'); await evWalk('FEAR', [['delphine', 8, 9, 'up']], 1400); }
+// You open the cages one by one: kneel at the latch, the door swings, and the child comes out.
+async function evFearOpen(i) { const s = evS('FEAR'); s.op = s.op || {}; if (s.op[i]) return;
+  const [x] = FEAR_CAGE[i]; await evGoTo('cage' + i, [x < 8 ? 1 : -1, 0]); await evWork(1200, 'kneel'); s.op[i] = 1; evRedrawOne('cage' + i, 'kid' + i);
+  if (i === 2) { await evWalk('FEAR', [['delphine', 10, 5, 'up']], 1300); await say('Delphine Crane: Ossie. Ossie, it\'s me. (She lifts him out of the leaves and holds on.)'); }
+  else await say(['(The latch lifts. The child comes out slowly, and reaches for the next cage.)', '(She stops counting.)', '', '(He climbs out and goes straight to the fire, and stands with his back to it.)', '(The two small hands let go of the bars.)', '(You lift the sleeping child out. They don\'t wake.)'][i]);
+  if (FEAR_CAGE.every((_, k) => s.op[k])) await evFearHome(); }
+async function evFearHome() { const s = evS('FEAR'); s.st = 9;
+  await say('(The children come together slowly, holding on to each other.)');
+  await evWalk('FEAR', [['kid0', 6, 10, 'down'], ['kid1', 7, 10, 'down'], ['kid2', 8, 12, 'down'], ['kid3', 9, 10, 'down'], ['kid4', 7, 11, 'down'], ['kid5', 9, 11, 'down'], ['delphine', 8, 11, 'down']], 2400);
+  if (s.choice === 0) { await say('(Ossie climbs onto your back, and the other children follow you like ducklings.)'); await evReward(500, [['salts', 2], ['charm', 2]]); }
   else { s.hanged = 1; await say('(Quailmoor\'s watch takes her. She doesn\'t fight. By dawn she is on a cart to the prison in the hills, and she will never be let out. Some of the town turns out to watch her go. Some of them cheer, and some of them don\'t.)'); await evReward(650, [['salts', 2]]); }
-  await evLeave('FEAR'); }
+  await evOut('FEAR', ['delphine', 'kid2', 'kid0', 'kid1', 'kid3', 'kid4', 'kid5']); }
 
 // ---------------------------------------------------------------- 8. SHAME — the Fenns' doorway
+// 15 Dec (Blaine): a neighbour tells you who the man in grey is; Hollin stays in the doorway until you go to him; when he drops
+// the jar you pick it up yourself and carry it to Agnes.
 defScene('SHAME', { name:'Wicket Lane', sub:'Veilham', start:[7, 10], V:sceneV({ inside:true, sky:'#4a3a48', fog:'#5a4a58', fogNear:7, fogFar:22, hemi:'#e0c8d8', sun:.6, ground:['#7a6a72', '#72626a', '#82727a'], wall:'#5a4a58', parts:'petals', partC:['#e8c8d8', '#c8a8b8'] }),
   rows:['###############', '###############', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#.............#', '#######.#######'],
   ents:s => [
     { key:'house', model:() => EV_PROP.housefront(false), x:7, y:1, talk:() => say('(The Fenns\' house. A pot of red geraniums on the step.)') },
     { key:'tobias', look:s.numb || s.numbAgnes ? NUMBED_LOOK : s.back ? { ...TOBIAS, skin:'#e0907a' } : TOBIAS, numb:!!(s.numb || s.numbAgnes), x:7, y:3, dir:'down', name:'Tobias Fenn', talk:() => evShameTalk() },
-    { key:'agnes', look:s.numbAgnes ? NUMBED_LOOK : AGNES, numb:!!s.numbAgnes, x:8, y:4, dir:'left', name:'Agnes Fenn', talk:() => evShameTalk() },
-    s.st < 9 && { key:'hollin', look:{ ...CHOIR(1), coat:'#5a3a4a', gear:['veil', 'longcoat', 'tall', 'book'] }, x:6, y:4, dir:'right', name:'Cantor Hollin', talk:() => evShameTalk() },
+    { key:'agnes', look:s.numbAgnes ? NUMBED_LOOK : AGNES, numb:!!s.numbAgnes, x:8, y:4, dir:'left', name:'Agnes Fenn', hold:true, talk:() => evShameTalk() },
+    s.st < 9 && !s.hollinGone && { key:'hollin', look:{ ...CHOIR(1), coat:'#5a3a4a', gear:['veil', 'longcoat', 'tall', 'book'] }, x:6, y:4, dir:'right', name:'Cantor Hollin', hold:true, ...(s.sc === 1 ? { near:() => evShameTalk(), nearR:2.4 } : {}), talk:() => evShameTalk() },
+    s.jarDropped && { key:'jar', model:() => { const g = new THREE.Group(), j = EV_HELD.jar('#e8a0b8')(); j.position.y = .14; g.add(j); return g; }, x:6, y:6, talk:() => evShameJar() },
+    evFind(s, 'petals', 13, 9, '(Under the window box, a little pot of rose balm somebody dropped. It smells of the geraniums.)', [['charm', 1]]),
     ...[[2, 6], [12, 6], [3, 8], [11, 8]].map(([x, y], i) => ({ key:'n' + i, look:folkLook('SHAME', i + 4), x, y, dir:x < 7 ? 'right' : 'left', name:'Neighbour', talk:() => say(['Neighbour: (Behind a curtain of fingers.) We shouldn\'t look. We shouldn\'t look.', 'Neighbour: He was always so shy. Always so ashamed of everything. Maybe it\'s a mercy.', 'Neighbour: (Turning away.) It\'s none of our business.', 'Neighbour: Somebody do something. Not me. Somebody.'][i]) }))
   ],
   intro:async s => { if (s.sc) return;
     await say('(A narrow lane, curtains twitching all along it. In a doorway, a man in grey has his hand flat on another man\'s chest. A woman is pulling at the grey man\'s arm, crying out.)');
+    await say('Neighbour: (Calling from behind her curtain, very low.) That\'s the Choir. He\'s drawing the shame out of Tobias Fenn into that jar, and Agnes can\'t stop him.');
     await say('Agnes Fenn: Stop it! Stop it, please! Tobias, look at me! He\'s done nothing! He\'s just shy, he\'s always been shy, that\'s all it is!');
     await say('Cantor Hollin: Madam, a man this ashamed of himself is a waste of good shame. (His jar glows a deep rose.) Nearly done.');
     await evWalk('SHAME', [['agnes', 8, 3, 'left']], 600);
     evMist(7, 3, '#e8a0b8', 14, 1.2, 3000);
     await say('(You watch the colour leave Tobias Fenn. It goes out of his cheeks first, then his eyes. His hands stop shaking. He stands up very straight and looks at nothing.)');
     s.numb = 1; s.sc = 1; evRedraw();
-    await say('Agnes Fenn: Tobias? Tobias. Say something. Say my name. (He doesn\'t.) TOBIAS!');
-    await evWalk('SHAME', [['hollin', 7, 7, 'down']], 1300); await evShameTalk(); } });
+    await say('Agnes Fenn: Tobias? Tobias. Say something. Say my name. (He doesn\'t.) TOBIAS!'); } });
 async function evShameScene() { const s = evS('SHAME');
   if (s.st >= 9) return say(s.dark ? 'Agnes Fenn: ...Yes? (She looks through you. So does Tobias.)' : s.back ? 'Tobias Fenn: I still go red when people look at me. I\'ve decided I like it. It means I\'m in here.' : 'Agnes Fenn: (She is sitting with Tobias, holding his hand. He doesn\'t hold hers back.) He might come back. People say they sometimes do.');
   await evEnter('SHAME', '(Shouting, from the lane beyond the arch. You run toward it.)'); }
-async function evShameTalk() { const s = evS('SHAME'); if (s.st >= 9) return evShameScene(); if (!s.sc) return;
+async function evShameTalk() { const s = evS('SHAME'); if (s.st >= 9) return evShameScene(); if (!s.sc) return; if (s.jarDropped) return say('Agnes Fenn: The jar! He dropped the jar!');
   await say('Cantor Hollin: Ah. A witness. Here\'s a kindness, since you\'re here: she\'ll grieve like that for the rest of her life. I can stop it. One touch. You\'d be doing her a favour. Or you can try to take this jar off me, and see how that goes.');
   const c = await ask('Cantor Hollin', ['Fight him for the jar', 'Let him numb Agnes too', 'Walk away']);
   if (c === 0) {
     if (!await evFight('Cantor Hollin', [[spAt('SHAME', 1, 0), evLv('SHAME', -2)], [spAt('SHAME', 1, 1), evLv('SHAME', -1)], [spAt('SHAME', 2, 0), evLv('SHAME')]])) return;
-    await say('(Hollin runs, and drops the jar. It doesn\'t break.)'); await evExit('SHAME', ['hollin'], 7, 11, 1300);
-    await evHoldUp(EV_HELD.jar('#e8a0b8'), '(You pick it up. It glows a deep rose, and it\'s warm.)');
-    await say('(You put it in Agnes\'s hands, and she uncorks it against Tobias\'s chest.)'); evMist(7, 3, '#e8a0b8', 16, .9, 2600); await wait(1400);
-    s.st = 9; s.back = 1; s.numb = 0; evRedraw();
-    await say('(For a long moment, nothing. Then Tobias Fenn goes bright red from his collar to his hair, and puts his face in his hands, and Agnes laughs, and cries, and holds on.)');
-    await evReward(600, [['hearth', 2], ['quill', 2]]);
+    s.jarDropped = 1; evRedrawOne('jar');
+    await say('(Hollin runs, and drops the jar. It doesn\'t break.)'); await evExit('SHAME', ['hollin'], 7, 11, 1300); s.hollinGone = 1;
   } else if (c === 1) {
     await evWalk('SHAME', [['hollin', 7, 4, 'right']], 900);
     evMist(8, 3, '#e8a0b8', 12, 1.2, 2600); await say('(Hollin touches Agnes on the forehead, gently. The screaming stops mid-breath. She lets go of her husband\'s arm and stands beside him, very straight, looking at nothing.)');
     s.st = 9; s.dark = 1; s.numbAgnes = 1; evSin(4); evRedraw(); await say('Cantor Hollin: There. Peace.'); await evHoldUp(EV_HELD.purse(), 'Cantor Hollin: (He presses coins into your hand.) For your trouble.'); await evExit('SHAME', ['hollin'], 7, 11, 1300); await evDark('SHAME', 900);
-  } else { s.st = 9; evRedraw(); await say('(You turn your back. Behind you, Agnes Fenn is still saying his name.)'); }
-  await evLeave('SHAME'); }
+    await evOut('SHAME');
+  } else { s.st = 9; evRedraw(); await say('(You turn your back. Behind you, Agnes Fenn is still saying his name.)'); await evOut('SHAME'); } }
+// The dropped jar: you pick it up and carry it to Agnes yourself.
+async function evShameJar() { const s = evS('SHAME'); if (!s.jarDropped || s.st >= 9) return;
+  await evGoTo('jar'); await evWork(500, 'kneel'); s.jarDropped = 0; evRedrawOne('jar');
+  await evHoldUp(EV_HELD.jar('#e8a0b8'), '(You pick it up. It glows a deep rose, and it\'s warm.)');
+  await evGoTo('agnes', [0, 1]);
+  await say('(You put it in Agnes\'s hands, and she uncorks it against Tobias\'s chest.)'); evMist(7, 3, '#e8a0b8', 16, .9, 2600); await wait(1400);
+  s.st = 9; s.back = 1; s.numb = 0; evRedraw();
+  await say('(For a long moment, nothing. Then Tobias Fenn goes bright red from his collar to his hair, and puts his face in his hands, and Agnes laughs, and cries, and holds on.)');
+  await evReward(600, [['hearth', 2], ['quill', 2]]); }
 
 // ---------------------------------------------------------------- 9. DISGUST — Ferrow Lane
+// 15 Dec (Blaine): Wynn brings you in and tells you what's been happening, then runs home; the pump-tender waits at his pump until
+// you go to him; you find the jars under his cart yourself, and carry them to Gorse.
 defScene('DISGUST', { name:'Ferrow Lane', sub:'Spurnhold', start:[8, 12], V:sceneV({ inside:true, sky:'#3a3a28', fog:'#4a4a30', fogNear:6, fogFar:22, hemi:'#d8d8a8', sun:.55, ground:['#5a5a3a', '#525234', '#626240'], wall:'#4a4a34', parts:'motes', partC:['#c8d088', '#a8b068'] }),
   rows:['#################', '#################', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '########.########'],
   ents:s => [
     { key:'house', model:() => EV_PROP.housefront(!!s.grandpaDead), x:11, y:1, talk:() => say(s.grandpaDead ? '(Black timber. A child\'s chair, burned on one side, in the ash.)' : '(The Ferrow house. Somebody has painted UNCLEAN across the door in big green letters.)') },
     !s.grandpaDead && { key:'grandpa', look:pLook('#6a7a3a', '#d8d4cc', SKINS[4], ['beard', 'scarf']), x:11, y:3, dir:'down', name:'Grandpa Ferrow', talk:() => say('Grandpa Ferrow: I\'ve lived on this lane sixty years. Sixty years.') },
-    !s.dark && { key:'wynn', look:WYNN, x:12, y:4, dir:'down', name:'Wynn Ferrow', talk:() => say(s.sc >= 2 ? 'Wynn Ferrow: They\'re coming. They\'re coming!' : 'Wynn Ferrow: The pump. That man at the pump.') },
+    !s.dark && { key:'wynn', look:WYNN, x:9, y:12, dir:'up', name:'Wynn Ferrow', hold:true, talk:() => say(s.sc >= 2 ? 'Wynn Ferrow: They\'re coming. They\'re coming!' : 'Wynn Ferrow: The pump. That man at the pump.') },
     { key:'pump', model:EV_PROP.pump, x:3, y:5, talk:() => evDisTender() },
-    s.sc < 1 && { key:'tender', look:{ ...CHOIR(3), coat:'#4a4a3a', gear:['apron'] }, x:4, y:6, dir:'left', name:'Pump-tender', talk:() => evDisTender() },
-    s.sc >= 1 && { key:'jars', model:EV_PROP.crates, x:2, y:7, talk:() => say('(A crate of empty jars, every one with a Choir seal. Twenty of them. Every one poured into the water Spurnhold drinks.)') },
+    s.sc < 1 && { key:'tender', look:{ ...CHOIR(3), coat:'#4a4a3a', gear:['apron'] }, x:4, y:6, dir:'left', name:'Pump-tender', hold:true, near:() => evDisTender(), nearR:2.6, talk:() => evDisTender() },
+    s.sc >= 1 && { key:'jars', model:EV_PROP.crates, x:2, y:7, talk:() => evDisJars() },
+    evFind(s, 'tin', 14, 11, '(In the gutter, a dented tin somebody threw out of a window. There\'s a bottle of tonic inside, still sealed.)', [['tonic', 1]]),
     ...(s.sc >= 2 && (s.st < 9 || s.mobStay) ? [[6, 11], [8, 11], [10, 11], [5, 10], [11, 10]].map(([x, y], i) => ({ key:'mob' + i, look:{ ...folkLook('DISGUST', i + 2), gear:(s.out || {})[i] ? [] : ['lantern'] }, x, y, dir:'up', name:'Neighbour', talk:() => say(['Neighbour: Rot. You can smell it on them.', 'Neighbour: (Spitting.) Unclean.', 'Neighbour: Burn it out. Burn it all out.', 'Neighbour: My stomach turns every time I see them. Every time!', 'Neighbour: (Torch raised, saying nothing at all.)'][i]) })) : []),
     s.gorseSat ? { key:'gorse', model:sitModel(GORSE), x:8, y:10, name:'Gorse', talk:() => say('Gorse: (Sitting in the mud, staring at the jars.) Every one of them. In the pump.') }
       : s.sc >= 2 && s.st < 9 && { key:'gorse', look:GORSE, x:8, y:10, dir:'up', name:'Gorse', talk:() => evDisMob() }
   ],
   intro:async s => { if (s.sc) return; await say('(Ferrow Lane. Doors shut all the way along it, except one, painted UNCLEAN in green. At the town pump, a man in a tender\'s apron is tipping a jar of something greenish down the shaft.)');
-    await say('Pump-tender: Oi. Thirsty?'); await evWalk('DISGUST', [['tender', 7, 10, 'down']], 1300); await evDisTender(); } });
+    await say('Wynn Ferrow: (Still holding your hand, whispering.) It started when he came to tend the pump. Whoever drinks the water turns on us. Gorse is gathering people with torches tonight. I have to get Grandpa.');
+    await evWalk('DISGUST', [['wynn', 12, 4, 'down']], 1800); } });
 async function evDisPump() { const s = evS('DISGUST'); if (s.st >= 9) return say(s.dark ? '(Ferrow Lane, through the arch. It smells of old smoke. You don\'t go down it.)' : '(Ferrow Lane, through the arch. Somebody has scrubbed the word off the stones.)'); if (s.st < 1) return say('(An arch in the old wall: FERROW LANE. Somebody has chalked UNCLEAN beside it.)');
   await evEnter('DISGUST', '(Wynn is waiting under the arch. She grabs your hand and pulls you down Ferrow Lane.)'); }
 async function evDisTender() { const s = evS('DISGUST'); if (s.sc >= 1) return say('(The pump. Its water smells faintly of something you don\'t want to drink.)');
+  await say('Pump-tender: Oi. Thirsty?');
   if (!await evFight('Choir pump-tender', [[spAt('DISGUST', 1, 0), evLv('DISGUST', -3)], [spAt('DISGUST', 1, 1), evLv('DISGUST', -2)]])) return;
-  await say('(The pump-tender runs for it.)'); await evExit('DISGUST', ['tender'], 8, 12, 1200); s.sc = 1; evRedraw(); await say('(Under his cart, a crate of empty jars with Choir seals. Every one of them poured into the town\'s water.)');
+  await say('(The pump-tender runs for it, and leaves his cart behind.)'); await evExit('DISGUST', ['tender'], 8, 12, 1200); s.sc = 1; evRedraw(); }
+// Under the cart: you kneel and look, and find the jars.
+async function evDisJars() { const s = evS('DISGUST'); if (s.sc >= 2) return say(s.st >= 9 ? '(The crate of Choir jars, empty.)' : '(A crate of empty jars, every one with a Choir seal. Twenty of them. Every one poured into the water Spurnhold drinks.)');
+  await evGoTo('jars', [1, 0]); await evWork(900, 'kneel');
+  await say('(Under his cart, a crate of empty jars with Choir seals. Every one of them poured into the town\'s water.)');
   s.sc = 2; await say('(Torches at the end of the lane. Shouting. The mob is here.)'); evRedraw();
   await evWalk('DISGUST', ['mob0', 'mob1', 'mob2', 'mob3', 'mob4', 'gorse'].map((k, i) => [k, [7, 9, 11, 6, 10, 9][i], [7, 7, 7, 6, 6, 6][i], 'up']), 1800);
+  await evWalk('DISGUST', [['gorse', 4, 7, 'left']], 1200);
   await evDisMob(); }
 async function evDisMob() { const s = evS('DISGUST'); if (s.st >= 9) return evDisWynn(); if (s.sc < 2) return s.st === 2 ? evDisPump() : evDisWynn();
   await say('Gorse: Stand aside. They\'ve brought the rot into Spurnhold. Look at them. Can\'t you feel it? Just looking at them turns your stomach.');
   const c0 = await ask('The mob', ['Show them the Choir\'s jars', 'Stand aside']);
   if (c0 === 1) {
-    await evHoldUp(EV_HELD.purse(), 'Gorse: (He presses a coin purse into your hand without looking at you.) Good. Sensible.');
+    await evGo(2, 10, 'right');
+    await evHoldUp(EV_HELD.purse(), 'Gorse: (He presses a coin purse into your hand on his way past, without looking at you.) Good. Sensible.');
     await evWalk('DISGUST', [['mob0', 10, 4, 'up'], ['mob1', 12, 4, 'up'], ['mob2', 13, 5, 'up'], ['gorse', 11, 5, 'up']], 1800);
     await say('(The torches go in through the windows. The house burns. Wynn gets out. Grandpa Ferrow doesn\'t come out.)');
     evMist(11, 2, '#8a7a6a', 20, 4, 4200); await fadeTo(.85, 2200);
     s.st = 9; s.dark = 1; s.grandpaDead = 1; evSin(4); evRedraw(); await fadeTo(0, 1800); await say('(Later, Wynn sits on what\'s left of the doorstep with his scarf in her lap. She doesn\'t look up.)'); await evDark('DISGUST', 700);
+    await evOut('DISGUST');
   } else {
+    await evGoTo('jars', [1, 0]); await evWork(900, 'kneel');
     await say('(You take the jars out of the crate.)');
+    await evGoTo('gorse');
     await evHoldUp(EV_HELD.jar(), '(You hold one up, Choir seal out.)'); await evHoldUp(EV_HELD.jar(), '(And another.)');
     await evHoldUp(EV_HELD.jar(), 'You: Every one of these went into your pump.');
     await say('Gorse: Lies. You\'re one of them. (He sets his Manifs on you.)');
@@ -9134,52 +9526,66 @@ async function evDisMob() { const s = evS('DISGUST'); if (s.st >= 9) return evDi
     s.out = {}; for (let i = 0; i < 5; i++) { s.out[i] = 1; evRedrawOne('mob' + i); await wait(600); }
     await say('(One by one, the torches go out. Someone at the back is being sick. Someone else starts to cry.)');
     await evReward(700, [['hearth', 2], ['tonic', 3]]);
-  }
-  await evLeave('DISGUST'); }
+  } }
 
 // ---------------------------------------------------------------- 10. ANGER — the garrison and the forge yard
+// 15 Dec (Blaine): Corra calls across the yard to tell you what's wrong; the gate guards come at you as you get near; the cistern
+// is down a stair in the cellar, where you go yourself; you kick the jars in, climb out and walk into the yard.
 defScene('ANGER', { name:'The Garrison', sub:'Emberwick', start:[8, 15], V:sceneV({ inside:true, sky:'#3a1e14', fog:'#4a2a1c', fogNear:6, fogFar:22, hemi:'#f0b890', sun:.65, ground:['#6a4a3a', '#624434', '#725040'], wall:'#4a2e24', parts:'embers', partC:['#ffa070', '#ff8050'] }),
-  rows:['#################', '#.......#.......#', '#.......#.......#', '#.......#.......#', '####.####.......#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '########.########'],
+  rows:['#################', '#########.......#', '#########.......#', '#########.......#', '#########.......#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '#...............#', '########.########'],
+  floors:[['#########', '#.......#', '#.......#', '#.......#', '#.......#', '#########']],
   ents:s => [
-    { key:'cistern', model:() => { EV_PROP.noJars = !!s.kicked; const g = EV_PROP.cistern(); EV_PROP.noJars = false; return g; }, x:4, y:2, talk:() => say(s.sc >= 3 && !s.dark ? '(The cistern. The jars you kicked in are still down there, and someone has drained it.)' : '(The soldiers\' drinking cistern. The water is faintly red.)') },
-    s.sc < 3 && { key:'sear', look:{ ...CHOIR(1), coat:'#5a2a1e', gear:['veil', 'longcoat', 'tall'] }, x:5, y:2, dir:'down', name:'Cantor Sear', talk:() => evAngSear() },
-    s.sc < 1 && { key:'g1', look:pLook('#7a2a1e', '#2a1a12', SKINS[2], ['helmet']), x:7, y:12, dir:'down', name:'Garrison guard', talk:() => evAngGuards() },
-    s.sc < 1 && { key:'g2', look:pLook('#7a2a1e', '#2a1a12', SKINS[3], ['helmet']), x:9, y:12, dir:'down', name:'Garrison guard', talk:() => evAngGuards() },
-    // the forge yard, through the arch on the right: soldiers on one side, strikers on the other
+    // the cellar, down the stair: the soldiers' cistern, and Sear
+    { key:'cistern', model:() => { EV_PROP.noJars = !!s.kicked; const g = EV_PROP.cistern(); EV_PROP.noJars = false; return g; }, x:2, y:2, fl:1, talk:() => say(s.sc >= 3 && !s.dark ? '(The cistern. The jars you kicked in are still down there, and someone has drained it.)' : '(The soldiers\' drinking cistern. The water is faintly red.)') },
+    s.sc < 3 && { key:'sear', look:{ ...CHOIR(1), coat:'#5a2a1e', gear:['veil', 'longcoat', 'tall'] }, x:3, y:2, dir:'down', name:'Cantor Sear', fl:1, patrol:[[3, 2], [3, 3], [4, 2]], hold:true, near:() => evAngSear(), nearR:2.4, talk:() => evAngSear() },
+    { ...evStair('up', 7, 4, true, () => evFloor('ANGER', 0, 4, 6, 'down', '(You climb back up out of the cellar.)'), 'up'), fl:1 },
+    (f => f && { ...f, fl:1 })(evFind(s, 'kit', 1, 4, '(On a shelf by the cellar wall, a soldier\'s field kit: a roll of bandage and a little iron tin of salve.)', [['iron', 1]])),
+    // the gate, and the cellar stair
+    { ...evStair('down', 4, 5, false, () => evAngDown()) },
+    s.sc < 1 && { key:'g1', look:pLook('#7a2a1e', '#2a1a12', SKINS[2], ['helmet']), x:7, y:12, dir:'down', name:'Garrison guard', near:() => evAngGuards(), nearR:2.4, talk:() => evAngGuards() },
+    s.sc < 1 && { key:'g2', look:pLook('#7a2a1e', '#2a1a12', SKINS[3], ['helmet']), x:9, y:12, dir:'down', name:'Garrison guard', near:() => evAngGuards(), nearR:2.4, talk:() => evAngGuards() },
+    // the forge yard: soldiers on one side, strikers on the other
     ...[10, 11, 12, 13, 14].map((x, i) => s.dark && s.st >= 9 ? null : { key:'sol' + i, model:soldierModel(pLook('#7a2a1e', '#2a1a12', SKINS[i % 6], ['helmet']), !!s.lowered), x, y:1, dir:'down', name:'Soldier', talk:() => say(s.st >= 9 ? 'Soldier: (Looking at his own hands.) I knew those men. I went to school with half of them.' : 'Soldier: (Red-eyed, shaking with rage at nothing.) Back in line!') }),
     ...[10, 11, 12, 13, 14].map((x, i) => s.dark && s.st >= 9 ? (i === 2 && { key:'names', model:() => { const g = new THREE.Group(); g.add(place(inkBox(2.2, 1.1, .08, PM('#3a3836')), 0, 1.05, 0)); for (let k = 0; k < 8; k++) g.add(place(inkBox(.5, .05, .02, PM('#e8e4dc')), -.55 + (k % 2) * 1.1, 1.45 - Math.floor(k / 2) * .22, .05)); return g; }, x, y:3, talk:() => say('(Eight names chalked on the forge wall, in Corra Vane\'s hand. JORY PIKE, 19, is the first. She renews the chalk every morning.)') })
-      : { key:'str' + i, look:i === 2 ? CORRA : folkLook('ANGER', i + 1), x, y:3, dir:'up', name:i === 2 ? 'Corra Vane' : 'Striker', talk:() => say(s.st >= 9 ? (i === 2 ? 'Corra Vane: Eight hours. We got eight hours. Jory would have laughed.' : 'Striker: We\'re going back in Monday. On our terms.') : 'Striker: We\'re not moving.') }),
+      : { key:'str' + i, look:i === 2 ? CORRA : folkLook('ANGER', i + 1), x, y:3, dir:'up', name:i === 2 ? 'Corra Vane' : 'Striker', ...(i === 2 ? { hold:true } : {}), talk:() => say(s.st >= 9 ? (i === 2 ? 'Corra Vane: Eight hours. We got eight hours. Jory would have laughed.' : 'Striker: We\'re going back in Monday. On our terms.') : i === 2 ? 'Corra Vane: (Not taking her eyes off the muskets.) The cellar. Go!' : 'Striker: We\'re not moving.') }),
     { key:'haldane', look:pLook('#5a1a12', '#8a8078', SKINS[1], ['helmet', 'longcoat', 'beard']), x:12, y:2, dir:'down', name:'Captain Haldane', talk:() => say(s.st >= 9 && !s.dark ? 'Captain Haldane: I don\'t know what I was about to do. I do know. That\'s the worst part.' : 'Captain Haldane: (His hand is raised. He is counting under his breath.)') },
     { key:'jory', model:() => { const g = new THREE.Group(); g.add(place(inkBox(.5, .7, .05, PM('#6a4a30')), 0, .6, 0)); return g; }, x:15, y:5, talk:() => say('(A forge apron, nailed to the wall. Under it, in chalk: JORY PIKE, 19.)') }
   ],
-  intro:async s => { if (s.sc) return; await say('(Through the garrison gate. Beyond the arch on your right, the forge yard: soldiers in a line, muskets up, and strikers facing them, arms linked. Nobody is moving. The two guards on the gate are red-eyed and shaking with rage at nothing.)');
-    await evWalk('ANGER', [['g1', 7, 14, 'down'], ['g2', 9, 14, 'down']], 1000); await evAngGuards(); } });
+  intro:async s => { if (s.sc) return; await say('(Through the garrison gate. Up ahead on the right, the forge yard: soldiers in a line, muskets up, and strikers facing them, arms linked. Nobody is moving. The two guards on the gate are red-eyed and shaking with rage at nothing.)');
+    await say('Corra Vane: (Calling from the forge yard, not taking her eyes off the muskets.) They turned three days ago! It\'s their water, the cistern in the cellar! We\'re not backing down, and those muskets are loaded!'); },
+  arrive:async (s, f) => { if (f === 1 && s.sc === 1 && !s.sawCellar) { s.sawCellar = 1; await say('(The cellar. A Choir Cantor stands over the soldiers\' cistern, tipping a glowing red jar into the water.)'); } } });
 async function evAngBarracks() { const s = evS('ANGER'); if (s.st < 1) return say('(The garrison gate in the north wall. A soldier on the other side is shouting at nobody.)'); if (s.st >= 9) return say('(The garrison barracks. The soldiers drink from the well now.)');
   await evEnter('ANGER', '(The gate guard is shouting at a wall. You walk straight past him.)'); }
 async function evAngGuards() { const s = evS('ANGER'); if (s.sc >= 1) return;
   await say('Garrison guard: You! You\'re with them! I can SMELL it on you!');
   if (!await evFight('Garrison guard', [[spAt('ANGER', 1, 0), evLv('ANGER', -3)], [spAt('ANGER', 1, 1), evLv('ANGER', -2)]])) return;
-  s.sc = 1; evRedraw(); await say('(The guards sag against the wall, panting, confused. One of them points, shaking, at the cellar door on your left. Down there, a Choir Cantor is tipping a glowing red jar into the soldiers\' drinking cistern.)'); }
-async function evAngSear() { const s = evS('ANGER'); if (s.sc < 1) return; if (s.sc >= 3) return;
+  s.sc = 1; evRedraw(); await say('(The guards sag against the wall, panting, confused. One of them points, shaking, at the cellar stair on your left. Down there, a Choir Cantor is tipping a glowing red jar into the soldiers\' drinking cistern.)'); }
+async function evAngDown() { const s = evS('ANGER');
+  if (s.sc < 1) return say('(The cellar stair. The guards on the gate are watching you.)');
+  await evFloor('ANGER', 1, 7, 3, 'left', s.sc >= 3 ? '(You go back down into the cellar.)' : '(You go down the cellar stair, as quietly as you can.)'); }
+// Up the cellar stair, at a run, and out into the forge yard.
+async function evAngClimbOut(x, y) { await evGo(7, 3, 'down'); await evFloor('ANGER', 0, 4, 6, 'right'); await evGo(x, y, 'up'); }
+async function evAngSear() { const s = evS('ANGER'); if (s.sc < 1 || s.sc >= 3) return;
   await say('Cantor Sear: Do you know how much rage a massacre makes? Enough to light the capital for a year. Walk away and you can have a share.');
   const c = await ask('Cantor Sear', ['Stop him', 'Take his share and walk away']);
   if (c === 1) {
     s.st = 9; s.dark = 1; s.sc = 3; evSin(5); await evDark('ANGER', 1100);
-    await evRun(11, 6); await say('(You climb out of the cellar. Across the forge yard, Captain Haldane raises his hand.)');
+    await say('(You climb out of the cellar.)'); await evAngClimbOut(8, 7); await say('(Across the forge yard, Captain Haldane raises his hand.)');
     await fadeTo(1, 1600); evRedraw(); await say('(You don\'t look back. Behind you, the forge yard goes very quiet.)'); await fadeTo(0, 2000);
     await say('(Seven strikers don\'t come home. By morning their names are chalked on the forge wall under Jory\'s, in Corra Vane\'s hand.)');
+    await evOut('ANGER');
   } else {
-    await evWalk('ANGER', [['sear', 5, 3, 'down']], 700);
     if (!await evFight('Cantor Sear', [[spAt('ANGER', 1, 2), evLv('ANGER', -1)], [spAt('ANGER', 2, 0), evLv('ANGER')], [spAt('DISGUST', 2, 0), evLv('ANGER')]])) return;
-    await evExit('ANGER', ['sear'], 4, 4, 900); s.sc = 3; s.kicked = 1; evRedrawOne('cistern'); evMist(4, 2, '#c85a3a', 12, 1.8, 2200);
-    await say('(You kick the jars into the dark and run for the yard.)'); await evRun(12, 5);
+    await evExit('ANGER', ['sear'], 6, 4, 900); s.sc = 3; evRedraw();
+    await evGoTo('cistern', [1, 0]); await evWork(450, 'hands'); s.kicked = 1; evRedrawOne('cistern'); evMist(2, 2, '#c85a3a', 12, 1.8, 2200);
+    await say('(You kick the jars into the dark and run for the yard.)'); await evAngClimbOut(12, 5);
     await say('(You stand in the middle, between the muskets and the strikers, and tell them, very loudly, what\'s in their water.)');
     await say('(Captain Haldane looks at his own raised hand for a long time. Then he lowers it.)');
     s.lowered = 1; for (let i = 0; i < 5; i++) { evRedrawOne('sol' + i); await wait(550); }
     await say('(One by one, the muskets come down.)');
     s.st = 9; await evReward(800, [['iron', 3], ['quill', 2], ['hearth', 1]]);
-  }
-  await evLeave('ANGER'); }
+  } }
+
 // =============================================================================
 //  AURA GRID — your aura has two axes: Light ↔ Shadow (how pleasant what you carry
 //  is) and Still ↔ Fierce (how much energy it has). Where you land, and which feeling
@@ -10533,8 +10939,14 @@ const SALT_V = REGION_VIBE({ sky:'#bfe0ea', fog:'#d0e8ee', fogNear:22, fogFar:58
   // inside the Sharyn Lighthouse: the round whitewashed base of the tower, the keeper's logbook, oilskins on a hook, the spiral stair going up
   regionRoom('saltmere', 'lh', [4, 3], { name:'Sharyn Lighthouse', sub:'Ninety-two steps', w:9, h:9, music:'saltmere', floor:['#8a8478', '#7e786c'], wall:'#f0ece0', light:{ sky:'#1a1a20', hemi:'#fff4dc', sun:1.0 },
     furn:[['spiral', 4, 3], ['desk', 1, 2], ['shelf', 7, 1], ['pallet', 7, 5], ['stove', 1, 5, { lit:true }]],
-    npcs:[npc('lh_stair', 4, 3, 'up', 'Spiral stair', null, () => climbToGallery(), { invisible:true })],
+    npcs:[npc('lh_stair', 4, 3, 'up', 'Spiral stair', null, () => climbToWatch(), { invisible:true })],
     note:{ x:1, y:2, text:'(The keeper\'s log, open on the desk. Forty years of the same three lines in the same hand.) "Lamp lit at dusk. Sea calm. No ships." And then, on the last page, in letters twice the size: "SHIPS."' } });
+  // 15 Dec (Blaine): "go upstairs twice" in the lighthouse. Halfway up, the keeper's watch room; the stair goes on up to the lamp
+  regionRoom('saltmere', 'lhw', [4, 3], { name:'Sharyn Lighthouse', sub:'The watch room', w:9, h:9, music:'saltmere', floor:['#8a8478', '#7e786c'], wall:'#f0ece0', light:{ sky:'#1a1a20', hemi:'#fff4dc', sun:1.0 },
+    furn:[['spiral', 4, 3], ['table', 6, 6], ['chair', 7, 6, { r:-Math.PI / 2 }], ['shelf', 1, 1], ['trunk', 7, 1], ['bed', 1, 5]],
+    npcs:[npc('lhw_stair', 4, 3, 'up', 'Spiral stair', null, () => lhWatchStair(), { invisible:true })],
+    note:{ x:6, y:6, dy:.65, text:'(A chart of the coast, held flat with four smooth stones. Every rock between here and the point is marked in red, and beside each one, in the keeper\'s small hand, a date and a ship\'s name.)' } });
+  { const M = MAPS.saltmere_inlhw; M.tiles[M.h - 1][4] = '#'; M.exit = () => null; }   // no door up here: the stair is the only way in or out
   const IN = i => MAPS['saltmere_in' + i].room;
   IN(0).npcs = [npc('keeper_lh', 5, 5, 'down', 'Keeper Ardis', lk('#2a3448', '#f3e7c9', SK[2], '#d8d0c0', ['beard', 'cap', 'longcoat']), talkLightKeeper)];
   IN(1).npcs = [npc('curio', 7, 5, 'down', 'Coralie', lk('#4f8a8a', '#f4cf5e', SK[3], '#141014', ['earrings', 'scarf']), async () => {
@@ -10600,8 +11012,17 @@ async function climbLighthouse() {
 }
 // Up the spiral stair and out onto the gallery: you're actually standing up there in Saltmere, by the lamp, and the view
 // swings slowly round the whole city and the sea while things happen. Then back down to the base.
+async function climbToWatch() {
+  await say('Sixty steps, around and around, the iron ringing under your feet.');
+  await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' });
+}
+async function lhWatchStair() {
+  const c = await ask('The spiral stair goes on up to the lamp, and back down to the door.', ['Climb up to the lamp', 'Go back down', 'Stay here']);
+  if (c === 0) return climbToGallery();
+  if (c === 1) { await say('Sixty steps back down, round and round.'); return changeMap({ map:'saltmere_inlh', x:4, y:4, dir:'down' }); }
+}
 async function climbToGallery() {
-  await say('Ninety-two steps, around and around, the iron ringing under your feet.');
+  await say('Thirty-two more steps, tighter and tighter, up toward the lamp.');
   await fadeTo(1, 500);
   await changeMap({ map:'saltmere', x:4, y:4, dir:'down' });
   const R = .78 * LH_SCALE, top = 5.32 * LH_SCALE, cx = 4, cz = 2.3;             // the tower's centre (3x2 piece at 3,2, nudged back) and the gallery floor
@@ -10617,7 +11038,7 @@ async function climbToGallery() {
   } finally {
     orbit = false; await fadeTo(1, 500);
     if (keeper) world.remove(keeper); P.scale.setScalar(sc0); RIDE_Y = null; mv.yaw = null; camFree = null; CAM_TILT = null; camQ = q0; camZoom = z0;
-    await changeMap({ map:'saltmere_inlh', x:4, y:5, dir:'down' }); await fadeTo(0, 500);
+    await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await fadeTo(0, 500);
   }
 }
 async function galleryEvents(setKeeper) {
@@ -13413,7 +13834,7 @@ function fixBeds(id) { const M = MAPS[id], d = M.room || {}, m = M.tiles; const 
     if ((p.r || 0) === 0 && ok(x, y + 1)) { m[y + 1][x] = 'o'; p.tiles = [x, y, 1, 2]; continue; }
     for (const [r, a, b] of [[Math.PI, x, y - 1], [Math.PI / 2, x + 1, y], [-Math.PI / 2, x - 1, y]]) if (ok(a, b)) { p.r = r; m[b][a] = 'o'; break; } } }
 
-for (const id in MAPS) { if (!MAPS[id] || MAPS[id].kind !== 'inside') continue; if (isHomeRoom(id)) furnishHome(id); else if (!/^(saltmere_inlh|r_pinewind_in0)$/.test(id) && id !== DND_ID) fixBeds(id); }
+for (const id in MAPS) { if (!MAPS[id] || MAPS[id].kind !== 'inside') continue; if (isHomeRoom(id)) furnishHome(id); else if (!/^(saltmere_inlhw?|r_pinewind_in0)$/.test(id) && id !== DND_ID) fixBeds(id); }
 // =============================================================================
 //  ANIMALS — only out past the Welkin's edge (the Coast Road, Saltmere, the
 //  Pinewind, Holdfast, the Dustline, Cobb Hollow). Inside the Welkin the Manifs
@@ -16691,9 +17112,16 @@ function oddGlowOn(e) {
   ring.rotation.x = -Math.PI / 2; ring.position.y = .05;
   const pool = new THREE.Mesh(new THREE.CircleGeometry(.5 * s, 40), new THREE.MeshBasicMaterial({ color:ODD_C, transparent:true, opacity:.22, depthWrite:false }));
   pool.rotation.x = -Math.PI / 2; pool.position.y = .04;
-  const light = new THREE.PointLight(ODD_C, 1.4, 5 * s, 1.6); light.position.y = 1 * s;
-  g.add(pool, ring, halo, light); host.add(g);
+  g.add(pool, ring, halo); host.add(g);
+  // 16 Dec: the area's spare light, not a new one (a new light rebuilds every surface at once: a freeze)
+  const L = ODD_L.find(l => oddLive(l) && (!l.userData.host || !oddLive(l.userData.host)));
+  if (L) { L.userData.host = g; L.userData.y = 1 * s; L.color.set(ODD_C); L.distance = 5 * s; L.decay = 1.6; L.intensity = 1.4; oddLightAt(L); }
+  else { const light = new THREE.PointLight(ODD_C, 1.4, 5 * s, 1.6); light.position.y = 1 * s; g.add(light); }   // a second one at once: as before
 }
+// 16 Dec: one spare light per area, dark until a glow needs it. It follows its Manif and goes dark when the Manif is gone.
+const oddLive = g => { let a = g; while (a) { if (a === worldScene) return true; a = a.parent; } return false; };
+function oddLightAt(L) { const g = L.userData.host; if (!g) return; g.updateWorldMatrix(true, false); const p = new THREE.Vector3().setFromMatrixPosition(g.matrixWorld); L.position.set(p.x, p.y + L.userData.y, p.z); if (L.parent && L.parent !== worldScene) L.parent.updateWorldMatrix(true, false), L.parent.worldToLocal(L.position); }
+setInterval(() => { for (const L of ODD_L) { const g = L.userData.host; if (!g) continue; if (!oddLive(g)) { L.userData.host = null; L.intensity = 0; } else oddLightAt(L); } }, 250);
 { const _mk = evMarkOn; evMarkOn = function (e) { _mk(e); try { questOrbOn(e); } catch (_) {} try { oddGlowOn(e); } catch (_) {} }; }
 { const _bw = buildWorld; buildWorld = function (...a) { ORBS.length = 0; return _bw.apply(this, a); }; }
 
@@ -18136,6 +18564,17 @@ function mkFoe(m, pos) { const max = Math.round(maxHp(m) * (1 + .2 * B.chorus.le
 function useFoe(g) { if (B.cur) B.cur.def = B.foeDef; B.cur = g; B.foe = g.m; B.foeMax = g.max; B.foeModel = g.model; B.foeDef = g.def; FOE_POS.copy(g.pos); }
 const aliveFoes = () => B.group ? B.group.filter(g => g.m.hp > 0) : [];
 const foesLeft = () => B.group ? aliveFoes().length > 0 || B.reserve.length > 0 : B.foe.hp > 0;
+// 16 Dec (Blaine): "When 2 manifs band together on one attack, don't have the player choose which manif those should attack, since they will attack all opponents."
+// True when an Expression of this feeling would fuse with one already chosen this turn (and no other pair has fused yet), with more than one foe standing.
+function bandsAll(acts, type) { if (!type || aliveFoes().length < 2) return false; const atks = acts.filter(a => a.kind === 'move' && MOVES[a.mv].pow);
+  for (let x = 0; x < atks.length; x++) for (let y = x + 1; y < atks.length; y++) if (dyadOf(MOVES[atks[x].mv].type, MOVES[atks[y].mv].type)) return false;
+  return atks.some(a => dyadOf(MOVES[a.mv].type, type)); }
+// The first of the two can't know yet: when a Manif still to choose could band with this Expression, its target waits until
+// everyone has chosen, and it's only asked for if no fusion came of it.
+function mayBand(acts, type, later) { if (!type || aliveFoes().length < 2) return false; const atks = acts.filter(a => a.kind === 'move' && MOVES[a.mv].pow);
+  for (let x = 0; x < atks.length; x++) for (let y = x + 1; y < atks.length; y++) if (dyadOf(MOVES[atks[x].mv].type, MOVES[atks[y].mv].type)) return false;
+  if (atks.some(a => dyadOf(MOVES[a.mv].type, type))) return false;
+  return later.some(m2 => !B.numb.has(m2) && m2.moves.some(k => MOVES[k] && MOVES[k].pow && dyadOf(MOVES[k].type, type))); }
 async function chooseTarget(label) {
   const al = aliveFoes(); if (al.length < 2) return al[0] || null;
   const c = await choose(al.map(g => ({ label:nm(g.m), sub:`${Math.round(g.m.hp / g.max * 100)}% · ${TYPES[typeOf(g.m)].name}` })).concat([{ label:'← Back' }]),
@@ -18309,7 +18748,9 @@ async function battleTurn() {
     // 6 Dec (Blaine: "less long. People will get bored, skim and miss details"): the same lessons, one short idea per box
     await say('(Each turn, choose a move for every Manif in your Chorus. The top four are Expressions: they wear down the other Manif\'s Health, and "strong" lands best.)');
     await say('("Reach Out" fills Understanding. At 100%, the Manif can stay with you. If its Health runs out first, the card shows your chance to keep it. "Guard" halves what it takes this turn, "Item" uses your Bag, and "Step away" leaves.)'); }
-  for (let i = 0; i < active.length;) {
+  let i0 = 0;
+  pick: for (;;) {
+  for (let i = i0; i < active.length;) {
     const m = active[i]; B.acting = m; renderBHUD();
     // Fixed slots, so nothing shifts when a Manif learns something new:
     //   rows 1-2: four attack slots · row 3: support move, Reach Out · row 4: Guard, Item · row 5: Step away
@@ -18325,7 +18766,7 @@ async function battleTurn() {
     if (B.opt.feelOnly && c === nmv + 3) { const t = await ashCallOn(); if (!t) continue; acts.push({ m, kind:'help', who:t }); i++; continue; }
     if (c === -1 || (c === nmv + 3 && i > 0)) { i--; acts.pop(); continue; }
     if (numb && c === nmv + 4) { acts.push({ m, kind:'pass' }); i++; continue; }
-    if (c < nmv) { const key = SL[c]; if (!key || !m.moves.includes(key)) continue; const mv = MOVES[key]; let tgt = null; if (B.group && (mv.pow || mv.fx === 'foedef-')) { tgt = await chooseTarget(mv.name); if (!tgt) continue; } acts.push({ m, kind:'move', mv:key, tgt }); }
+    if (c < nmv) { const key = SL[c]; if (!key || !m.moves.includes(key)) continue; const mv = MOVES[key]; let tgt = null; let defer = false; if (B.group && (mv.pow || mv.fx === 'foedef-') && !(mv.pow && bandsAll(acts, mv.type))) { if (mv.pow && mayBand(acts, mv.type, active.slice(i + 1))) defer = true; else { tgt = await chooseTarget(mv.name); if (!tgt) continue; } } acts.push({ m, kind:'move', mv:key, tgt, defer }); }
     else if (c === nmv) { let tgt = null; if (B.group) { tgt = await chooseTarget('Reach Out'); if (!tgt) continue; } acts.push({ m, kind:'reach', tgt }); }
     else if (c === nmv + 1) acts.push({ m, kind:'guard' });
     else if (c === nmv + 2) {
@@ -18347,6 +18788,13 @@ async function battleTurn() {
     }
     i++;
   }
+  { let pr = null; const at = acts.filter(a => a.kind === 'move' && MOVES[a.mv].pow);
+    out16: for (let x = 0; x < at.length; x++) for (let y = x + 1; y < at.length; y++) if (dyadOf(MOVES[at[x].mv].type, MOVES[at[y].mv].type)) { pr = [at[x], at[y]]; break out16; }
+    let back = -1;
+    for (const a of acts) { if (!a.defer) continue; a.defer = false; if (pr && pr.includes(a)) continue;
+      B.acting = a.m; renderBHUD(); const t = await chooseTarget(`${nm(a.m)}: ${MOVES[a.mv].name}`); if (!t) { back = acts.indexOf(a); break; } a.tgt = t; }
+    if (back >= 0) { i0 = back; acts.length = back; continue pick; } }
+  break; }
   B.acting = null;
   for (const a of acts) if (a.kind === 'guard') B.guard.add(a.m);
   renderBHUD();
@@ -19771,7 +20219,7 @@ const gameDay = () => Math.floor((S.mins || 0) / 1440);
     if (wait > 0) return say(`Herald: ${P.wins ? 'Our champion!' : 'Back for more?'} The next Proving is in ${wait === 1 ? 'one day' : wait + ' days'}. Evander's already training for it.`);
     await say('Herald: It\'s Proving week! Three bouts, friendly rules, and Evander waiting at the end. The whole town\'s turned out.');
     if (await ask('Enter this week\'s Proving?', ['Enter', 'Not now']) !== 0) return;
-    const lv = d => window.IA_TEST ? 30 : Math.max(evLv('CONFIDENCE') + d, npcLv(d));
+    const lv = d => Math.min(evLv('CONFIDENCE'), Math.max(evLv('CONFIDENCE') + d, npcLv(d)));   // 15 Dec: never above 5 under Highcrest's Heart
     const bouts = [['Dace Morrow', 'Herald: First bout! Dace Morrow, quarry foreman, still undefeated against mules!', [[spAt('CONFIDENCE', 1, 0), lv(-2)]]],
       ['Hilde Garrow', 'Herald: Second bout! Hilde Garrow, who still hasn\'t apologised for anything!', [[spAt('CONFIDENCE', 1, 1), lv(-1)], [spAt('CONFIDENCE', 1, 2), lv(-1)]]],
       ['Evander', 'Herald: The final! Evander, champion of Highcrest!', [[spAt('CONFIDENCE', 2, 0), lv(0)], [spAt('CONFIDENCE', 2, 1), lv(1)]]]];
@@ -21079,6 +21527,8 @@ function warmDraw() {
   const t0 = performance.now(), off = [];
   activeScene.traverse(o => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine || o.isSprite)) { o.frustumCulled = false; off.push(o); } });
   try { post.render(activeScene, activeCam, WASH.time.value); } finally { for (const o of off) o.frustumCulled = true; }
+  // 16 Dec: and whatever is hidden just now (it shows later, mid-walk, and would pause the game while it's built)
+  { const prev = renderer.getRenderTarget(); try { renderer.setRenderTarget(post.warmTarget()); renderer.compile(activeScene, activeCam); } catch (e) {} finally { renderer.setRenderTarget(prev); } }
   PERF.warmLast = { ms:Math.round(performance.now() - t0), parts:off.length };
   return true;
 }
@@ -22197,7 +22647,7 @@ const SMOOTH = { cap:true, adapt:true, ratio:null, base:null, floor:1, failed:ne
 { const raw = [], ivs = []; let lastRaf = 0, lastRun = 0, quietUntil = 0, sum = 0, lastMap = null, fadeEl = null;
   const med = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
   const setRatio = r => { r = Math.round(r * 100) / 100; if (r === renderer.getPixelRatio()) return;
-    renderer.setPixelRatio(r); try { resize(); } catch (e) {} SMOOTH.ratio = r; SMOOTH.steps++; ivs.length = 0; sum = 0; };
+    renderer.setPixelRatio(r); try { resize(); } catch (e) {} try { post.render(activeScene, activeCam, MOTION_T); } catch (e) {}   /* 16 Dec (Blaine's flicker video): a resize empties the canvas; draw again at once so no blank frame ever shows */ SMOOTH.ratio = r; SMOOTH.steps++; ivs.length = 0; sum = 0; };
   const _lb = loopBody;
   loopBody = function (now) {
     // how often does this screen refresh?
@@ -22316,7 +22766,8 @@ function updateWorld(dt, t) {
     m.life -= dt * .7; m.x += m.vx * dt; m.y += m.vy * dt; m.z += m.vx * dt * .5; arr[i * 3] = m.x; arr[i * 3 + 1] = m.y; arr[i * 3 + 2] = m.z;
   });
   W.motes.geometry.attributes.position.needsUpdate = true;
-  if (scene === 'world') { if (!RIDE.on) { camTarget.set(px, py, pz); updateCamera(dt); } }   // while riding, rideTick alone moves the camera (two targets fought and shook the screen)
+  if (scene === 'world' && EVSC[S.map]) evStageTick(dt, t);
+  if (scene === 'world') { if (!RIDE.on) { const lk = EVSC[S.map] && EV_STAGE.look; camTarget.set(lk ? px + (lk[0] - px) * .5 : px, py, lk ? pz + (lk[1] - pz) * .5 : pz); updateCamera(dt); } }   // while riding, rideTick alone moves the camera (two targets fought and shook the screen)
   else if (scene === 'tour' && TOUR.on) tourCam(dt);
   else { const a = .6, cx = (M.w - 1) / 2, cz = (M.h - 1) / 2;   /* the title view barely drifts (about nine minutes a turn), and stands still with Reduce motion (28 Nov) */ camera.position.set(cx + Math.sin(a) * 16, 9, cz + Math.cos(a) * 16); camera.lookAt(cx, 0, cz); worldSky.position.copy(camera.position); }
 }
