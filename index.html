@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="ia-build" content="2026-12-17T0222Z">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ink &amp; Aura</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2a170a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7350,9 +7351,11 @@ async function openMenu() {
     // 29 Nov: Bag and Map sit under the Satchel; Sound, View and Controls live together under Settings
     const mo = ['Carried', { label:'Satchel', sub:'Manifs you keep but aren\'t carrying' }, { label:'Bag', sub:`${S.marks || 0} Marks` }, { label:'Map', sub:'The whole world' }, 'Codex', 'Aura', 'Journal', 'Save', { label:'Settings', sub:'Sound, view and controls' }, 'Credits', 'Close'];
     if (TEST_BUILD) mo.splice(10, 0, { label:'Jump to…', sub:'Test build only: any place, person or story point' });   // 9 Dec: the tester jump panel (never in the live game)
+    if (TEST_BUILD) mo.splice(11, 0, { label:'Show update note', sub:'Test build only: see the new-version note while you walk' });   // 17 Dec (never in the live game)
     const c = await choose(mo, { start: openMenu.last || 0, layout: 'center' });   // 5 Dec: centred on desktop too, like on phones (Blaine)
     if (c < 0 || c === mo.length - 1) return;
     if (TEST_BUILD && c === 10) { if (await testJump()) return; continue; }
+    if (TEST_BUILD && c === 11) { updPreview(); return; }
     openMenu.last = c;
     if (c === 9) { $('#hud').classList.add('hidden'); await showCredits(); $('#hud').classList.remove('hidden'); continue; }
     if (c === 8) { await settingsMenu(); continue; }
@@ -23502,10 +23505,28 @@ async function testStockStart() {
   await say('(Test build: no introductions. Your Manifs are all at Lv 200, five more walk with you, and every other Manif is waiting in your Satchel.)');
   await thanksLetter();
 }
+// 17 Dec (Blaine: "Can we make sure it saves"). TEST BUILD ONLY: the update note's Reload keeps your journey across that one reload,
+// so the test build behaves like the real game (save, reload, Continue). It is cleared as soon as the title reads it; the test build still keeps no save file.
+const TEST_RELOAD_KEY = 'inkaura_test_reload', TEST_RELOAD_NAME = 'IA_TEST_RELOAD:';
+function testReloadKeep() { if (!TEST_BUILD || !S || !S.party || !S.party.length) return false;
+  let js; try { js = JSON.stringify(S, (k, v) => k.startsWith('_') ? undefined : v); } catch (e) { return false; }
+  let ok = false; try { sessionStorage.setItem(TEST_RELOAD_KEY, js); ok = sessionStorage.getItem(TEST_RELOAD_KEY) === js; } catch (e) {}
+  if (!ok) { try { window.name = TEST_RELOAD_NAME + js; ok = window.name === TEST_RELOAD_NAME + js; } catch (e) {} }
+  return ok; }
+function testReloadTake() { if (!TEST_BUILD) return null; let js = null;
+  try { js = sessionStorage.getItem(TEST_RELOAD_KEY); sessionStorage.removeItem(TEST_RELOAD_KEY); } catch (e) {}
+  try { if (typeof window.name === 'string' && window.name.startsWith(TEST_RELOAD_NAME)) { if (!js) js = window.name.slice(TEST_RELOAD_NAME.length); window.name = ''; } } catch (e) {}
+  try { return js ? JSON.parse(js) : null; } catch (e) { return null; } }
 async function testTitle() {
   S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
   $('#title').classList.remove('hidden'); $('#hud').classList.add('hidden'); $('#tools').classList.add('hidden');
   titleComfort(); await fadeTo(0, 600); await titleGate();
+  const kept = testReloadTake();
+  if (kept) {   // 17 Dec: back from the update note's Reload, as testers will be: Continue picks up where you were
+    const k = await choose([{ label:'Continue', sub:'Where you were before Reload' }, { label:'Test checkpoints', sub:'Pick a starting point instead' }], { layout:'center', cancel:false });
+    if (k === 0) { await fadeTo(1, 400); heroCardOff(); $('#title').classList.add('hidden'); S = kept; if (S.flags.restored) applyRestored(); buildWorld(S.map); scene = 'world'; $('#hud').classList.remove('hidden'); $('#tools').classList.remove('hidden'); playMusic(themeFor(S.map));
+      await fadeTo(0, 400); toast(MAPS[S.map].name, 'Welcome back'); return; }
+  }
   const c = await choose([{ label:'Before the final battle', sub:'All 10 Hearts settled · every Manif Lv 200' }, { label:'After the light ending', sub:'The world restored · every Manif Lv 200' }, { label:'After the dark ending', sub:'The Grand Chord sung · every Manif Lv 200' }, { label:'Start of the game, stocked', sub:'A new journey · every Manif Lv 200' }, { label:'New Journey', sub:'From the very beginning' }, { label:'Credits' }], { layout:'center', cancel:false });
   if (c === 5) { await showCredits(); return testTitle(); }   // 5 Dec: title stays up under the credits (no flash of the world)
   if (c > 2) $('#title').classList.add('hidden');
@@ -23665,6 +23686,56 @@ window.__ia = { ev:code => eval(code), get S() { return S; }, get AC() { return 
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), toon('#efe6d2')); floor.rotation.x = -Math.PI / 2; floor.position.set(S.x, gy, S.y); floor.receiveShadow = true; world.add(floor);
     list.forEach((sp, i) => { const g = buildManif(sp, { scale:1 }); const c = i % cols, r = Math.floor(i / cols); g.position.set(S.x + (c - (cols - 1) / 2) * 1.5, gy + .55, S.y + (r - (rows - 1) / 2) * 2.8); world.add(g); W.wilds.push({ g, sp, t:1, next:1e9 }); });
     camera.position.set(S.x, gy + 2.2 + rows * 2.2, S.y + cols * 1.15 + rows * 1.2); camera.lookAt(S.x, gy + .2, S.y + .3); return list; }, echo:(sp) => { const m = newManif(sp, 10); return [personaLine(m), ...echoesOf(m)]; }, hush:() => runScript(talkHush), jobs:() => S.jobs, lineup:() => { scene = 'lineup'; ['m','f','nb'].forEach((k, i) => { const h = buildHero(k); h.position.set(S.x - 1.1 + i * 1.1, groundY(S.x, S.y + 1), S.y + 1); world.add(h); }); W.player.visible = false; camera.position.set(S.x, 1.6, S.y + 4.2); camera.lookAt(S.x, .85, S.y + 1); }, heart:t => runScript(() => talkHeart(t)), gates:() => GATES, zoom:d => cycleZoom(d), audio:{ SCORES, playInst, drumHit }, dbg:{ MAPS, ents, ROUTES, SOLID, S:() => S, autosave }, mood:MOOD };
+// ---- 13 Dec (Blaine: "Only the update note"): a calm note when a newer version of the game has gone live -------------
+// When the app comes back to the front (at most once every 5 minutes), it quietly asks for the live page (when nothing changed the server answers "same as before" and
+// almost nothing is downloaded) and compares its build mark (the ia-build tag near the top of the file) with the one this copy was loaded with. If they differ,
+// a small parchment note fades in at the top, but only while you're walking about: never in a battle, a conversation, a menu,
+// a fade or on the title screen; it waits for a quiet moment. Reload saves first, then reloads. Later hides it for this session.
+// No flashing: the note fades in over 0.6 s and stays still. Nothing runs per frame; one small check, then nothing.
+// Test build: there is no live site to compare against, so it never checks. Coming back to the tab shows a preview of the
+// note once per session (marked as a preview), and its Reload button does nothing but say what it would do.
+const UPD = { mine:(() => { try { return (document.querySelector('meta[name="ia-build"]') || {}).content || ''; } catch (e) { return ''; } })(),
+  last:0, pend:null, skip:'', poll:0, el:null, preview:false, previewed:false, hidAt:0 };
+function updQuiet() {
+  if (scene !== 'world' || busy || UI.dlg || UI.cho || UI.list || UI.sheetStatic) return false;
+  try { if (typeof menuOpen === 'function' && menuOpen()) return false; } catch (e) {}
+  try { if (!$('#sheet').classList.contains('hidden')) return false; const f = $('#fade'); if (f && +getComputedStyle(f).opacity > .02) return false; } catch (e) { return false; }
+  return true; }
+function updHide() { const el = UPD.el; if (!el) return; UPD.el = null; el.style.opacity = 0; setTimeout(() => el.remove(), 600); }
+function updShow() {
+  if (UPD.el) return; const el = document.createElement('div'); el.id = 'updNote'; el.className = 'card';
+  el.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);left:50%;transform:translateX(-50%);z-index:39;width:min(380px,90vw);padding:12px 16px 12px;font:600 15px/1.4 "Nunito Sans",system-ui,sans-serif;color:var(--ink);opacity:0;transition:opacity .6s ease';
+  el.innerHTML = `${UPD.preview ? '<div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin-bottom:4px">TEST BUILD PREVIEW</div>' : ''}<div>A new version of Ink &amp; Aura is ready.</div>`
+    + `<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px"><button class="tb" data-k="later" style="padding:0 16px">Later</button><button class="tb" data-k="reload" style="padding:0 16px">Reload</button></div>`;
+  el.addEventListener('pointerdown', e => e.stopPropagation()); el.addEventListener('touchstart', e => e.stopPropagation(), { passive:true });
+  el.addEventListener('click', e => { e.stopPropagation(); const k = e.target && e.target.dataset && e.target.dataset.k; if (!k) return;
+    if (k === 'later') { UPD.skip = UPD.pend; UPD.pend = null; updHide(); return; }
+    if (TEST_BUILD) {   // the test build has no save file, so it keeps the journey just for this one reload (17 Dec)
+      if (!testReloadKeep()) { try { toast('Couldn\'t keep your journey here', 'So nothing reloaded. You can keep playing.'); } catch (_) {} return; }
+      UPD.pend = null; updHide(); setTimeout(() => location.reload(), 150); return; }
+    let ok = true; try { if (scene === 'world' && introDone() && !(S.flags && (S.flags.ruin || S.flags.ruinEnd))) ok = saveGame(); } catch (_) { ok = false; }
+    if (!ok) { try { toast('Couldn\'t save just now', 'So nothing reloaded. Try Reload again in a moment.'); } catch (_) {} return; }   // 17 Dec: never reload without the save
+    UPD.pend = null; updHide(); setTimeout(() => location.reload(), 150); });
+  document.body.appendChild(el); UPD.el = el; requestAnimationFrame(() => requestAnimationFrame(() => { if (UPD.el === el) el.style.opacity = 1; })); }
+function updWatch() {   // waits for a quiet moment; hides the note again if a battle or a talk starts while it's up
+  if (UPD.poll) return;
+  UPD.poll = setInterval(() => { if (!UPD.pend) { clearInterval(UPD.poll); UPD.poll = 0; updHide(); return; }
+    if (document.hidden) return; if (updQuiet()) updShow(); else updHide(); }, 1500); }
+async function updCheck() {
+  if (TEST_BUILD || !UPD.mine || !/^https?:$/.test(location.protocol)) return;
+  const now = Date.now(); if (now - UPD.last < 5 * 60 * 1000) return; UPD.last = now;
+  try { const r = await fetch('index.html', { cache:'no-cache' }); if (!r.ok) return;
+    const head = (await r.text()).slice(0, 8192), m = head.match(/<meta name="ia-build" content="([^"]*)"/);
+    const theirs = m && m[1]; if (!theirs || theirs === UPD.mine || theirs === UPD.skip) return;
+    UPD.pend = theirs; updWatch(); } catch (e) {} }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { UPD.hidAt = Date.now(); return; }
+  if (TEST_BUILD) { if (!UPD.previewed && UPD.hidAt && Date.now() - UPD.hidAt > 1500) { UPD.previewed = true; UPD.preview = true; UPD.pend = 'preview'; updWatch(); } return; }
+  updCheck(); });
+// 17 Dec (Blaine: "Is there a way for me to see how it works mid game too?"): the tester menu's "Show update note" queues the
+// same note (marked as a preview) so it fades in at the next quiet moment while you walk, exactly where and when testers would see it.
+// TEST BUILD ONLY: the menu entry exists only when TEST_BUILD is on, and this returns at once otherwise.
+function updPreview() { if (!TEST_BUILD) return; if (UPD.el) { const el = UPD.el; UPD.el = null; el.remove(); } UPD.preview = true; UPD.previewed = true; UPD.pend = 'preview'; updWatch(); }
 (async () => {
   try { await Promise.race([document.fonts.ready, wait(2500)]); } catch (e) {}
   requestAnimationFrame(loop);
