@@ -211,7 +211,8 @@ body.running #pad .k[data-k="b"]{background:rgba(232,184,74,.55);color:var(--ink
 #banner{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(.6);font:clamp(40px,10vw,72px) 'IM Fell English',serif;color:#fff2c2;text-shadow:0 0 30px rgba(255,200,90,.95),0 0 4px #1b1512;opacity:0;z-index:17;pointer-events:none;transition:opacity .35s cubic-bezier(.2,1.6,.4,1),transform .35s cubic-bezier(.2,1.6,.4,1);white-space:nowrap;text-align:center;max-width:94vw}
 #banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #banner small{display:block;font:800 13px 'Nunito Sans';letter-spacing:3px;color:#1b1512;text-shadow:0 0 10px #f3e7c9;text-transform:uppercase}
-#ending{position:fixed;inset:0;z-index:33;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#2e2430,#120e0c 75%);padding:16px;overflow:auto}
+#ending{position:fixed;inset:0;z-index:33;display:flex;align-items:flex-start;justify-content:flex-start;background:radial-gradient(ellipse at 50% 35%,#2e2430,#120e0c 75%);padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:auto;box-sizing:border-box;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+#ending>#ecard{margin:auto}
 #ecard{width:min(640px,96vw);display:flex;gap:18px;align-items:center;padding:22px 22px 18px;animation:rise .6s ease}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #ecard img{width:min(150px,28vw);flex:none;filter:drop-shadow(0 8px 10px rgba(27,21,18,.35))}
@@ -18993,6 +18994,25 @@ async function oppBeam(a, b) {
   battleScene.remove(beam);
 }
 const chorusActive = () => B.chorus.filter(m => m.hp > 0);
+// 17 Dec: Swap. The carried Manifs who aren't in the Chorus and can still stand, minus any already called in this turn.
+const swapBench = (acts = []) => B ? S.party.filter(p => p.hp > 0 && !B.chorus.includes(p) && !acts.some(a => a.kind === 'swap' && a.to === p)) : [];
+async function chooseSwap(m, bench) {
+  const f = B.final ? null : B.foe, row = p => { const ft = f && f.hp > 0 ? typeOf(f) : null, pt = typeOf(p);
+    const mu = ft ? (isOpp(pt, ft) ? ` · strong vs ${nm(f)}` : pt === ft ? ` · weak vs ${nm(f)}` : '') : '';
+    return { label:nm(p), pill:pt, sub:`Lv ${p.lvl} · ${p.hp}/${maxHp(p)}${mu}` }; };
+  const pi = await choose(bench.map(row).concat([{ label:'Back' }]), { cancel:true, onSel:j => setDlg(j < bench.length ? `${nm(bench[j])} takes ${nm(m)}'s place. ${nm(m)} rests beside you. Swapping uses ${nm(m)}'s turn.` : 'Back to the Expressions.', true) });
+  UI.dlg = null;
+  return pi >= 0 && pi < bench.length ? bench[pi] : null;
+}
+async function doSwap(out, to) {
+  const i = B.chorus.indexOf(out); if (i < 0 || out.hp <= 0 || to.hp <= 0 || B.chorus.includes(to)) return;
+  const g = B.models.get(out); sfx('tick');
+  if (g) { const y0 = g.position.y; await tween(320, k => { g.scale.setScalar(.95 * (1 - k * .85)); g.position.y = y0 - k * .4; }); battleScene.remove(g); disposeTree(g); }
+  B.models.delete(out); B.numb.delete(out); B.atk.delete(out); B.def.delete(out);   // stepping back clears what the battle did to it
+  B.chorus[i] = to; B.fought.add(to); placeChorusModel(to, i);
+  const h = B.models.get(to); if (h) await tween(320, k => h.scale.setScalar(.95 * (.15 + k * .85)));
+  renderBHUD(); await say(`${nm(out)} steps back to rest, and ${nm(to)} steps into the Chorus.`);
+}
 function placeChorusModel(m, i) {
   const old = B.models.get(m); if (old) battleScene.remove(old);
   const g = plainInk(buildManif(m.sp, { scale:.95 })); g.position.copy(SLOTS[i]); g.rotation.y = Math.PI + (i - 1) * -.25; battleScene.add(g); B.models.set(m, g);
@@ -19113,11 +19133,16 @@ async function battleTurn() {
     opts.push({ label:'Item', sub: its.length ? `${its.length} kinds` : 'none', disabled:!its.length });
     if (numb && !its.length) { acts.push({ m, kind:'pass' }); i++; continue; }   // numb and nothing in the Bag: it just stands there
     opts.push(i > 0 && !B.opt.feelOnly ? { label:'← Back' } : B.opt.feelOnly ? { label:'Call on…', sub:`${ashHelpers().filter(t => ashLeft(t) > 0).length} with you` } : { label:'Step away', sub: B.final ? 'no way back' : 'leave', disabled:B.final });   // 2 Dec: in the Ash battle, the people you helped
+    // 17 Dec (Blaine: "allow for players to swap manifs during a battle"): Swap sits in the spot beside Step away.
+    // It uses this Manif's turn; the one coming in steps up before anyone moves and acts from next turn.
+    const bench = swapBench(acts);
+    opts.push({ label:'Swap', sub: bench.length ? `${bench.length} waiting` : 'none waiting', disabled:!bench.length });
     if (numb) opts.push({ label:'Skip', sub:'let it stand this turn' });   // 29 Nov: a numb Manif can pass instead of using an item
     const c = await choose(opts, { layout:'grid', cancel: i > 0 }), nmv = SL.length;
+    if (c === nmv + 4) { const to = await chooseSwap(m, bench); if (!to) continue; acts.push({ m, kind:'swap', to }); i++; continue; }
     if (B.opt.feelOnly && c === nmv + 3) { const t = await ashCallOn(); if (!t) continue; acts.push({ m, kind:'help', who:t }); i++; continue; }
     if (c === -1 || (c === nmv + 3 && i > 0)) { i--; acts.pop(); continue; }
-    if (numb && c === nmv + 4) { acts.push({ m, kind:'pass' }); i++; continue; }
+    if (numb && c === nmv + 5) { acts.push({ m, kind:'pass' }); i++; continue; }
     if (c < nmv) { const key = SL[c]; if (!key || !m.moves.includes(key)) continue; const mv = MOVES[key]; let tgt = null; let defer = false; if (B.group && (mv.pow || mv.fx === 'foedef-') && !(mv.pow && bandsAll(acts, mv.type))) { if (mv.pow && mayBand(acts, mv.type, active.slice(i + 1))) defer = true; else { tgt = await chooseTarget(mv.name); if (!tgt) continue; } } acts.push({ m, kind:'move', mv:key, tgt, defer }); }
     else if (c === nmv) { let tgt = null; if (B.group) { tgt = await chooseTarget('Reach Out'); if (!tgt) continue; } acts.push({ m, kind:'reach', tgt }); }
     else if (c === nmv + 1) acts.push({ m, kind:'guard' });
@@ -19148,6 +19173,8 @@ async function battleTurn() {
     if (back >= 0) { i0 = back; acts.length = back; continue pick; } }
   break; }
   B.acting = null;
+  for (const a of acts) if (a.kind === 'swap') await doSwap(a.m, a.to);
+  for (let k = acts.length - 1; k >= 0; k--) if (acts[k].kind === 'swap') acts.splice(k, 1);
   for (const a of acts) if (a.kind === 'guard') B.guard.add(a.m);
   renderBHUD();
   let dyad = null; const atks = acts.filter(a => a.kind === 'move' && MOVES[a.mv].pow);
