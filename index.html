@@ -4104,7 +4104,11 @@ const SET = {
   table(p) { const g = new THREE.Group(); sBox(g, .9, .06, .6, '#6a4a32', 0, .62, 0); for (const [x, z] of [[-.38, -.24], [.38, -.24], [-.38, .24], [.38, .24]]) sBox(g, .05, .6, .05, '#5a3a24', x, .3, z, { ink:0 }); if (p.tip) g.rotation.z = 1.2; return g; },
   shelf(p) { const g = new THREE.Group(); sBox(g, .9, 1.5, .34, '#5a3a24', 0, .75, -.2); for (let k = 0; k < 3; k++) for (let i = 0; i < 4; i++) if (hsh(p.x, k, i) < .7) sBox(g, .12, .26, .2, pickA(['#a8452f', '#4f5f80', '#d9c6a0', '#5f8a3e']), -.3 + i * .2, .4 + k * .45, -.12, { ink:0 }); return g; },
   bed(p) { const g = new THREE.Group(); sBox(g, .8, .32, 1.6, '#5a3a24', 0, .16, .3); sBox(g, .74, .14, 1.5, p.c || '#b8a888', 0, .38, .3); sBox(g, .5, .1, .28, '#efe6d2', 0, .48, -.3); return g; },
-  stove(p) { const g = new THREE.Group(); sBox(g, .7, .7, .6, '#2a2624', 0, .35, 0); sCyl(g, .08, .08, 1.4, '#2a2624', .2, 1.3, -.1); if (p.lit) { const gl = glow('#ff8a3a', .8, .5); gl.position.set(0, .3, .32); g.add(gl); } return g; },
+  stove(p) { const g = new THREE.Group(); sBox(g, .7, .7, .6, '#2a2624', 0, .35, 0); sCyl(g, .08, .08, 1.4, '#2a2624', .2, 1.3, -.1);
+    if (p.kettle) { const k = new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 10), toon('#7a8088', { surf:'metal' })); k.scale.set(1, .8, 1); k.position.set(-.1, .8, .06); g.add(k);   // 16 Dec: the kettle Mr Hale asked for, still on the stove
+      const sp = new THREE.Mesh(new THREE.CylinderGeometry(.018, .03, .16, 8), toon('#7a8088', { surf:'metal' })); sp.position.set(.04, .84, .06); sp.rotation.z = -1.0; g.add(sp);
+      const hd = new THREE.Mesh(new THREE.TorusGeometry(.08, .014, 6, 14, Math.PI), toon('#3a3434')); hd.position.set(-.1, .88, .06); g.add(hd);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, .03, 8), toon('#3a3434')); lid.position.set(-.1, .91, .06); g.add(lid); } if (p.lit) { const gl = glow('#ff8a3a', .8, .5); gl.position.set(0, .3, .32); g.add(gl); } return g; },
   desk(p) { const g = SET.table(p); sBox(g, .3, .22, .2, '#d9c6a0', .2, .76, 0, { ink:0 }); sCyl(g, .04, .04, .12, '#ffd98a', -.3, .72, 0, null, { ink:0, mo:{ emissive:new THREE.Color('#ffb060'), emissiveIntensity:.6 } }); return g; },
   rubble(p) { const g = new THREE.Group(); for (let i = 0; i < 4; i++) { const r = hsh(p.x, p.y, i); sBall(g, .18 + r * .2, '#6a6058', (r - .5) * .8, .1, (hsh(p.x, p.y, i + 3) - .5) * .8, [1, .6, 1], { lump:1 }); } return g; },
   piano(p) { const g = new THREE.Group(); sBox(g, 1.3, 1.0, .5, '#2a1c18', 0, .5, -.15); sBox(g, 1.2, .06, .22, '#efe6d2', 0, .72, .18); return g; },
@@ -4702,6 +4706,326 @@ async function talkTrainer(R, n) {
 }
 const pickedUp = id => S.flags['got_' + id];
 async function pickUp(it) { S.flags['got_' + it.id] = 1; sfx('keep'); if (it.text) await say(it.text); if (it.key) await giveItem(it.key, it.n || 1); if (it.quest) await say(`You picked up: ${it.quest}.`); const g = W.npcs['it_' + it.id]; if (g) { world.remove(g); delete W.npcs['it_' + it.id]; } }
+// ---------------------------------------------------------------- side jobs you can see (16 Dec, Blaine) --
+// "Do all ten with the same instructions of what is happening in dialog needs to be seen or done." The thing you fetch lies
+// on the floor as itself. You kneel, pick it up and hold it up. When you hand it over you hold it out and they take it, and
+// from then on they hold it the way the words say (a photograph against her chest, a logbook open in her hands). Each model
+// is built lying flat, its face up and its top edge away from you.
+const FAVM = {   // a few plain shapes each, no ink outlines, so carrying one costs next to nothing to draw
+  photo:() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.27, .012, .21), PM('#e6dcc6')));   // a print with a white border, its back pale so it shows against a coat
+    for (const [c, z] of [['#9fb0b4', -.042], ['#c8ac80', .042]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.23, .084), PM(c)); m.rotation.x = -Math.PI / 2; m.position.set(0, .0075, z); g.add(m); }   // sky and sea over sand: the seaside
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(.07, .07), PM('#3a3030')); f.rotation.x = -Math.PI / 2; f.position.set(0, .008, .005); g.add(f);   // the two of them
+    return g; },
+  letter:() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.27, .012, .17), PM('#ece0c2'))); g.add(place(cyl(.028, .028, .01, '#8a2a3a', 8), 0, .009, 0)); return g; },
+  letterOpen:() => { const g = new THREE.Group(); g.add(place(new THREE.Mesh(new THREE.BoxGeometry(.27, .012, .17), PM('#ece0c2')), 0, 0, .07));
+    g.add(place(new THREE.Mesh(new THREE.BoxGeometry(.21, .004, .28), PM('#f8f2e2')), 0, .009, -.04));
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(.15, .17), PM('#b8aa90')); w.rotation.x = -Math.PI / 2; w.position.set(0, .0115, -.05); g.add(w); return g; },   // the writing
+  logbook:() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.21, .05, .28), PM('#4a3424'))); g.add(place(new THREE.Mesh(new THREE.BoxGeometry(.2, .036, .27), PM('#e8dcc0')), .012, 0, 0)); return g; },
+  logbookOpen:() => { const g = new THREE.Group(); g.add(place(new THREE.Mesh(new THREE.BoxGeometry(.4, .012, .29), PM('#4a3424')), 0, -.014, 0));
+    for (const sx of [-1, 1]) { const h = new THREE.Mesh(new THREE.BoxGeometry(.18, .016, .27), PM('#efe6d0')); h.position.set(sx * .092, .002 + .012, 0); h.rotation.z = sx * -.12; g.add(h); }
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(.13, .2), PM('#b8aa90')); w.rotation.x = -Math.PI / 2; w.rotation.y = -.12; w.position.set(.09, .028, 0); g.add(w); return g; }
+};
+for (const k in FAVM) { const b = FAVM[k]; let tpl = null; FAVM[k] = () => (tpl || (tpl = b())).clone(); }   // each is built once; every copy shares its shapes and colours
+const FAV_ITEM = { photo:'photo', letter:'letter', logbook:'logbook' };   // quest pick-ups shown as themselves
+// who holds what, and how, once their job is done (worked out from the save, so it's there after a reload too)
+const FAV_HOLD = {
+  hale:() => S.flags.haleDone ? ['photo', 'chest'] : null,
+  vesper:() => S.flags.vesperDone ? ['letterOpen', 'read'] : null,
+  ada:() => S.flags.adaDone ? ['logbookOpen', 'read'] : null
+};
+function favSpot(n) { const f = S.flags;
+  if (n.id === 'vesper' && f.vesperKnock) return { x:4, y:24, dir:'up' };
+  { const sp = favSpot2(n.id); if (sp) return sp; }   // at No. 11's shutter, where she watched the letter being written
+  return {}; }
+function favFloor(e) { const k = e.item && FAV_ITEM[String(e.id).slice(3)]; if (!k || !FAVM[k]) return null;
+  const g = groundItemModel(); for (const o of g.children.slice(0, 3)) o.visible = false;   // keep the ring and the star, lose the pouch
+  const o = FAVM[k](); o.position.y = .035; o.rotation.y = (hsh(e.x, e.y) - .5) * 1.2; g.add(o); return g; }
+const _favV = new THREE.Vector3(), _favW = new THREE.Vector3();
+// the point between someone's hands, in the world (or a little in front of their chest if the model has no hands)
+function favHands(g, out = new THREE.Vector3()) { const u = g.userData || {};
+  if (u.hands && u.hands.length >= 2) { u.hands[0].getWorldPosition(_favV); u.hands[1].getWorldPosition(_favW); return out.copy(_favV).add(_favW).multiplyScalar(.5); }
+  return out.set(0, .72, .3).applyMatrix4(g.matrixWorld); }
+function favPut(g, k, pose) { const u = g.userData; if (u.favO) { if (u.favO.parent) u.favO.parent.remove(u.favO); u.favO = null; }
+  if (!k || !FAVM[k]) { u.favHold = null; return; }
+  const o = FAVM[k](); o.userData.favK = k; (u.inner || g).add(o); u.favO = o; u.favHold = pose; favPlace(g); return o; }
+function favAttach(e) { const f = FAV_HOLD[e.id], g = W.npcs[e.id]; if (!f || !g || !g.userData || !g.userData.arms) return; const h = f(); if (h) favPut(g, h[0], h[1]); }
+function favSwap(id, k) { const g = W.npcs[id]; if (g && g.userData.favO && g.userData.favO.userData.favK !== k) favPut(g, k, g.userData.favHold); }
+function favPlace(g) { const u = g.userData, o = u.favO; if (!o) return; g.updateMatrixWorld(true);
+  const p = (u.inner || g).worldToLocal(favHands(g, _favW.clone())); const chest = u.favHold === 'chest';
+  o.position.set(p.x * .3, p.y + (chest ? .04 : .03), chest ? Math.max(.1, p.z - .02) : p.z + .03);
+  o.rotation.set(chest ? -1.42 : -1.0, 0, 0); }
+// arms for holding: 'read' holds it up in front to look at, 'chest' presses it flat against the chest. A knock raises a hand.
+{ const _ap = animPerson; animPerson = function (g, moving, t, dt) { _ap(g, moving, t, dt); const u = g.userData; if (!u || !u.arms || u.arms.length < 2) return;
+  if (!u.favChk) { u.favChk = 1; if (!u.favO) for (const id in FAV_HOLD) if (W.npcs[id] === g) favAttach({ id }); }   // a model built after the area was laid out
+  if (u.favKnock && performance.now() < u.favKnock) { const k = Math.abs(Math.sin(t * (RM.on ? 3 : 6))); u.arms[1].rotation.set(-1.55 - k * .22, 0, -.1); u.arms[1].userData.el.rotation.x = -.9; }
+  else if (u.favKnock) u.favKnock = 0;
+  if (u.favHold && !FAV_POSE[u.favHold]) { const chest = u.favHold === 'chest', a = u.arms;
+    for (const [i, sh] of a.entries()) { if (u.favKnock && i === 1) continue; const sx = i ? 1 : -1;
+      sh.rotation.set(chest ? -.32 : -.62, 0, sx * (chest ? -.42 : -.22)); sh.userData.el.rotation.set(chest ? -1.75 : -1.15, 0, 0); }
+    if (chest && !moving) u.inner.rotation.x = .07;   // she doesn't look up
+    favPlace(g); }
+  // while standing with it, they half-turn toward you, the viewer, so what's in their hands can be seen; it eases back after
+  let ty = 0; if (u.favHold && !FAV_POSE[u.favHold] && !moving && typeof camera !== 'undefined') { g.getWorldPosition(FAV_V); let d = Math.atan2(camera.position.x - FAV_V.x, camera.position.z - FAV_V.z) - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); ty = Math.max(-.8, Math.min(.8, d * .5)); }
+  if (ty || u.inner.rotation.y) { u.inner.rotation.y += (ty - u.inner.rotation.y) * Math.min(1, (dt || .016) * 2.5); if (!ty && Math.abs(u.inner.rotation.y) < .003) u.inner.rotation.y = 0; } }; }
+const FAV_V = new THREE.Vector3();
+// You kneel, pick it up and hold it up for a moment while you look at it.
+{ const _pu = pickUp; pickUp = async function (it) { const k = FAV_ITEM[it.id], P = W.player;
+  if (!k || !FAVM[k] || !P || scene !== 'world') return _pu(it);
+  await evWork(700, 'kneel'); const fl = W.npcs['it_' + it.id]; if (fl) fl.visible = false;
+  const o = FAVM[k](); o.rotation.x = -1.25; P.add(o); o.position.set(0, .9, .25);
+  await tween(600, q => { const e = 1 - Math.pow(1 - q, 2); o.position.y = .9 + .75 * e; o.position.z = .25 - .1 * e; });
+  try { await _pu(it); } finally { await tween(400, q => { o.position.y = 1.65 - .7 * q; }); P.remove(o); } }; }
+// For a handover the camera eases in a little closer (a slow move, nothing sudden), and eases back out when the talk ends.
+let FAV_CAM = null, FAV_MB = 0;
+const favEase = q => q * q * (3 - 2 * q);
+async function favCloser() { if (FAV_CAM || !W.player) return; const z0 = camZoomV != null ? camZoomV : CAM_ZOOMS[camZoom]; if (z0 <= .66) return;
+  FAV_CAM = { prev:camZoomV, z0 }; await tween(RM.on ? 1200 : 800, q => { camZoomV = z0 + (.62 - z0) * favEase(q); }); }
+async function favBack() { const c = FAV_CAM; if (!c) return; FAV_CAM = null; const z1 = camZoomV != null ? camZoomV : c.z0;
+  await tween(RM.on ? 1200 : 800, q => { camZoomV = z1 + (c.z0 - z1) * favEase(q); }); camZoomV = c.prev; }
+{ const _tr = talkRouteNpc; talkRouteNpc = async function (R, n) { try { return await _tr(R, n); } finally { if (FAV_CAM) await favBack(); } }; }
+// fn runs a moment after a line containing re appears in the box (or at the end, if the line was skipped through)
+function favOnLine(re, ms, fn) { let t = null, done = false; const run = () => { if (!done) { done = true; fn(); } };
+  const iv = setInterval(() => { if (!t && UI.dlg && re.test(String(UI.dlg.text))) t = setTimeout(run, ms); }, 100);
+  return () => { clearInterval(iv); if (t) clearTimeout(t); run(); }; }
+// You hold it out, they take it into their own hands.
+async function favGive(id, k, pose) { const g = W.npcs[id], P = W.player; if (!g || !P || !FAVM[k]) return;
+  const u = P.userData; if (u) u.workP = 'hands'; FAV_TGT = g; await Promise.all([favCloser(), wait(380)]);
+  const o = FAVM[k](); world.add(o); const a = favHands(P), b = new THREE.Vector3(); o.position.copy(a); o.rotation.set(-1.1, P.rotation.y, 0, 'YXZ');
+  try { await wait(250); g.updateMatrixWorld(true); favHands(g, b); b.y += .05;
+    await tween(750, q => { const e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2; o.position.lerpVectors(a, b, e); o.position.y += Math.sin(Math.PI * q) * .1; }); }
+  finally { world.remove(o); if (u) u.workP = null; }
+  favPut(g, k, pose); }
+// You hold something up in front of you to read it.
+async function favHeroRead(k, fn) { const P = W.player; if (!P || !FAVM[k]) return fn();
+  const u = P.userData; if (u) u.workP = 'hands'; await Promise.all([favCloser(), wait(300)]); P.updateMatrixWorld(true);
+  const o = FAVM[k](); P.add(o); const p = P.worldToLocal(favHands(P)); o.position.set(0, p.y + .06, p.z + .05); o.rotation.x = -.95;
+  try { return await fn(); } finally { P.remove(o); if (u) u.workP = null; } }
+// Vesper goes to No. 11, where she watched the letter being written, and knocks on the shutter.
+async function vesperKnock() { const f = S.flags, g = W.npcs.vesper, map = S.map; if (!g || !ents(map).some(e => e.id === 'vesper')) return;
+  if (!f.vesperKnock) { const key = map + ':vesper', o = ENT_OVR[key], x0 = o ? Math.round(o[0]) : 8, y0 = o ? Math.round(o[1]) : 34, path = [[x0, y0]];
+    let x = x0, y = y0; while (x > 7) path.push([--x, y]); while (y > 24) path.push([x, --y]); while (x > 4) path.push([--x, y]);
+    await scriptWalk(map, 'vesper', path, RM.on ? 460 : 380); f.vesperKnock = 1; }
+  npcFace.vesper = 'up'; g.rotation.y = DIR_YAW.up; await wait(300); g.userData.favKnock = performance.now() + 1500; await wait(1600); }
+// ---------------------------------------------------------------- side jobs you can see, batch 2 (16 Dec, Blaine) --
+// Wim takes his shears back and goes straight to the east hedge with them. Moss falls asleep with your Calm Manif beside her,
+// and Ondine carries her indoors and comes back out. Dov sits nursing his leg until you give him the tonic, drinks it, and
+// gets up and walks. Barker Quigg holds the three tickets up and hands you the prizes.
+let FAV_MOSSUP = 0, FAV_MOSSZ = 0, FAV_DOVSIT = 0, FAV_MINI = null, FAV_HELD = null, FAV_MOSSP = null, FAV_TGT = null;
+const FAV_GO = {}, FAV_CY = .5;
+{ const tk = c => () => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.11, .006, .22), PM(c)));   // a ticket, long way up and down
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(.09, .005), PM('#f4ecd8')); l.rotation.x = -Math.PI / 2; l.position.set(0, .0035, .055); g.add(l);   // the tear line
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(.07, .07), PM('#f4ecd8')); b.rotation.x = -Math.PI / 2; b.position.set(0, .0035, -.025); g.add(b);   // the printing
+    return g; };
+  const B = {
+    shears:() => { const g = new THREE.Group(), st = PM('#c8ccd2'), hd = PM('#3a2a24');   // garden shears, lying flat, points away
+      for (const sx of [-1, 1]) { const b = new THREE.Group(); b.name = 'bl';
+        b.add(place(new THREE.Mesh(new THREE.BoxGeometry(.028, .014, .22), st), 0, 0, -.11));
+        b.add(place(new THREE.Mesh(new THREE.BoxGeometry(.03, .02, .13), hd), sx * .022, 0, .075)); b.rotation.y = sx * .06; g.add(b); }
+      g.add(place(cyl(.014, .014, .034, '#6a6a70', 8), 0, 0, 0)); return g; },
+    tonic:() => { const g = new THREE.Group(); g.add(cyl(.045, .05, .15, '#4a6a3a', 10)); g.add(place(cyl(.018, .03, .06, '#4a6a3a', 8), 0, .1, 0));   // a bottle, upright
+      g.add(place(cyl(.02, .016, .03, '#a07a50', 8), 0, .14, 0)); g.add(place(new THREE.Mesh(new THREE.BoxGeometry(.07, .06, .006), PM('#e8dcc0')), 0, 0, .047)); return g; },
+    tkBlue:tk('#3a6ac0'), tkYellow:tk('#e8c23a'), tkRed:tk('#c0403a'),
+    tickets3:() => { const g = new THREE.Group(); [['#c0403a', -.42], ['#3a6ac0', 0], ['#e8c23a', .42]].forEach(([c, r], i) => {   // all three, fanned out
+      const p = new THREE.Group(), t = tk(c)(); t.position.z = -.09; p.add(t); p.position.set(0, i * .008, .09); p.rotation.y = r; g.add(p); }); return g; },
+    prize:() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.24, .18, .2), PM('#c0503a')));   // a prize box with a ribbon
+      for (const [w, d] of [[.05, .205], [.245, .05]]) g.add(new THREE.Mesh(new THREE.BoxGeometry(w, .185, d), PM('#f4cf5e')));
+      for (const r of [-.7, .7]) { const b = new THREE.Mesh(new THREE.TorusGeometry(.04, .013, 6, 12), PM('#f4cf5e')); b.position.y = .12; b.rotation.y = r; g.add(b); } return g; } };
+  for (const k in B) { let tpl = null; FAVM[k] = () => (tpl || (tpl = B[k]())).clone(); } }
+Object.assign(FAV_ITEM, { shears:'shears', tk1:'tkBlue', tk2:'tkYellow', tk3:'tkRed' });
+FAV_HOLD.wim = () => S.flags.wimDone ? ['shears', 'clip'] : null;   // he keeps them, and keeps at the hedge
+// how each of these is held: by both hands, or by one (hand), turned (rx, ry) and nudged (dy, dz)
+const FAV_POSE = { hold:{ rx:-1.2, dy:.02, dz:.03 }, clip:{ ry:Math.PI, dz:.05 }, up:{ rx:1.45, dy:.06, dz:.02 }, prize:{ dy:.09, dz:.06 }, drink:{ hand:1 } };
+const FAV_IDS = ['wim', 'dov', 'moss', 'ondine', 'pim'], _favQ = new THREE.Vector3();
+{ const _fp = favPlace; favPlace = function (g) { const u = g.userData, P = FAV_POSE[u.favHold], o = u.favO; if (!P || !o) return _fp(g);
+  g.updateMatrixWorld(true); const w = P.hand != null && u.hands && u.hands[P.hand] ? u.hands[P.hand].getWorldPosition(_favQ) : favHands(g, _favQ);
+  const p = (u.inner || g).worldToLocal(w); o.position.set(P.hand != null ? p.x : p.x * .3, p.y + (P.dy || 0), p.z + (P.dz || 0)); o.rotation.set(P.rx || 0, P.ry || 0, 0); }; }
+{ const _ap = animPerson; animPerson = function (g, moving, t, dt) { _ap(g, moving, t, dt); const u = g.userData;
+  if (!u || !u.arms || u.arms.length < 2 || !u.legs || u.legs.length < 2 || !u.inner) return;
+  if (u.favId === undefined) { u.favId = null; for (const id of FAV_IDS) if (W.npcs[id] === g) u.favId = id; }
+  const id = u.favId; if (!id) return; dt = dt || .016; const f = S.flags, a = u.arms, L = u.legs, I = u.inner, hy = I.scale.y;
+  // sitting on the ground: Dov until the tonic has done its work, Moss once she drops off. Both ease down and up.
+  const want = id === 'dov' ? (!f.dovDone || FAV_DOVSIT ? 1 : 0) : id === 'moss' ? (FAV_MOSSZ || u.favCarry ? 1 : 0) : 0;
+  if (u.favSitK == null) u.favSitK = want;   // arriving in the area: already as they should be
+  if (u.favSitK !== want) { const sp = dt / (id === 'moss' ? 1.4 : .9); u.favSitK = want > u.favSitK ? Math.min(want, u.favSitK + sp) : Math.max(want, u.favSitK - sp); }   // a steady second or so, then eased
+  const k = favEase(u.favSitK), lp = (v) => v * k; u.sit = k > 0;   // (sit keeps the world's idle bob off the lowered body)
+  if (k > 0) { I.position.y = -k * (.46 * hy - .05); I.rotation.z = 0;
+    if (id === 'dov') { L[0].rotation.x = lp(-1.5); L[0].userData.knee.rotation.x = 0; L[1].rotation.x = lp(-2.2); L[1].userData.knee.rotation.x = lp(2.0);   // the bad leg out straight
+      I.rotation.x = lp(.22); for (const [i, s] of a.entries()) { s.rotation.set(lp(-1.0), 0, lp((i ? 1 : -1) * -.22)); s.userData.el.rotation.x = lp(-.35); } }   // hands on it
+    else { for (const h of L) { h.rotation.x = lp(-1.45); h.userData.knee.rotation.x = lp(.35); }
+      I.rotation.x = lp(.32); for (const [i, s] of a.entries()) { s.rotation.set(lp(-.55), 0, lp((i ? 1 : -1) * -.3)); s.userData.el.rotation.x = lp(-.9); } } }   // head down, hands in her lap
+  else if (u.favWasSit) { I.position.y = 0; I.rotation.x = 0; }
+  u.favWasSit = k > 0;
+  // Moss in Ondine's arms
+  if (u.favCarry) { const c = u.favCarry, yaw = c.rotation.y, q = u.favCarryK == null ? 1 : u.favCarryK;
+    if (!u.favFrom) { u.favFrom = g.position.clone(); u.favR0 = g.rotation.y; }
+    const tx = c.position.x + Math.sin(yaw) * .24, tz = c.position.z + Math.cos(yaw) * .24, ty = c.position.y + FAV_CY, F0 = u.favFrom;
+    g.position.set(F0.x + (tx - F0.x) * q, F0.y + (ty - F0.y) * q, F0.z + (tz - F0.z) * q);
+    let d = yaw + Math.PI / 2 - u.favR0; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y = u.favR0 + d * q; g.visible = c.visible;
+    for (const h of L) { h.rotation.x = -1.45; h.userData.knee.rotation.x = .35 + q * .9; } I.rotation.z = -.32 * q; }
+  else if (u.favFrom) { u.favFrom = null; I.rotation.z = 0; }
+  if (u.favBend) I.rotation.x = u.favBend;
+  if (u.favCarryArms) for (const [i, s] of a.entries()) { s.rotation.set(-1.15, 0, (i ? 1 : -1) * -.3); s.userData.el.rotation.x = -.9; }
+  const H = u.favHold; if (!H || !FAV_POSE[H] || !u.favO) return;
+  if (H === 'hold' || H === 'up' || H === 'prize') { const up = H === 'up';
+    for (const [i, s] of a.entries()) { s.rotation.set(up ? -2.75 : -.75, 0, (i ? 1 : -1) * (up ? -.12 : -.22)); s.userData.el.rotation.x = up ? -.25 : -1.0; } favPlace(g); }
+  else if (H === 'clip') { const sn = UI.dlg || moving ? 0 : Math.sin(t * (RM.on ? 2 : 4.5));   // slow, steady snips at the hedge; still while anyone's talking
+    for (const [i, s] of a.entries()) { s.rotation.set(-1.25 + (i ? sn : -sn) * .05, 0, (i ? 1 : -1) * -.2); s.userData.el.rotation.x = -.35; }
+    favPlace(g); let j = 0; for (const c of u.favO.children) if (c.name === 'bl') c.rotation.y = (j++ ? 1 : -1) * (.06 + Math.max(0, sn) * .3); }
+  else if (H === 'drink') { const s = a[1], ph = u.favDrinkT ? (performance.now() - u.favDrinkT) / 1000 : -1;
+    const lift = ph < 0 ? 0 : ph < .7 ? favEase(ph / .7) : ph < 1.7 ? 1 : ph < 2.3 ? 1 - favEase((ph - 1.7) / .6) : 0;   // up to his mouth, down in one go, back down
+    s.rotation.set(-.9 - lift * 1.1, 0, -.1 - lift * .3); s.userData.el.rotation.x = -.8 - lift * 1.0; favPlace(g);
+    u.favO.rotation.x = -lift * (ph < 1.7 ? Math.min(1, Math.max(0, ph - .5) / .5) * 1.9 : 1.9);
+    if (ph > 2.3 && ph < 3.1) I.rotation.x += Math.sin((ph - 2.3) / .8 * Math.PI) * .2; }   // the wince
+}; }
+// your own Manifs: one can be sent to sit somewhere for a while; it drifts there slowly and drifts back
+function favMiniTo(g, dt) { const u = g.userData; if (!u.favTo && !(u.favK > 0)) return;
+  u.favK = (u.favK || 0) + ((u.favTo ? 1 : 0) - (u.favK || 0)) * Math.min(1, dt * .8); if (!u.favTo && u.favK < .003) { u.favK = 0; return; }
+  if (u.favTo) u.favP = u.favTo; const p = u.favP; _favQ.set(p.x, p.y + Math.sin(performance.now() / 1000 * (RM.on ? .4 : 1.1)) * .03, p.z);
+  g.position.lerp(_favQ, favEase(Math.min(1, u.favK))); }
+// a way for someone to walk, round things and people (and round you, if there's a way)
+function favPath(id, goals, avoid = true) { const M = MAPS[S.map], all = ents(S.map), e = all.find(e => e.id === id); if (!e || !M) return null;
+  const key = (x, y) => y * M.w + x, sx = Math.round(e.x), sy = Math.round(e.y), prev = new Map([[key(sx, sy), -1]]), q = [[sx, sy]], G = new Set(goals.map(([x, y]) => key(x, y)));
+  const free = (x, y) => !SOLID.has(tileAt(x, y)) && !(avoid && x === S.x && y === S.y) && !all.some(o => o.id !== id && !o.invisible && Math.round(o.x) === x && Math.round(o.y) === y);
+  for (let n = 0; q.length && n < 900; n++) { const [x, y] = q.shift();
+    if (G.has(key(x, y))) { const p = []; for (let c = key(x, y); c !== -1; c = prev.get(c)) p.unshift([c % M.w, (c / M.w) | 0]); return p; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, nk = key(nx, ny); if (prev.has(nk) || !free(nx, ny)) continue; prev.set(nk, key(x, y)); q.push([nx, ny]); } }
+  return null; }
+async function favWalk(id, path, ms) { if (!path || path.length < 2) return; const k = S.map + ':' + id; if (!ENT_OVR[k]) ENT_OVR[k] = [path[0][0], path[0][1], npcFace[id] || 'down'];
+  await scriptWalk(S.map, id, path.slice(1), RM.on ? ms * 1.25 : ms); }
+async function favFace(id, dir) { npcFace[id] = dir; const k = S.map + ':' + id; if (ENT_OVR[k]) ENT_OVR[k][2] = dir; }
+function favSpot2(id) { const f = S.flags, sp = id === 'wim' && f.wimDone ? f.wimSpot || (FAV_GO.wim ? null : '8,10,right') : id === 'dov' && f.dovDone ? f.dovSpot || (FAV_GO.dov ? null : '5,23,up') : null;
+  if (!sp) return null; const [x, y, dir] = String(sp).split(','); return { x:+x, y:+y, dir }; }
+// Wim goes to the east hedge with his shears and starts clipping.
+async function favWimGo() { const g = W.npcs.wim; try { if (!g) return; const p = favPath('wim', [[8, 10], [8, 11], [8, 12], [8, 9]]);
+    if (p) await favWalk('wim', p, 480); const e = p ? p[p.length - 1] : [7, 9]; favFace('wim', 'right'); S.flags.wimSpot = e[0] + ',' + e[1] + ',right';
+    await wait(350); if (W.npcs.wim) favPut(W.npcs.wim, 'shears', 'clip'); }
+  finally { delete FAV_GO.wim; } }
+// Dov puts the empty bottle away, gets up off the ground, and walks.
+async function favDovUp() { const g = W.npcs.dov; try { if (!g) return; const u = g.userData, left = (u.favDrinkT || 0) + 3200 - performance.now(); if (left > 0) await wait(left);
+    favPut(g, null); await wait(300); FAV_DOVSIT = 0; await wait(RM.on ? 1500 : 1000);
+    const p = favPath('dov', [[5, 23], [6, 23], [4, 23], [5, 24]]); if (p) await favWalk('dov', p, 560);
+    const e = p ? p[p.length - 1] : [5, 21]; favFace('dov', 'up'); S.flags.dovSpot = e[0] + ',' + e[1] + ',up'; }
+  finally { FAV_DOVSIT = 0; delete FAV_GO.dov; } }
+// Your Calm Manif drifts down and settles beside Moss, and in a little while she's asleep.
+async function favMossCalm(m) { const g = W.npcs.moss; if (!g) return; const mg = W.minis[S.party.indexOf(m)];
+  if (mg) { const p = g.position, sd = S.x > p.x + .1 ? -1 : 1; mg.userData.favTo = new THREE.Vector3(p.x + sd * .45, p.y + .42, p.z + .2); FAV_MINI = mg; }
+  await wait(RM.on ? 2200 : 1600); FAV_MOSSZ = 1; npcFace.moss = 'down'; await wait(RM.on ? 1400 : 1000); if (W.npcs.moss) setFace(W.npcs.moss, 'sleep'); }
+// Ondine lifts Moss, carries her in through the door, and comes back out, slowly.
+async function favMossCarry() { if (FAV_MOSSP) await FAV_MOSSP; const og = W.npcs.ondine, mg = W.npcs.moss; if (!og || !mg) return; favBack();
+  const me = ents(S.map).find(e => e.id === 'moss'); if (!me) return; const mx = Math.round(me.x), my = Math.round(me.y);
+  const nb = [[mx - 1, my], [mx, my - 1], [mx + 1, my], [mx, my + 1]], p = favPath('ondine', nb) || favPath('ondine', nb, false);
+  if (p) await favWalk('ondine', p, 620); const at = p ? p[p.length - 1] : [mx - 1, my];
+  npcFace.ondine = mx > at[0] ? 'right' : mx < at[0] ? 'left' : my > at[1] ? 'down' : 'up'; await wait(500);
+  const ou = og.userData, mu = mg.userData; ou.favCarryArms = 1; await tween(600, q => { ou.favBend = .35 * favEase(q); });
+  if (FAV_MINI) FAV_MINI.userData.favTo = null;   // your Manif drifts back to you
+  mu.favCarryK = 0; mu.favCarry = og; await tween(800, q => { mu.favCarryK = favEase(q); ou.favBend = .35 * (1 - favEase(q)); }); ou.favBend = 0;
+  // the hut's door is the one just north of her
+  let dr = null; for (let y = my - 1; y >= my - 4 && !dr; y--) for (let x = mx - 3; x <= mx + 3; x++) if (tileAt(x, y) === 'D' && (!dr || Math.abs(x - mx) < Math.abs(dr[0] - mx))) dr = [x, y];
+  if (!dr) return; const step = favPath('ondine', [[dr[0], dr[1] + 1]]) || favPath('ondine', [[dr[0], dr[1] + 1]], false); if (step) await favWalk('ondine', step, 700);
+  const key = S.map + ':ondine', [x0, y0] = ENT_OVR[key] || [dr[0], dr[1] + 1]; npcFace.ondine = 'up';
+  await tween(RM.on ? 1100 : 800, q => { const yy = y0 + (dr[1] - .55 - y0) * q; ENT_OVR[key] = [dr[0], yy, 'up']; og.position.set(dr[0], groundY(dr[0], yy), yy); og.userData.forceWalk = q < 1; });
+  og.userData.forceWalk = false; og.visible = false; await wait(RM.on ? 2400 : 1800);   // inside, putting her to bed
+  mu.favCarry = null; ou.favCarryArms = 0; og.visible = true;
+  await tween(RM.on ? 1100 : 800, q => { const yy = dr[1] - .55 + (dr[1] + 1 - (dr[1] - .55)) * q; ENT_OVR[key] = [dr[0], yy, 'down']; og.position.set(dr[0], groundY(dr[0], yy), yy); npcFace.ondine = 'down'; og.userData.forceWalk = q < 1; });
+  og.userData.forceWalk = false; ENT_OVR[key] = [dr[0], dr[1] + 1, 'down'];
+  const home = favPath('ondine', [[19, 19]]) || favPath('ondine', [[19, 19]], false); if (home) await favWalk('ondine', home, 820); npcFace.ondine = 'left'; }
+function favMossEnd() { FAV_MOSSUP = 0; FAV_MOSSZ = 0; FAV_MOSSP = null; if (FAV_MINI) { FAV_MINI.userData.favTo = null; FAV_MINI = null; }
+  const og = W.npcs.ondine, mg = W.npcs.moss; if (og) { og.visible = true; og.userData.favCarryArms = 0; og.userData.favBend = 0; og.userData.forceWalk = false; }
+  if (mg) { mg.userData.favCarry = null; mg.visible = false; } delete ENT_OVR[S.map + ':ondine']; npcFace.ondine = 'left'; delete npcFace.moss; }
+// He takes something from his pocket and hands it to you; you hold it until the talk is over.
+async function favTake(id, k) { const g = W.npcs[id], P = W.player; if (!g || !P || !FAVM[k]) return;
+  FAV_TGT = g; favPut(g, k, 'prize'); await wait(650); g.updateMatrixWorld(true); const a = favHands(g).clone(), u = P.userData; if (u) u.workP = 'hands';
+  favPut(g, null); const o = FAVM[k](); world.add(o); o.position.copy(a); o.rotation.y = g.rotation.y;
+  try { await wait(200); P.updateMatrixWorld(true); const b = favHands(P); b.y += .06;
+    await tween(750, q => { const e = q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2; o.position.lerpVectors(a, b, e); o.position.y += Math.sin(Math.PI * q) * .1; }); }
+  finally { world.remove(o); }
+  P.updateMatrixWorld(true); const p = P.worldToLocal(favHands(P)), h = FAVM[k](); P.add(h); h.position.set(0, p.y + .08, p.z + .05); FAV_HELD = h; }
+async function favHeroDrop() { const P = W.player, h = FAV_HELD; FAV_HELD = null; if (!h) return;
+  try { const y0 = h.position.y; await tween(400, q => { h.position.y = y0 - .35 * q; }); } finally { if (h.parent) h.parent.remove(h); if (P && P.userData) P.userData.workP = null; } }
+// ---------------------------------------------------------------- side jobs you can see, batch 3 (16 Dec, Blaine) --
+// Teodor sits huddled in the dark with his hands shaking until a bright Manif comes near; then they stop, he hands you his
+// note, gets up and walks out north. Gull takes the copper coil and polishes it, and keeps his mended radio to his ear after.
+// Marn takes his papers, reads them, gives you what he has and walks away; or you walk to the training yard and tell Kade,
+// who calls it to the yard and hands you a purse.
+let FAV_TEOSIT = 0, FAV_TEOCALM = 0;
+{ const B = {
+    note:() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.15, .006, .19), PM('#ece2c8')));   // a page torn from a notebook
+      for (let i = 0; i < 4; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(i === 3 ? .06 : .11, .01), PM('#4a4440')); l.rotation.x = -Math.PI / 2; l.position.set(i === 3 ? -.025 : 0, .0035, -.06 + i * .038); g.add(l); }
+      return g; },
+    coil:() => { const g = new THREE.Group(), cu = PM('#c8743a');   // a coil of copper wire, lying flat
+      for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(.075, .012, 6, 16), cu); r.rotation.x = Math.PI / 2; r.position.y = i * .016; g.add(r); }
+      g.add(place(new THREE.Mesh(new THREE.BoxGeometry(.012, .012, .08), cu), .075, .05, .03)); return g; },
+    radio:() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(.16, .11, .06), PM('#6a4a30')));   // a small wooden radio
+      const gr = new THREE.Mesh(new THREE.PlaneGeometry(.08, .07), PM('#2a2420')); gr.position.set(-.03, 0, .031); g.add(gr);
+      g.add(place(cyl(.018, .018, .012, '#d8c8a0', 10), .05, 0, .033)).rotation.x = Math.PI / 2;
+      const an = new THREE.Mesh(new THREE.BoxGeometry(.006, .16, .006), PM('#b8b8c0')); an.position.set(.06, .13, 0); an.rotation.z = -.35; g.add(an); return g; },
+    papers:() => { const g = new THREE.Group();   // two signed sheets with a red seal
+      for (const [x, z, r, c] of [[-.012, .01, .1, '#dcd2bc'], [.01, -.005, -.04, '#f0e8d4']]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.2, .005, .26), PM(c)); p.position.set(x, z === .01 ? 0 : .006, z); p.rotation.y = r; g.add(p); }
+      for (let i = 0; i < 5; i++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(.14, .009), PM('#5a5048')); l.rotation.x = -Math.PI / 2; l.position.set(.01, .0095, -.09 + i * .035); g.add(l); }
+      g.add(place(cyl(.026, .026, .008, '#a8302a', 12), .05, .012, .085)); return g; },
+    purse:() => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.SphereGeometry(.075, 10, 8), PM('#5a3a2a')));   // a soldier's coin purse
+      g.add(place(cyl(.028, .045, .05, '#4a2a1e', 8), 0, .08, 0)); g.add(place(new THREE.Mesh(new THREE.TorusGeometry(.03, .006, 5, 10), PM('#c8a03a')), 0, .1, 0)); return g; },
+    gift:() => { const g = new THREE.Group(), s = new THREE.Mesh(new THREE.SphereGeometry(.085, 10, 8), PM('#8a7a5a')); s.scale.y = .7; g.add(s);   // a cloth bundle, knotted
+      g.add(place(new THREE.Mesh(new THREE.SphereGeometry(.03, 8, 6), PM('#6a5a3a')), 0, .065, 0));
+      for (const r of [-.6, .6]) { const e = new THREE.Mesh(new THREE.ConeGeometry(.02, .06, 6), PM('#6a5a3a')); e.position.set(r * .05, .09, 0); e.rotation.z = -r; g.add(e); } return g; } };
+  for (const k in B) { let tpl = null; FAVM[k] = () => (tpl || (tpl = B[k]())).clone(); } }
+Object.assign(FAV_ITEM, { coil:'coil', papers:'papers' });
+FAV_HOLD.gull = () => S.flags.gullDone ? ['radio', 'radio'] : null;   // his radio works now, and he keeps it by his ear
+Object.assign(FAV_POSE, { polish:{ hand:0, rx:-.2, dy:.03 }, radio:{ hand:1, dz:.04 } });
+const FAV_IDS3 = ['teodor', 'gull', 'marn', 'kade'];
+{ const _ap = animPerson; animPerson = function (g, moving, t, dt) { _ap(g, moving, t, dt); const u = g.userData;
+  if (!u || !u.arms || u.arms.length < 2 || !u.legs || u.legs.length < 2 || !u.inner) return;
+  if (u.favId3 === undefined) { u.favId3 = null; for (const id of FAV_IDS3) if (W.npcs[id] === g) u.favId3 = id; }
+  const id = u.favId3; if (!id) return; dt = dt || .016; const a = u.arms, L = u.legs, I = u.inner, hy = I.scale.y;
+  if (id === 'teodor') {   // huddled on the ground, knees up, arms round them; his hands shake until a light comes near
+    const want = !S.flags.teodorOut || FAV_TEOSIT ? 1 : 0;
+    if (u.favSitK == null) u.favSitK = want;
+    if (u.favSitK !== want) { const sp = dt / .9; u.favSitK = want > u.favSitK ? Math.min(want, u.favSitK + sp) : Math.max(want, u.favSitK - sp); }
+    const k = favEase(u.favSitK), lp = v => v * k; u.sit = k > 0;
+    u.favShake = (u.favShake == null ? 1 : u.favShake) + ((FAV_TEOCALM ? 0 : 1) - (u.favShake == null ? 1 : u.favShake)) * Math.min(1, dt * 1.2);
+    if (k > 0) { I.position.y = -k * (.46 * hy - .05); I.rotation.z = 0; I.rotation.x = lp(.3);
+      for (const h of L) { h.rotation.x = lp(-2.05); h.userData.knee.rotation.x = lp(2.0); }
+      const sh = u.favShake * k * (RM.on ? .012 : .03);   // a small, quick tremble in the hands, not the body
+      for (const [i, s] of a.entries()) { s.rotation.set(lp(-1.15) + Math.sin(t * 13 + i * 1.7) * sh, 0, lp((i ? 1 : -1) * -.28)); s.userData.el.rotation.x = lp(-1.05) + Math.sin(t * 17 + i) * sh * 1.4; } }
+    else if (u.favWasSit) { I.position.y = 0; I.rotation.x = 0; }
+    u.favWasSit = k > 0; }
+  const H = u.favHold; if (!u.favO) return;
+  if (H === 'hold' || H === 'up' || H === 'prize') { const up = H === 'up';   // held out in both hands (batch 2's arms, for these people too)
+    for (const [i, s] of a.entries()) { s.rotation.set(up ? -2.75 : -.75, 0, (i ? 1 : -1) * (up ? -.12 : -.22)); s.userData.el.rotation.x = up ? -.25 : -1.0; } favPlace(g); return; }
+  if (H !== 'polish' && H !== 'radio') return;
+  if (H === 'polish') { const c = RM.on ? 1.6 : 3.2;   // the coil in one hand, the other rubbing it round and round, slowly
+    a[0].rotation.set(-.95, 0, .3); a[0].userData.el.rotation.x = -1.25;
+    a[1].rotation.set(-.95 + Math.sin(t * c) * .1, 0, -.42 + Math.cos(t * c) * .1); a[1].userData.el.rotation.x = -1.35 + Math.sin(t * c) * .1; favPlace(g); }
+  else { a[1].rotation.set(-2.35, 0, -.55); a[1].userData.el.rotation.x = -1.55; a[0].rotation.set(0, 0, .05); a[0].userData.el.rotation.x = 0;   // to his ear
+    favPlace(g); if (u.favO) u.favO.rotation.set(0, Math.PI / 2, 0); I.rotation.z = .08; } }; }
+// You walk, a tile at a time, round things and people, to one of these spots.
+async function favHeroWalk(goals) { const M = MAPS[S.map], all = ents(S.map), key = (x, y) => y * M.w + x, G = new Set(goals.map(([x, y]) => key(x, y)));
+  const sx = Math.round(S.x), sy = Math.round(S.y), prev = new Map([[key(sx, sy), -1]]), q = [[sx, sy]]; let end = null;
+  const free = (x, y) => !SOLID.has(tileAt(x, y)) && !all.some(o => !o.invisible && Math.round(o.x) === x && Math.round(o.y) === y);
+  while (q.length && prev.size < 2500) { const [x, y] = q.shift(); if (G.has(key(x, y))) { end = [x, y]; break; }
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { const nx = x + dx, ny = y + dy, k = key(nx, ny); if (prev.has(k) || !free(nx, ny)) continue; prev.set(k, key(x, y)); q.push([nx, ny]); } }
+  if (!end) return false; const path = []; for (let k = key(end[0], end[1]); k !== -1; k = prev.get(k)) path.unshift([k % M.w, Math.floor(k / M.w)]);
+  for (const [x, y] of path.slice(1)) await evHeroTo(x, y); return true; }
+const favDirTo = (fx, fy, tx, ty) => Math.abs(tx - fx) > Math.abs(ty - fy) ? (tx > fx ? 'right' : 'left') : (ty > fy ? 'down' : 'up');
+// Your bright Manif drifts over beside Teodor (just over his far shoulder, where it lights him and doesn't hide him), and in a moment his hands go still.
+async function favTeoCalm(m) { const g = W.npcs.teodor; if (!g) return; const mg = W.minis[S.party.indexOf(m)];
+  if (mg) { const p = g.position, sd = S.x > p.x + .1 ? 1 : -1; mg.userData.favTo = new THREE.Vector3(p.x + sd * .75, p.y + .8, p.z + .05); FAV_MINI = mg; }
+  await wait(RM.on ? 1300 : 900); FAV_TEOCALM = 1; }
+// He gets up, and walks out the way he told you: north.
+async function favTeoGo() { const g = W.npcs.teodor; if (!g) return; FAV_TEOSIT = 0; if (FAV_MINI) { FAV_MINI.userData.favTo = null; FAV_MINI = null; }
+  await wait(RM.on ? 1400 : 1000); const goals = []; for (let x = 0; x < 24; x++) goals.push([x, 22]);
+  const p = favPath('teodor', goals) || favPath('teodor', goals, false); if (p) { npcFace.teodor = 'up'; await favWalk('teodor', p, 520); }
+  g.visible = false; }
+function favTeoEnd() { FAV_TEOSIT = 0; FAV_TEOCALM = 0; if (FAV_MINI) { FAV_MINI.userData.favTo = null; FAV_MINI = null; } delete ENT_OVR[S.map + ':teodor']; delete npcFace.teodor; }
+// Marn heads off with his papers, out of sight.
+async function favMarnGo() { const g = W.npcs.marn, M = MAPS[S.map]; if (!g || !M) return; await wait(RM.on ? 800 : 500);
+  const goals = []; for (let x = 0; x < M.w; x++) goals.push([x, 1]);
+  const p = favPath('marn', goals) || favPath('marn', goals, false); if (p) await favWalk('marn', p.slice(0, 10), 480);
+  g.visible = false; delete ENT_OVR[S.map + ':marn']; }
+// You walk to the training yard and stand in front of Kade.
+async function favToKade() { const k = ents(S.map).find(e => e.id === 'kade'); if (!k) return; const kx = Math.round(k.x), ky = Math.round(k.y);
+  const ok = await favHeroWalk([[kx - 1, ky], [kx, ky - 1], [kx + 1, ky], [kx, ky + 1]]); if (!ok) return;
+  S.dir = favDirTo(S.x, S.y, kx, ky); npcFace.kade = favDirTo(kx, ky, S.x, S.y); FAV_TGT = W.npcs.kade || FAV_TGT; await wait(500); }
 
 // ---------------------------------------------------------------- data -----
 // Each route: name, theme, arrival line, NPCs (trainers for protection and for war, people who need
@@ -4878,9 +5202,9 @@ function routeLayout(t) {
       rect(m, 8, 2, 10, 42, '='); rect(m, 6, 2, 2, 42, '.'); rect(m, 18, 2, 2, 42, '.');
       const L = [4, 12, 20, 28, 36];
       L.forEach((y, i) => { house(2, y, 5, '#4a5060', '#8a8f98', i === 1 ? { name:'The Hale House', floor:['#4a5a68', '#405060'], wall:'#6a7480',
-          furn:[['table', 3, 2], ['bed', 7, 1, { c:'#6a7a8a' }], ['shelf', 1, 1], ['piano', 6, 5]],
+          furn:[['table', 3, 2], ['bed', 7, 1, { c:'#6a7a8a' }], ['shelf', 1, 1], ['piano', 6, 5]], kettle:true,
           note:{ x:4, y:2, text:'(A letter, water-stained.) "Margaret — I\'m taking the cart into town for one thing. Back by six. Put the kettle on." The kettle is still on the stove. The cart is still outside.' },
-          item:{ x:2, y:5, id:'photo', quest:'a waterlogged photograph' } } : null);
+          item:{ x:2, y:5, id:'photo', quest:'a waterlogged photograph', bedside:1 } } : null);
         house(19, y + 2 > 40 ? y : y + 2, 5, '#3a4050', '#7a808a', i === 3 ? { name:'Pawnshop', floor:['#5a5048', '#4e4440'], wall:'#6a6058',
           furn:[['shelf', 1, 1], ['shelf', 3, 1], ['shelf', 5, 1], ['desk', 6, 4], ['table', 2, 4]],
           note:{ x:4, y:3, text:'(A pawn ticket.) "1 wedding ring. 1 pocket watch, stopped. 1 child\'s shoe (left). Unclaimed. Unclaimed. Unclaimed."' },
@@ -5070,7 +5394,7 @@ function routeEnts(map) {
   }
   const R = ROUTES[M.vibe];
   for (const n of R.npcs) { if (n.gone && n.gone()) continue; if (n.id === 'teodor' && S.flags.teodorOut) continue; if (n.id === 'marn' && S.flags.marnGone) continue;
-    out.push({ id:n.id, x:n.x, y:n.y, dir:n.dir, look:n.look, ownVoice:n.role === 'talk' ? 1 : 0, talk:() => talkRouteNpc(R, n) }); }
+    out.push({ id:n.id, x:n.x, y:n.y, dir:n.dir, ...favSpot(n), look:n.look, ownVoice:n.role === 'talk' ? 1 : 0, talk:() => talkRouteNpc(R, n) }); }
   for (const nt of R.notes || []) out.push({ id:nt.id, note:true, x:nt.x, y:nt.y, talk:() => say(nt.text) });
   for (const it of R.items || []) if (!pickedUp(it.id)) out.push({ id:'it_' + it.id, item:true, x:it.x, y:it.y, talk:() => pickUp(it) });
   return out;
@@ -5090,19 +5414,21 @@ async function talkRouteNpc(R, n) {
 const FAVORS = {
   async wim(R) { const f = S.flags;
     if (f.wimDone) return say('Wim: The east hedge has never looked better. Don\'t tell the duke. He\'s dead, but still.');
-    if (pickedUp('shears')) { f.wimDone = 1; await say('Wim: My shears! {name}, you found them in the Glasshouse? I must have put them down when I was crying. It\'s the light in there. It gets to you.'); pay(120); await say('(+120 Marks)'); return giveItem('cake', 4); }
+    if (pickedUp('shears')) { FAV_GO.wim = 1; f.wimDone = 1; await favGive('wim', 'shears', 'hold'); await say('Wim: My shears! {name}, you found them in the Glasshouse? I must have put them down when I was crying. It\'s the light in there. It gets to you.'); pay(120); await say('(+120 Marks)'); await giveItem('cake', 4); return favWimGo(); }
     await say('Wim: I\'ve kept these gardens for thirty years. Larkhollow pays me in thank-yous.'); await say('Wim: I\'ve lost my silver shears. I think I left them in the Glasshouse, up the west side. Would you look? I can\'t face going in there again today.'); },
   async ada(R) { const f = S.flags;
     if (f.adaDone) return say('Ada: She\'ll never run again. But she ran. Thirty years she ran, and she was the best engine on the line.');
-    if (pickedUp('logbook')) { f.adaDone = 1; await say('Ada: That\'s Walt\'s logbook. My stoker. (She turns to the last page and reads for a long time.)');
+    if (pickedUp('logbook')) { f.adaDone = 1; await favGive('ada', 'logbook', 'read'); { const end = favOnLine(/last page/, 900, () => favSwap('ada', 'logbookOpen')); await say('Ada: That\'s Walt\'s logbook. My stoker. (She turns to the last page and reads for a long time.)'); end(); }
       await say('Ada: "Pressure dropping. Ada says we\'ll make it over the pass. I believe her. I always believe her." …We didn\'t make it over the pass.'); await say('Ada: Thank you, {name}. I needed to know he wasn\'t angry with me.'); pay(150); await say('(+150 Marks)'); return giveItem('hearth', 1); }
     await say('Ada: I drove her. Prairie engine, two-six-two, the best logging locomotive this side of the mountains. She stopped on the siding the winter the pass froze.');
     await say('Ada: My stoker kept a logbook. It\'ll be in the station office. I\'ve never been able to open the door. Would you fetch it?'); },
   async moss(R) { const f = S.flags;
     if (f.mossDone) return say(MOSS_ABED);
-    if (carriesType('CALM')) { f.mossDone = 1; const m = S.party.find(x => typeOf(x) === 'CALM'); await say(`Moss: Is that a ${nm(m)}? Can it… can it sit with me? Just for a bit?`);
-      await say(`(${nm(m)} drifts down and settles beside Moss. The child\'s breathing slows. In a minute, Moss is asleep.)`); await say('Ondine: (whispering) Thank you, {name}. That\'s the first time in four days. Take this. Please.'); await giveItem('iron', 2);
-      await say('(Ondine carries Moss inside to bed, then comes back out, very quietly.)'); ENTC.t = 0; syncEnts(S.map, ents(S.map)); return; }
+    if (carriesType('CALM')) { FAV_MOSSUP = 1; f.mossDone = 1; const m = S.party.find(x => typeOf(x) === 'CALM'); FAV_TGT = W.npcs.moss || null; await favCloser(); await say(`Moss: Is that a ${nm(m)}? Can it… can it sit with me? Just for a bit?`);
+      { const end = favOnLine(/drifts down/, 300, () => { FAV_MOSSP = favMossCalm(m).catch(e => console.error(e)); }); await say(`(${nm(m)} drifts down and settles beside Moss. The child\'s breathing slows. In a minute, Moss is asleep.)`); end(); } await say('Ondine: (whispering) Thank you, {name}. That\'s the first time in four days. Take this. Please.'); await giveItem('iron', 2);
+      { let cp = null; const end = favOnLine(/carries Moss inside/, 400, () => { cp = favMossCarry().catch(e => console.error(e)); });
+        try { await say('(Ondine carries Moss inside to bed, then comes back out, very quietly.)'); end(); await cp; } finally { favMossEnd(); } }
+      ENTC.t = 0; syncEnts(S.map, ents(S.map)); return; }
     if (S.flags.mossAsked) return say('Moss: Did you find anyone calm yet? Everyone in Moonmoss says they\'re calm but they\'re just quiet.');
     S.flags.mossAsked = 1; await say('Moss: I can\'t sleep. There\'s lightning inside my head even when the sky\'s clear.'); await say('Ondine: Moss only settles when something truly calm is close by. If you carry a Calm Manif, would you let it sit with Moss a while?'); },
   async dov(R) { const f = S.flags;
@@ -5111,34 +5437,43 @@ const FAVORS = {
     if ((S.items.tonic || 0) < 1) return say('Dov: If you had a Bitter Tonic, I\'d… no. Forget it. I\'m fine.');
     const c = await ask('Dov: You\'ve got a Bitter Tonic. Could you spare it? I can pay you back in something better.', ['Give a Bitter Tonic', 'Not right now']);
     if (c !== 0) return say('Dov: No, you\'re right. I\'m fine.');
-    S.items.tonic--; f.dovDone = 1; await say('Dov: (He drinks it in one go and winces.) That\'s… that\'s better. Here. These are better than tea.'); await giveItem('iron', 2); pay(120); await say('(+120 Marks)'); },
+    S.items.tonic--; FAV_DOVSIT = 1; FAV_GO.dov = 1; f.dovDone = 1; await favGive('dov', 'tonic', 'drink');
+    { const end = favOnLine(/drinks it/, 250, () => { const g = W.npcs.dov; if (g) g.userData.favDrinkT = performance.now(); }); await say('Dov: (He drinks it in one go and winces.) That\'s… that\'s better. Here. These are better than tea.'); end(); } await giveItem('iron', 2); pay(120); await say('(+120 Marks)'); await favDovUp(); },
   async pim(R) { const f = S.flags, have = ['tk1', 'tk2', 'tk3'].filter(pickedUp).length;
     if (f.pimDone) return say('Barker Quigg: Step right up! Ride\'s on the house, for you. (There is no ride.)');
-    if (have === 3) { f.pimDone = 1; await say('Barker Quigg: All three tickets! Red, blue and yellow! You know what that means?'); await say('Barker Quigg: Neither do I. Nobody\'s ever brought all three back before. Here! Prizes! Every prize!'); await giveItem('salts', 2); await giveItem('charm', 2); pay(100); return say('(+100 Marks)'); }
+    if (have === 3) { f.pimDone = 1; await favGive('pim', 'tickets3', 'up'); await say('Barker Quigg: All three tickets! Red, blue and yellow! You know what that means?'); { let tp = null; const end = favOnLine(/Every prize/, 500, () => { tp = favTake('pim', 'prize').catch(e => console.error(e)); }); await say('Barker Quigg: Neither do I. Nobody\'s ever brought all three back before. Here! Prizes! Every prize!'); end(); await tp; }
+      try { await giveItem('salts', 2); await giveItem('charm', 2); pay(100); return await say('(+100 Marks)'); } finally { await favHeroDrop(); } }
     await say('Barker Quigg: Roll up, roll up! Find all three tickets — red, blue and yellow — and win a FABULOUS PRIZE!'); await say(`Barker Quigg: I dropped them all over the fair. One might be in the Funhouse. Don\'t look in the third mirror. (Tickets found: ${have} of 3.)`); },
   async hale(R) { const f = S.flags;
     if (f.haleDone) return say('Mrs Hale: (She is holding the photograph against her chest, and doesn\'t look up.)');
-    if (pickedUp('photo')) { f.haleDone = 1; await say('Mrs Hale: Oh. Oh, that\'s us at the seaside. Look at his hat. He hated that hat.'); await say('Mrs Hale: Thank you, {name}. I couldn\'t go in. Everything in there is waiting for him to come home.'); await giveItem('hearth', 1); return giveItem('cake', 3); }
+    if (pickedUp('photo')) { f.haleDone = 1; await favGive('hale', 'photo', 'chest'); await say('Mrs Hale: Oh. Oh, that\'s us at the seaside. Look at his hat. He hated that hat.'); await say('Mrs Hale: Thank you, {name}. I couldn\'t go in. Everything in there is waiting for him to come home.'); await giveItem('hearth', 1); return giveItem('cake', 3); }
     await say('Mrs Hale: That\'s my house, the second one. I can\'t go in. The kettle\'s still on the stove.'); await say('Mrs Hale: There\'s a photograph on the floor by the bed. Would you bring it to me? Just that. Don\'t touch anything else.'); },
   async teodor(R) { const f = S.flags;
     if (carriesType('HOPE') || carriesType('CALM')) { const m = S.party.find(x => typeOf(x) === 'HOPE' || typeOf(x) === 'CALM');
-      await say(`Teodor: Is that… is that light? (${nm(m)} hovers near him, and his hands stop shaking.)`); await say('Teodor: Three days. I\'ve been sitting in the dark three days, too scared to move in case I moved the wrong way.');
-      await say('Teodor: Thank you, {name}. I\'ll tell Brisco it was you. The way out is north, then east round the big chamber, then north again. I can see it now. Thank you. Take these, and the note I made; it might help you further on.'); await giveItem('salts', 2);
-      await say('(Teodor\'s note:) "Quailmoor is Fear through and through. Bring Hope: it\'s Fear\'s opposite, and opposites hit twice as hard."'); f.teodorOut = 1; return buildWorld(S.map); }
+      FAV_TGT = W.npcs.teodor || FAV_TGT; FAV_TEOSIT = 1; favCloser();
+      try {
+      { const end = favOnLine(/hovers near him/, 300, () => { favTeoCalm(m).catch(e => console.error(e)); }); await say(`Teodor: Is that… is that light? (${nm(m)} hovers near him, and his hands stop shaking.)`); end(); }
+      await say('Teodor: Three days. I\'ve been sitting in the dark three days, too scared to move in case I moved the wrong way.');
+      { let tp = null; const end = favOnLine(/the note I made/, 500, () => { tp = favTake('teodor', 'note'); }); await say('Teodor: Thank you, {name}. I\'ll tell Brisco it was you. The way out is north, then east round the big chamber, then north again. I can see it now. Thank you. Take these, and the note I made; it might help you further on.'); end(); await tp; }
+      try { await giveItem('salts', 2);
+      await say('(Teodor\'s note:) "Quailmoor is Fear through and through. Bring Hope: it\'s Fear\'s opposite, and opposites hit twice as hard."'); } finally { await favHeroDrop(); }
+      await favBack(); await favTeoGo(); } finally { favTeoEnd(); } f.teodorOut = 1; return buildWorld(S.map); }
     await say('Teodor: Don\'t come closer. Don\'t. Every time something comes closer it\'s worse.'); await say('Teodor: If you had something bright… something that could see further than I can… I might be able to stand up.'); },
   async vesper(R) { const f = S.flags;
-    if (f.vesperDone) return say(f.vesperRead ? 'Vesper: (She won\'t look at you.)' : 'Vesper: I read it. It said what I hoped. I\'m going to go and knock on her shutter now.');
+    if (f.vesperDone) { await say(f.vesperRead ? 'Vesper: (She won\'t look at you.)' : 'Vesper: I read it. It said what I hoped. I\'m going to go and knock on her shutter now.'); if (!f.vesperRead) await vesperKnock(); return; }
     if (pickedUp('letter')) {
       if (f.vesperRead === undefined) { const c = await ask('The letter is sealed, but the glue is old. You could open it.', ['Give it to her unopened', 'Read it first']);
-        if (c === 1) { f.vesperRead = 1; await say('(You lift the flap.) "Vesper. I wasn\'t angry. I was ashamed, and I let you think it was your fault. It never was. Come home. — R."'); }
+        if (c === 1) { f.vesperRead = 1; await favHeroRead('letterOpen', () => say('(You lift the flap.) "Vesper. I wasn\'t angry. I was ashamed, and I let you think it was your fault. It never was. Come home. — R."')); }
         else f.vesperRead = 0; }
       f.vesperDone = 1;
-      if (f.vesperRead) { await say('Vesper: (She takes it, and sees the broken seal.) …You read it.'); await say('Vesper: Of course you did. Everybody on this Row reads everybody else\'s business. That\'s why we all live behind shutters.'); return; }
-      await say('Vesper: You didn\'t open it. (She holds it for a long moment before breaking the seal herself.)'); await say('Vesper: Thank you, {name}. You don\'t know what it is to be trusted with something and not look. Take this. I won\'t need to hide any more.'); return giveItem('veil', 2); }
+      if (f.vesperRead) { await favGive('vesper', 'letterOpen', 'read'); await say('Vesper: (She takes it, and sees the broken seal.) …You read it.'); await say('Vesper: Of course you did. Everybody on this Row reads everybody else\'s business. That\'s why we all live behind shutters.'); return; }
+      await favGive('vesper', 'letter', 'read'); { const end = favOnLine(/long moment/, 2200, () => favSwap('vesper', 'letterOpen')); await say('Vesper: You didn\'t open it. (She holds it for a long moment before breaking the seal herself.)'); end(); } await say('Vesper: Thank you, {name}. You don\'t know what it is to be trusted with something and not look. Take this. I won\'t need to hide any more.'); return giveItem('veil', 2); }
     await say('Vesper: Somebody wrote me a letter and never sent it. It\'s in Number 11. I know it is. I watched her write it through the window, for a year.'); await say('Vesper: Bring it to me. Please don\'t read it. I couldn\'t bear it if someone else knew before I did.'); },
   async gull(R) { const f = S.flags;
-    if (f.gullDone) return say('Gull: Radio\'s working! It only gets one station. It\'s someone crying. Still, it\'s company.');
-    if (pickedUp('coil')) { f.gullDone = 1; await say('Gull: Copper! Look at that. People in Spurnhold won\'t touch anything from the ditch, but they\'ll buy it if I polish it first.'); await giveItem('tonic', 2); pay(110); return say('(+110 Marks)'); }
+    if (f.gullDone) { const g = W.npcs.gull; if (g && !(g.userData.favO && g.userData.favO.userData.favK === 'radio')) favPut(g, 'radio', 'radio'); return say('Gull: Radio\'s working! It only gets one station. It\'s someone crying. Still, it\'s company.'); }
+    if (pickedUp('coil')) { f.gullDone = 1; await favGive('gull', 'coil', 'hold');
+      { const end = favOnLine(/polish it first/, 700, () => { if (W.npcs.gull) favPut(W.npcs.gull, 'coil', 'polish'); }); await say('Gull: Copper! Look at that. People in Spurnhold won\'t touch anything from the ditch, but they\'ll buy it if I polish it first.'); end(); }
+      await giveItem('tonic', 2); pay(110); return say('(+110 Marks)'); }
     if (vibeClass() === 'bright') { await say('Gull: You\'re too clean for down here. Everybody clean wants something.'); }
     await say('Gull: There\'s a coil of copper wire in the rendering shed. I can\'t go in; the foreman knows my face. Fetch it and I\'ll make it worth your while.'); },
   async marn(R) { const f = S.flags;
@@ -5146,9 +5481,17 @@ const FAVORS = {
     await say('Marn: Don\'t shout. Please. If Kade finds me, I\'m dead. Not discharged. Dead.');
     if (pickedUp('papers')) {
       const c = await ask('You have Marn\'s discharge papers from the barracks. Kade would pay for knowing where he is.', ['Give Marn the papers', 'Turn him in to Kade']);
-      f.marnDone = 1; f.marnGone = 1;
-      if (c === 0) { await say('Marn: My papers… with these I can walk through Emberwick and nobody can stop me. I can go home.'); await say('Marn: I hope you never have to run from anything, {name}. Here. It\'s all I\'ve got.'); await giveItem('ember', 1); await giveItem('charm', 1); return buildWorld(S.map); }
-      await say('(You walk to the training yard and tell Drill Sergeant Kade where Marn is hiding. He doesn\'t thank you.)'); await say('Kade: (to the yard) Listen up! {name} turned in a deserter. {They} {has} more spine than half of you. (To you, quieter) Here. Take your money.'); pay(300); await say('(+300 Marks)');
+      f.marnDone = 1;   // (he stays in sight until he's walked off; marnGone is set as the scene ends)
+      if (c === 0) { try { await favGive('marn', 'papers', 'read'); await say('Marn: My papers… with these I can walk through Emberwick and nobody can stop me. I can go home.');
+        { let tp = null; const end = favOnLine(/all I.ve got/, 500, () => { tp = favTake('marn', 'gift'); }); await say('Marn: I hope you never have to run from anything, {name}. Here. It\'s all I\'ve got.'); end(); await tp; }
+        try { await giveItem('ember', 1); await giveItem('charm', 1); } finally { await favHeroDrop(); }
+        if (W.npcs.marn) favPut(W.npcs.marn, 'papers', 'chest'); await favBack(); await favMarnGo(); } finally { f.marnGone = 1; } return buildWorld(S.map); }
+      try { await favToKade();
+      await say('(You walk to the training yard and tell Drill Sergeant Kade where Marn is hiding. He doesn\'t thank you.)');
+      { let kp = null; const end = favOnLine(/Listen up/, 200, () => { kp = (async () => { npcFace.kade = 'up'; await wait(RM.on ? 3200 : 2600);   // to the yard, then back to you
+          const k = ents(S.map).find(e => e.id === 'kade'); if (k) npcFace.kade = favDirTo(k.x, k.y, S.x, S.y); await wait(400); await favTake('kade', 'purse'); })().catch(e => console.error(e)); });
+        await say('Kade: (to the yard) Listen up! {name} turned in a deserter. {They} {has} more spine than half of you. (To you, quieter) Here. Take your money.'); end(); await kp; }
+      try { pay(300); await say('(+300 Marks)'); } finally { await favHeroDrop(); } } finally { f.marnGone = 1; delete npcFace.kade; }
       return buildWorld(S.map); }
     await say('Marn: My discharge papers are in the barracks, west side. Signed and everything. Kade tore them up in front of me, but I saw the clerk keep a copy.'); await say('Marn: If you could get them… I\'d owe you my life. That\'s not a figure of speech.'); }
 };
@@ -6008,6 +6351,7 @@ const dragEnd = e => { drag.pts.delete(e.pointerId); if (drag.pts.size < 2) drag
 addEventListener('pointerup', dragEnd); addEventListener('pointercancel', dragEnd);
 addEventListener('wheel', e => { if (scene !== 'world') return; if (TP.live) { tpZoom(e.deltaY < 0 ? 1 / 1.15 : 1.15); return; } const n = Math.max(0, Math.min(CAM_ZOOMS.length - 1, camZoom + (e.deltaY < 0 ? 1 : -1))); if (n !== camZoom) { camZoom = n; camZoomV = null; } }, { passive:true });
 const camFocus = new THREE.Vector3();
+let LH_VIEW = null;   // 16 Dec: the lighthouse top shows the view from the gallery, not the hero
 let CAM_TILT = null;        // [dist, height] to override the usual angle (the lighthouse gallery looks out level, to the horizon)
 function updateCamera(dt, snap) {
   const tgtYaw = camFree != null ? camFree : camQ * Math.PI / 2; let d = tgtYaw - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const freeing = camFree != null; camYaw += d * (snap ? 1 : 1 - Math.exp(-dt * (freeing ? 30 : 9)));
@@ -6028,6 +6372,12 @@ function updateCamera(dt, snap) {
     camera.position.set(cx, cy, cz); camera.lookAt(cx + fx * 8, cy + fy * 8, cz + fz * 8);
     for (const m of W.minis || []) { const near = fp; if (near && m.visible) { m.visible = false; m.userData.fpHid = true; } else if (!near && m.userData.fpHid) { m.visible = true; m.userData.fpHid = false; } }   // in first person your own Manifs aren't drawn: they walk round you and would swing through the view as you turn
     if (W.fogBase) { worldScene.fog.near = W.fogBase[0] * (fp ? .85 : .55); worldScene.fog.far = W.fogBase[1] * (fp ? 1.45 : 1.15); }
+    worldSky.position.copy(camera.position); return;
+  }
+  if (LH_VIEW) {   // 16 Dec: standing at the gallery rail, looking out and a little down over the city and the sea
+    const L = LH_VIEW, sx = Math.sin(camYaw), sz = Math.cos(camYaw), r = L.r * 1.08, ey = L.y + .8;
+    camera.position.set(L.x + sx * r, ey, L.z + sz * r); camera.lookAt(L.x + sx * (r + 10), ey - 2.6, L.z + sz * (r + 10));
+    if (W.fogBase) { worldScene.fog.near = W.fogBase[0] * 1.6; worldScene.fog.far = W.fogBase[1] * 1.6; }
     worldSky.position.copy(camera.position); return;
   }
   const desired = V3(camFocus.x + Math.sin(camYaw) * dist, camFocus.y + ht, camFocus.z + Math.cos(camYaw) * dist);
@@ -6052,7 +6402,7 @@ function renderEnt(e) {
       if (e.manif === 'ASH_X') ashWorldFloat(g, gl, groundY(e.x, e.y));   // 6 Dec, Blaine: Ash floats above the well floor, glow beneath it, not over its hood
       world.add(g); W.npcs[e.id] = g; return; }
     if (e.model) { const g = e.model(); g.position.set(e.x + (e.dx || 0), groundY(e.x, e.y) + (e.dy || 0), e.y + (e.dz || 0)); world.add(g); W.npcs[e.id] = g; return; }
-    if (e.item) { const g = groundItemModel(); g.position.set(e.x, groundY(e.x, e.y), e.y); world.add(g); W.npcs[e.id] = g; return; }   // a pouch on a gold ring under a four-point star: nothing like a firefly
+    if (e.item) { const g = favFloor(e) || groundItemModel(); g.position.set(e.x, groundY(e.x, e.y), e.y); world.add(g); W.npcs[e.id] = g; return; }   // a pouch on a gold ring under a four-point star: nothing like a firefly
     if (e.body) { const p = buildPerson(e.look ? { ...e.look, coat:new THREE.Color(e.look.coat || '#777').lerp(new THREE.Color('#5a5650'), .6).getStyle() } : NUMBED_LOOK); p.rotation.z = Math.PI / 2; p.position.set(e.x, groundY(e.x, e.y) + .22, e.y); world.add(p); const pool = splatMesh(2.2, '#5a080e', .85, e.x * 3 + e.y); pool.position.set(e.x + .2, groundY(e.x, e.y) + .03, e.y + .1); world.add(pool); W.npcs[e.id] = p; return; }
     const greyed = e.numb || e.look === NUMBED_LOOK || (e.look && e.look.coat === '#8f8a84');   // 9 Dec: numbed Wren wore the grey coat over her own colours
     const p = greyed ? stonePerson(e.look || NUMBED_LOOK) : buildPerson(e.look); p.position.set(e.x, groundY(e.x, e.y), e.y); world.add(p); W.npcs[e.id] = p;
@@ -6064,7 +6414,7 @@ function syncEnts(map, list) {
   if (!world || S.map !== map || !W.npcs) return;
   const ids = new Set(list.map(e => e.id));
   for (const id of Object.keys(W.npcs)) if (!ids.has(id)) { world.remove(W.npcs[id]); delete W.npcs[id]; }
-  for (const e of list) if (!W.npcs[e.id] && !e.invisible) { renderEnt(e); evMarkOn(e); }
+  for (const e of list) if (!W.npcs[e.id] && !e.invisible) { renderEnt(e); evMarkOn(e); favAttach(e); }
 }
 // =============================================================================
 //  UI — dialogue, choices, sheets, input
@@ -11027,6 +11377,7 @@ async function climbToGallery() {
   await changeMap({ map:'saltmere', x:4, y:4, dir:'down' });
   const R = .78 * LH_SCALE, top = 5.32 * LH_SCALE, cx = 4, cz = 2.3;             // the tower's centre (3x2 piece at 3,2, nudged back) and the gallery floor
   const P = W.player, sc0 = P.scale.x, z0 = camZoom, q0 = camQ; P.scale.setScalar(sc0 * .62);
+  const hid = [P, ...(W.minis || [])].filter(m => m.visible); hid.forEach(m => m.visible = false); LH_VIEW = { x:cx, z:cz, r:R, y:top };   // 16 Dec: the view, not the hero
   S.x = cx; S.y = cz + R * .9; RIDE_Y = top; S.dir = 'down'; mv.yaw = 0; camZoom = 1; CAM_TILT = [9.5, 2.6];
   let orbit = true, yaw = camYaw; const spin = () => { if (!orbit) return; yaw -= RM.on ? .0012 : .003; camFree = yaw; requestAnimationFrame(spin); }; spin();   // 14 Dec: slower (was .0045); with Reduce motion it still turns, at about a third of that
   let keeper = null;
@@ -11037,6 +11388,7 @@ async function climbToGallery() {
     await ask('The wind up here smells of salt and lamp oil.', ['Climb back down']);
   } finally {
     orbit = false; await fadeTo(1, 500);
+    LH_VIEW = null; hid.forEach(m => m.visible = true);
     if (keeper) world.remove(keeper); P.scale.setScalar(sc0); RIDE_Y = null; mv.yaw = null; camFree = null; CAM_TILT = null; camQ = q0; camZoom = z0;
     await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await fadeTo(0, 500);
   }
@@ -13800,7 +14152,7 @@ function furnishHome(id) {
   if (style !== 'bare' && W >= 11 && (/family/i.test(M.name) || r() < .3)) put('bed', bedX + inB * 2, 1, { c:col(pk(['#6a8ab0', '#c07a8a', '#7aa06a', '#d8a85a'])) });
   if (style !== 'bare') put('nightstand', bedX + inB, 1);
   // kitchen corner: stove and a cupboard beside it
-  put('stove', otherX, 1, { lit:style === 'bare' ? false : r() < .7 });
+  put('stove', otherX, 1, { lit:(style === 'bare' ? false : r() < .7) && !d.kettle, kettle:!!d.kettle });
   if (style !== 'bare') put(pk(['shelf', 'dresser']), otherX + inO, 1, { c:'#6a4428' });
   // a dresser or a mirror on the back wall
   if (style !== 'bare') put(pk(['dresser', 'dresser', 'shelf', 'mirror']), dx + (r() < .5 ? -1 : 1), 1, { f:pk(['#d86a5a', '#e8c040', '#9a7ad8', '#6ab0d8']) }); else put('mirror', dx, 1);
@@ -13825,7 +14177,7 @@ function furnishHome(id) {
       const dd = Math.abs(x - x0) + Math.abs(y - y0) + (x === dx ? .5 : 0); if (dd < bd) { bd = dd; best = [x, y]; } } if (best) used.add(best.join(',')); return best; };
   for (const n of d.npcs || []) { const s = spot(tx, ty + 1, true); if (s) { n.x = s[0]; n.y = s[1]; n.dir = 'down'; } }
   if (d.note) { const s = spot(bedX + inB, 2, true); if (s) { d.note.x = s[0]; d.note.y = s[1]; } }
-  for (const it of [d.item, d.extra]) if (it) { const s = spot(otherX, H - 3, true); if (s) { it.x = s[0]; it.y = s[1]; } }
+  for (const it of [d.item, d.extra]) if (it) { const s = it.bedside ? spot(bedX, 3, true) : spot(otherX, H - 3, true); if (s) { it.x = s[0]; it.y = s[1]; } }
 }
 
 // Beds anywhere else: the foot of the bed is part of the bed, so nobody stands in it.
@@ -20483,7 +20835,7 @@ function mossHutId() { return Object.keys(MAPS).find(k => MAPS[k] && MAPS[k].kin
     if (hut && map === hut) { const tb = (M.set || []).find(p => p.k === 'table' && !p.tip), i = out.findIndex(e => e && e.id === 'note' && e.note);
       if (tb && i >= 0) out[i] = { ...out[i], x:tb.x, y:tb.y, dy:.65 }; }
     if (!S.flags.mossDone) return out;
-    if (hut && M && map === MAPS[hut].route) return out.filter(e => !(e && e.id === 'moss'));
+    if (hut && M && map === MAPS[hut].route) return FAV_MOSSUP ? out : out.filter(e => !(e && e.id === 'moss'));
     if (hut && map === hut) { const bed = (M.set || []).find(p => p.k === 'bed');
       if (bed) out.push({ id:'moss_bed', name:'Moss', model:mossBedModel(rLook('#7a9a98', '#d9e0c8', '#f0caa6', '#3a2a20', { small:true }), bed.c),
         x:bed.x, y:bed.y + 1, dir:'down', story:true, faces:false, stay:true, talk:() => say(MOSS_ABED) }); }
@@ -22720,7 +23072,8 @@ function updateWorld(dt, t) {
   tickMood(dt, t); rewardWatch();
   autosaveT += dt; if (autosaveT > 90) { autosaveT = 0; if (!busy) autosave(); }
   const n = W.minis.length;
-  W.minis.forEach((g, i) => { const tr = RM.on ? t * .3 : t, a = tr * .9 + i / n * Math.PI * 2; g.position.set(px + Math.cos(a) * .8, py + .95 + Math.sin(tr * 2 + i) * (RM.on ? .025 : .08), pz + Math.sin(a) * .8); animManif(g, t, 1); });
+  FAV_MB += ((FAV_CAM ? 1 : 0) - FAV_MB) * Math.min(1, dt * 1.5); const favB = FAV_MB > .002 ? (FAV_TGT ? Math.atan2(pz - FAV_TGT.position.z, px - FAV_TGT.position.x) : Math.atan2(pz - camera.position.z, px - camera.position.x)) : 0;
+  W.minis.forEach((g, i) => { const tr = RM.on ? t * .3 : t; let a = tr * .9 + i / n * Math.PI * 2; if (FAV_MB > .002) { let d = favB + (FAV_TGT ? (i % 2 ? 1 : -1) * (1.05 + (i >> 1) * .42 + Math.sin(tr * .4 + i) * .12) : Math.sin(tr * .5 + i * 2.1) * 1.0) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); a += d * FAV_MB; } g.position.set(px + Math.cos(a) * .8, py + .95 + Math.sin(tr * 2 + i) * (RM.on ? .025 : .08), pz + Math.sin(a) * .8); favMiniTo(g, dt); animManif(g, t, 1); });
   if (W.heart) { animManif(W.heart, t, 1.5); W.heart.position.y = 2.4 + Math.sin(t) * (RM.on ? .04 : .15); }
   for (const w of [...W.wilds]) {
     animManif(w.g, t);
