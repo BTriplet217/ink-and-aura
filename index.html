@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="ia-build" content="2026-12-17T0222Z">
+<meta name="ia-build" content="2026-12-18T0157Z">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ink &amp; Aura</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2a170a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2478,7 +2478,12 @@ function buildPerson(L) {
     if (kind === 1 || kind === 3) { const wc = new THREE.CylinderGeometry(B.sh * .93 + .006, B.waist + .008, .24, 16, 1, true, Math.PI * .22, Math.PI * 1.56); add(wc, dk, [0, .665, 0], { ink:0, mo:{ side:THREE.DoubleSide } });   // an open waistcoat
       for (let i = 0; i < 2; i++) add(new THREE.SphereGeometry(.011, 6, 5), '#c9a24a', [.05, .6 + i * .07, rAt(.6 + i * .07) + .012]); }
     if (kind === 2) { add(new THREE.TorusGeometry(.085, .028, 8, 16), acc, [0, .835, .005], { rot:[Math.PI / 2, 0, 0], ink:1.05 }); add(new THREE.ConeGeometry(.04, .09, 4), acc, [.03, .78, rAt(.78) + .012], { rot:[Math.PI, 0, .25], sc:[1, 1, .4] }); }   // a neckerchief, knotted at the front
-    if (kind === 4) { const sw = new THREE.CylinderGeometry(B.sh * .62, B.sh * 1.18, .15, 16, 1, true); add(sw, acc, [0, .775, 0], { ink:1.05, mo:{ side:THREE.DoubleSide } }); add(new THREE.CylinderGeometry(B.sh * 1.185, B.sh * 1.2, .02, 16, 1, true), new THREE.Color(acc).multiplyScalar(.7).getStyle(), [0, .705, 0], { mo:{ side:THREE.DoubleSide } }); }   // a shawl over the shoulders, with a darker border
+    if (kind === 4) {   // a shawl over the shoulders, with a darker border. 17 Dec (Blaine: "looked like a sentient cupcake ... too top heavy"): it no longer flares out past
+      // the arms in a flat frill. It lies on the shoulders and falls straight down over the top of the arms, open at the front, about as wide as the arms.
+      const gap = .55, arc = Math.PI * 2 - gap * 2, worn = (m, k) => { m.userData.worn = k; for (const c of m.children) c.userData.worn = k; return m; };   // worn: the shoulder pass fits it, it doesn't reshape it
+      const pr = [[1.12, .715], [1.11, .76], [1.06, .81], [.88, .84], [.56, .85]].map(([r, y]) => new THREE.Vector2(B.sh * r, y - .77));
+      worn(add(new THREE.LatheGeometry(pr, 14, gap, arc), acc, [0, .77, 0], { ink:1.04, mo:{ side:THREE.DoubleSide } }), 1);
+      worn(add(new THREE.CylinderGeometry(B.sh * 1.145, B.sh * 1.15, .02, 14, 1, true, gap, arc), new THREE.Color(acc).multiplyScalar(.7).getStyle(), [0, .715, 0], { mo:{ side:THREE.DoubleSide } }), 2); }
     if (!L.skirt) add(new THREE.CylinderGeometry(B.waist + .012, B.hip * 1.16, .09, 16, 1, true), coat, [0, .475, 0], { ink:1.05, mo:{ side:THREE.DoubleSide } });   // the coat's hem flaring over the hips
     for (const sh of arms) add(new THREE.CylinderGeometry(B.arm * 1.08, B.arm * 1.08, .035, 10), dk, [0, -.02, 0], { to:sh.userData.el });   // a seam band above each elbow
     if (L.skirt) { add(new THREE.CylinderGeometry(B.hip * 1.84, B.hip * 1.92, .03, 18, 1, true), new THREE.Color(L.skirt).lerp(new THREE.Color('#fff3d6'), .35).getStyle(), [0, .225, 0], { mo:{ side:THREE.DoubleSide } }); }   // a pale band at the skirt's hem
@@ -4414,12 +4419,16 @@ const KITS = (() => {
     //    falling in ragged tails, orange shirt and sash, belts and satchels, blue vials, dark trousers in cuffed boots.
     ashlynn(K) { const B = K.B, P = ['#e8a030', '#e8c85a', '#7aa0b8', '#d87a2a', '#c8b06a'];
       freckles(K, '#d8a484');
-      // (no scarf: at game scale it read as a blue beard)
+      // 17 Dec: a slim blue scarf back at the neck, as in her art (low and thin, so it doesn't read as a beard the way the old one did)
+      K.add(Tor(.108, .028), '#5a86a8', [0, .824, .008], { rot:[PI / 2, 0, 0], ink:0 });
       for (const sx of [-1, 1]) { for (let i = 0; i < 6; i++) K.add(Sph(.03 - i * .0022, 8, 6), i % 2 ? '#7a4a26' : '#8a5a30', [sx * (.135 - i * .004), .86 - i * .05, .075 + (i < 2 ? i * .012 : .024)], { ink:0, sc:[1, 1.25, 1] }).userData.braid = [sx, i / 5];   // braids down the front (h62 hangs them from the head)
         K.add(Cyl(.02, .02, .014, 8), sx > 0 ? '#3a6ad0' : '#e8c84a', [sx * .128, .835, .095]).userData.braid = [sx, .04]; K.add(Cyl(.016, .016, .014, 8), sx > 0 ? '#e8c84a' : '#3a6ad0', [sx * .113, .585, .1]).userData.braid = [sx, 1.06]; K.add(Cone(.014, .04, 5), '#8a5a30', [sx * .112, .56, .1], { rot:[PI, 0, 0] }).userData.braid = [sx, 1.14]; }
-      for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2 + .26; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .5) continue; const len = .36 + ((i * 5) % 4) * .07, r = B.sh * 1.25;                                // the shawl's long ragged tails, open at the front
-        K.add(Cone(.075, len, 4), P[i % P.length], [Math.sin(a) * r, .74 - len / 2, Math.cos(a) * r - .01], { rot:[PI + Math.cos(a) * .12, a, Math.sin(a) * -.12], sc:[1.3, 1, .3], ink:0 }); }
-      K.add(Cyl(B.sh * .7, B.sh * 1.28, .13, 14, true), P[0], [0, .775, 0], { mo:DS, ink:1.04 }); K.add(Cyl(B.sh * 1.0, B.sh * 1.3, .05, 14, true), P[1], [0, .725, 0], { mo:DS, ink:0 });
+      // 17 Dec: the poncho lies on the shoulders and hangs close over the arms (worn 1: the shoulder pass fits it to her arms, see flowShoulders);
+      // its ragged strips (worn 2) fall close to the body to the shins and follow the poncho's width, so nothing flares out past her arms
+      const worn = (m, k) => { m.userData.worn = k; for (const c of m.children) c.userData.worn = k; return m; }, gap = .6;
+      worn(K.add(new THREE.LatheGeometry([[1.13, .58], [1.12, .66], [1.11, .73], [1.06, .795], [.82, .825], [.58, .84]].map(([r, y]) => new THREE.Vector2(B.sh * r, y - .77)), 14, gap, PI * 2 - gap * 2), P[0], [0, .77, 0], { mo:DS, ink:1.04 }), 1);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * PI * 2 + .26; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .5) continue; const len = .38 + ((i * 5) % 4) * .07, r = B.sh, rz = B.sh * .95;
+        worn(K.add(Cone(.072, len, 4), P[i % P.length], [Math.sin(a) * r, .66 - len / 2, Math.cos(a) * rz - .01], { rot:[PI + Math.cos(a) * .06, a, Math.sin(a) * -.06], sc:[1.3, 1, .3], ink:0 }), 2); }
       for (let i = 0; i < 3; i++) K.add(Sph(.008, 6, 5), '#8a5a2a', [0, .6 + i * .055, K.rAt(.6 + i * .055) + .012]);
       K.add(Cyl(B.waist + .02, B.waist + .026, .07, 16), '#e0702a', [0, .56, 0], { ink:1.04 }); K.add(Box(.05, .2, .012), '#d8662a', [.07, .45, B.waist + .04], { rot:[.1, 0, -.08] });                                          // orange sash and its tail
       belt(K, .505, LEA, 0, .04); belt(K, .465, LEAD, .12, .032); const R = B.waist + .045; pouch(K, Math.sin(.95) * R, Math.cos(.95) * R, .44, LEA, 1.2); pouch(K, Math.sin(-1.05) * R, Math.cos(-1.05) * R, .44, LEAL, 1.05);
@@ -5818,13 +5827,14 @@ const worldScene = new THREE.Scene(), battleScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.3, 140);   // near plane not too close: keeps depth precise on phones, so thin roofs don't flicker to black when zoomed out
 const bcam = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 140);
 const TP_VIEW0 = (() => { try { return localStorage.getItem('ia_view') || 'top'; } catch (e) { return 'top'; } })();
-const FP_OK = !matchMedia('(pointer: coarse)').matches;   // first person is a desktop view (27 Nov): on phones the controls are too fiddly
+const FP_OK = true, FP_TURN = matchMedia('(pointer: coarse)').matches;   // 18 Dec (Blaine: "Left and right turn me"): on phones, first person turns with the pad's left and right, as over the shoulder does
+   // 17 Dec (Blaine: "bring a first person view option to mobile ... Drag finger on screen to look around"): first person on phones too. The pad walks and steps sideways, one finger dragged across the world looks
 const TP = { on:TP_VIEW0 === 'tp' || TP_VIEW0 === 'fp', fp:TP_VIEW0 === 'fp' && FP_OK, pitch:.1, live:false, dist:4.2, want:4.2 };
 const TP_DISTS = [4.2], TP_MIN = 1.1, TP_MAX = 6;   // 27 Nov: over the shoulder starts far (pinch or wheel to move in); first person is its own view
 let activeScene = worldScene, activeCam = camera;
 function resize() { renderer.setSize(innerWidth, innerHeight, false); const asp = innerWidth / innerHeight;
   for (const c of [camera, bcam]) { c.aspect = asp; c.fov = innerWidth < innerHeight ? 50 : 38; c.updateProjectionMatrix(); }
-  if (typeof TP !== 'undefined' && (TP.live || TP.fp)) { camera.fov = TP.fp ? 76 : asp < 1 ? 72 : 56;   /* first person sees wider (28 Nov) */ camera.updateProjectionMatrix(); post.resize(); return; }
+  if (typeof TP !== 'undefined' && (TP.live || TP.fp)) { camera.fov = TP.fp ? (!matchMedia('(pointer: coarse)').matches ? 76 : asp < 1 ? 80 : Math.min(76, 2 * Math.atan(Math.tan(50 * Math.PI / 180) / asp) * 180 / Math.PI)) : asp < 1 ? 72 : 56;   /* first person sees wider (28 Nov) */ camera.updateProjectionMatrix(); post.resize(); return; }
   // on a tall phone screen the world view would be a narrow slot: open it out so you see about as far side to side as up and down
   if (asp < 1) { camera.fov = Math.min(64, Math.max(50, 2 * Math.atan(Math.tan(16 * Math.PI / 180) / asp) * 180 / Math.PI)); camera.updateProjectionMatrix(); }
   post.resize(); }
@@ -6696,14 +6706,14 @@ function moveVector() {
 }
 // turning in the views that follow you: left and right swing you and the camera together; you always face where it looks
 function tpTurn(dt) {
-  const v = TP.fp ? null : moveVector(); if (v && Math.abs(v[0]) > .3) { if (camFree == null) camFree = camYaw; camFree -= v[0] * dt * 2.3; camQ = ((Math.round(camFree / (Math.PI / 2)) % 4) + 4) % 4; }
+  const v = TP.fp && !FP_TURN ? null : moveVector(); if (v && Math.abs(v[0]) > .3) { if (camFree == null) camFree = camYaw; camFree -= v[0] * dt * 2.3; camQ = ((Math.round(camFree / (Math.PI / 2)) % 4) + 4) % 4; }
   const yaw = (camFree != null ? camFree : camYaw); mv.yaw = yaw + Math.PI;
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw); if (!mv.active) S.dir = Math.abs(fz) >= Math.abs(fx) ? (fz > 0 ? 'down' : 'up') : (fx > 0 ? 'right' : 'left');
 }
 function worldStep(v) {        // eight directions, turned to match the camera
   if (TP.live) {   // over the shoulder and first person (27 Nov): the view turns with you. Up walks forward, down steps back,
                    // left and right turn (tpTurn); forward is where you face, snapped to the nearest of eight ways
-    if (TP.fp) {   // first person (desktop): like other games: the left stick or WASD walks and strafes relative to where you look; the right stick or mouse looks
+    if (TP.fp && !FP_TURN) {   // first person (desktop): like other games: the left stick or WASD walks and strafes relative to where you look; the right stick or mouse looks
       const c = Math.cos(camYaw), s = Math.sin(camYaw), wx = v[0] * c - v[1] * s, wz = -v[0] * s - v[1] * c, o = ((Math.round(Math.atan2(wz, wx) / (Math.PI / 4)) % 8) + 8) % 8;
       return [[1, 1, 0, -1, -1, -1, 0, 1][o], [0, 1, 1, 1, 0, -1, -1, -1][o], Math.abs(wz) >= Math.abs(wx) ? (wz > 0 ? 'down' : 'up') : (wx > 0 ? 'right' : 'left')]; }
     if (Math.abs(v[1]) < .35) return null;
@@ -7197,7 +7207,7 @@ const WREN_TOPICS = [
   ['controls', 'Controls', ['Move with the arrow keys or WASD, the left stick or D-pad, or the pad on screen. Talk or confirm with Z, Space or Enter (A on a controller). Go back with X or Backspace (B on a controller). While you\'re walking, X or B switches between walking and running.',
     'Open the menu with Tab, M or Escape, or Start on a controller. On a controller, the X button opens it too, unless you\'re looking over your shoulder.',
     'Turn the view by dragging across the screen, with Q and E, LB and RB, or the right stick. C or Y steps through the views, from far above right down to over your shoulder. Pinch or the mouse wheel zooms. You can also pick the view in Menu, then Settings, then View.',
-    'Over the shoulder, look up and down with R and F or the right stick. Pinch or the mouse wheel brings the camera closer or further. On a computer, the C or Y key switches between over the shoulder and first person. Pressing the right stick in puts the view back. Set the controller up however you like in Menu, then Settings, then Controls.']]
+    'Over the shoulder, look up and down with R and F or the right stick. Pinch or the mouse wheel brings the camera closer or further. On a computer, the C or Y key switches between over the shoulder and first person. On a phone, pick first person in Menu, then Settings, then View, and drag across the screen to look around. Pressing the right stick in puts the view back. Set the controller up however you like in Menu, then Settings, then Controls.']]
 ];
 async function wrenExplain(k, intro) { const T = WREN_TOPICS.find(x => x[0] === k); for (const l of T[2]) await say('Wren: ' + l); }
 async function wrenTopics(first) {
@@ -7343,7 +7353,7 @@ async function viewMenu() {
     const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
     const c = await choose([{ label:'Camera', sub:now }, 'Back'], { layout:'center' });
     if (c < 0 || c === 1) return;
-    if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? 'Left and right turn you' : undefined); }
+    if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? (TP.fp ? 'Drag across the screen to look around' : 'Left and right turn you') : undefined); }
   }
 }
 async function openMenu() {
@@ -18882,7 +18892,7 @@ function titleComfort() {
   for (;;) { const now = TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above';
     const c = await choose([{ label:'Camera', sub:now }, { label:'Reduce motion', sub:RM.on ? 'On' : 'Off' }, 'Back'], { layout:'center' });   // sound lives in Settings → Sound (29 Nov)
     if (c < 0 || c === 2) return;
-    if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? 'Left and right turn you' : undefined); }
+    if (c === 0) { if (!TP.on) setView(true); else if (!TP.fp && FP_OK) setView(true, true); else setView(false); tpLabel(); toast(TP.on ? (TP.fp ? 'First person' : 'Over the shoulder') : 'From above', TP.on ? (TP.fp ? 'Drag across the screen to look around' : 'Left and right turn you') : undefined); }
     if (c === 1) { setRM(!RM.on); toast('Reduce motion ' + (RM.on ? 'on' : 'off')); }
   } }; }
 // =============================================================================
@@ -22892,6 +22902,7 @@ function flowShoulders(p, L) {
     // the body's half-width at the shoulder, read from its main (largest) piece, not from things worn over it
     const tl = [], bb = new THREE.Box3(); inner.traverse(o => { if (o === inner || !o.isMesh || inLimb(o) || isHead(o) || !o.geometry || !o.geometry.attributes.position || o.isInstancedMesh || o.isSkinnedMesh || o.morphTargetInfluences) return;
       if (o.material && o.material.userData && o.material.userData.wmat === 4) return;            // hair falls over the shoulders, it isn't part of them
+      if (o.userData.worn) return;                                                                  // 17 Dec: nor a shawl lying over them
       bb.setFromObject(o); if (bb.max.y > py + .085) return;                                       // nor anything that hangs from the head (long hair, braids, a tall collar)
       tl.push(o); });
     let Rb = 0; for (const m of tl) { if (m.material === INK) continue; const a = m.geometry.attributes.position; let n = 0, mx = 0; const M = m.matrixWorld;
@@ -22943,6 +22954,35 @@ function flowShoulders(p, L) {
         const ny = v.y > capTop ? capTop + (v.y - capTop) * .5 : v.y, r = 1 - .18 * t; a.setXYZ(i, v.x * r, ny, v.z * r); moved = 1; }
       if (!moved) { g2.applyMatrix4(c.matrix.clone().invert()); continue; }
       a.needsUpdate = true; g2.computeVertexNormals(); g2.computeBoundingSphere(); g2.computeBoundingBox(); c.geometry = g2; c.userData.own = 1; c.position.set(0, 0, 0); c.quaternion.identity(); c.scale.set(1, 1, 1); c.updateMatrix(); } }
+    // 17 Dec: the townsfolk shawl (worn 1, its border worn 2) is fitted to this person, ring by ring, so it never stands out past the arms like a frill
+    { const worn = []; inner.traverse(o => { if (o.isMesh && o.userData.worn && o.geometry && o.geometry.attributes.position) worn.push(o); });
+      const sw = worn.find(o => o.userData.worn === 1 && o.material !== INK);
+      if (sw) { inner.updateMatrixWorld(true); const Mi = new THREE.Matrix4().copy(inner.matrixWorld).invert(), Mr = new THREE.Matrix4();
+        const geos = worn.map(o => { Mr.multiplyMatrices(Mi, o.matrixWorld); const g = o.userData.own ? o.geometry : o.geometry.clone(); g.applyMatrix4(Mr); return g; });
+        const ga = geos[worn.indexOf(sw)].attributes.position; let y0 = 1e9, y1 = -1e9; for (let i = 0; i < ga.count; i++) { const y = ga.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+        const lim = px2 + aR * 1.6, arm = [], body = [];                  // what lies under it: the upper arms and the body (not a staff or a bow held out)
+        const heldIn = o => { for (let q = o; q && q !== inner; q = q.parent) if (q.userData && q.userData.held) return true; return false; };
+        const grab = (o, out) => { if (!o.isMesh || o.material === INK || o.userData.worn || heldIn(o) || !o.geometry || !o.geometry.attributes.position) return; const a = o.geometry.attributes.position, ix = o.geometry.index;
+          const P = []; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(Mi); P.push(v.x, v.y, v.z); }
+          const n = ix ? ix.count : a.count, at = k => ix ? ix.getX(k) : k;   // every edge of every triangle, so a long plain cylinder is read along its length, not only at its ends
+          for (let t = 0; t + 2 < n; t += 3) for (const [e0, e1] of [[0, 1], [1, 2], [2, 0]]) { const i = at(t + e0) * 3, j = at(t + e1) * 3;
+            if (Math.max(P[i + 1], P[j + 1]) < y0 - .03 || Math.min(P[i + 1], P[j + 1]) > y1 + .03 || Math.min(Math.abs(P[i]), Math.abs(P[j])) > lim) continue; out.push(P[i], P[i + 1], P[i + 2], P[j], P[j + 1], P[j + 2]); } };
+        for (const s of arms) s.traverse(o => grab(o, arm)); for (const m of tl) grab(m, body);
+        const reach = (y, E, j) => { let r = 0; for (let i = 0; i < E.length; i += 6) { const ya = E[i + 1], yb = E[i + 4]; let q;
+            if (Math.abs(yb - ya) < 1e-6) { if (Math.abs(ya - y) > .006) continue; q = Math.max(Math.abs(E[i + j]), Math.abs(E[i + 3 + j])); }
+            else { const t = (y - ya) / (yb - ya); if (t < 0 || t > 1) continue; q = Math.abs(E[i + j] + (E[i + 3 + j] - E[i + j]) * t); }
+            if (j === 0 && q > lim) continue; r = Math.max(r, q); } return r; };
+        const rings = new Map(); for (let i = 0; i < ga.count; i++) { const key = Math.round(ga.getY(i) * 2e4); if (!rings.has(key)) rings.set(key, []); rings.get(key).push(i); }
+        const keys = [...rings.keys()].sort((a, b) => a - b), kx = new Float32Array(ga.count).fill(1), kz = new Float32Array(ga.count).fill(1); let kHang = null, hem = null;
+        for (const key of keys) { const ids = rings.get(key), y = key / 2e4; let cx = 0, cz = 0; for (const i of ids) { cx = Math.max(cx, Math.abs(ga.getX(i))); cz = Math.max(cz, Math.abs(ga.getZ(i))); }
+          if (!cx) continue; const nx = Math.max(reach(y, arm, 0), reach(y, body, 0)) * 1.035 + .003, nz = reach(y, body, 2) * 1.035 + .003;
+          let k = nx > .01 ? nx / cx : 1; k = Math.min(1.6, Math.max(.6, k)); if (y > Cy) k = Math.max(k, kHang == null ? 1 : kHang); else kHang = k;   // above the arms it keeps the shape it has where it hangs
+          const k2 = cz && nz > cz ? Math.min(1.25, nz / cz) : 1; if (hem == null) hem = [k, k2];
+          for (const i of ids) { kx[i] = k; kz[i] = k2; } }
+        worn.forEach((o, n) => { const a = geos[n].attributes.position, byIx = o.userData.worn === 1 && a.count === ga.count;
+          for (let i = 0; i < a.count; i++) { const fx = byIx ? kx[i] : hem ? hem[0] : 1, fz = byIx ? kz[i] : hem ? hem[1] : 1; a.setXYZ(i, a.getX(i) * fx, a.getY(i), a.getZ(i) * fz); }
+          a.needsUpdate = true; geos[n].computeVertexNormals(); geos[n].computeBoundingSphere(); geos[n].computeBoundingBox(); });
+        worn.forEach((o, n) => { o.geometry = geos[n]; o.userData.own = 1; if (o.parent !== inner) { o.removeFromParent(); inner.add(o); } o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1); o.updateMatrix(); }); } }
     if (u._armBalls) u._armBalls = null;
   } finally { p.position.copy(gp); p.rotation.copy(gr); p.scale.copy(gs); inner.position.copy(ip); inner.scale.copy(is); inner.rotation.copy(ir); p.updateMatrixWorld(true); }
 }
