@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="ia-build" content="2026-12-18T0157Z">
+<meta name="ia-build" content="2026-12-19T1835Z">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ink &amp; Aura</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2a170a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1731,6 +1731,7 @@ function WASH_LFB() {   // three's light loop, with the sun's shadow (wSh0) and 
   return _washLFB;
 }
 function washPatch(m, kind, surf = 'auto') {
+  m.userData.wp = [kind, surf];   // 18 Dec: remembered, so the lighthouse far view can rebuild a matching material when it packs meshes together
   const chars = kind >= 1, SF = SURF_ID[surf] || 0;
   m.onBeforeCompile = sh => {
     sh.uniforms.wTime = WASH.time; sh.uniforms.wPave = WASH.pave; sh.uniforms.wNight = WASH.night; sh.uniforms.wShade = WASH.shade; sh.uniforms.wWarm = WASH.warm; sh.uniforms.wCShade = WASH.cshade; sh.uniforms.wGrade = WASH.grade; sh.uniforms.wGTint = WASH.gtint; sh.uniforms.wSky = WASH.sky; sh.uniforms.wLook = WASH.look; sh.uniforms.wEnv = WASH.env; sh.uniforms.wLawn = WASH.lawn; sh.uniforms.wMat = { get value() { return (m.userData && m.userData.wmat) || 0; } };   // 5 Dec, pass 2: what this piece of a figure is made of (h62): 1 cloth, 2 skin, 3 leather, 4 hair, 5 metal
@@ -5945,6 +5946,33 @@ function buildTerrain(M, V) {
   const mesh = new THREE.Mesh(g, toon('#ffffff', { vertexColors:true, surf:M && M.kind === 'inside' ? 'wood' : 'ground' })); mesh.receiveShadow = true; mesh.castShadow = true;
   return mesh;
 }
+function lhTerrainLite(M, V, S3 = 1) {   // 19 Dec: the plain ground again, at a coarser step for places far off from the lighthouse
+  const x0 = -1, z0 = -1, cols = (M.w + 1) * S3 + 1, rows = (M.h + 1) * S3 + 1;
+  const pos = new Float32Array(cols * rows * 3), colr = new Float32Array(cols * rows * 3);
+  const tc = M.tiles.map((row, y) => row.map((_, x) => new THREE.Color(tileColor(M, V, x, y))));
+  const cliff = new THREE.Color('#c9b48c'), earth = new THREE.Color('#9a8466'), c = new THREE.Color(), c2 = new THREE.Color();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = x0 + i / S3 - .5, z = z0 + j / S3 - .5, k = (j * cols + i) * 3;
+    let y = groundY(x, z);
+    const inside = !(x < -.5 || z < -.5 || x > M.w - .5 || z > M.h - .5);
+    if (inside && y > BASE + .05) y += (hsh(i, j, 5) - .5) * .06;
+    pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
+    if (!inside) c.copy(cliff);
+    else {
+      const cx = clamp(x, 0, M.w - 1), cz = clamp(z, 0, M.h - 1), xa = Math.floor(cx), za = Math.floor(cz), xb = Math.min(xa + 1, M.w - 1), zb = Math.min(za + 1, M.h - 1), fx = cx - xa, fz = cz - za;
+      c.copy(tc[za][xa]).lerp(tc[za][xb], fx); c2.copy(tc[zb][xa]).lerp(tc[zb][xb], fx); c.lerp(c2, fz);
+      c.offsetHSL(0, 0, (hsh(i, j, 9) - .5) * .05);
+    }
+    colr[k] = c.r; colr[k + 1] = c.g; colr[k + 2] = c.b;
+  }
+  const idx = [];
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) { const a = j * cols + i, b = a + 1, d = a + cols, e = d + 1; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const nrm = g.attributes.normal.array;
+  for (let v = 0; v < cols * rows; v++) { const ny = nrm[v * 3 + 1]; if (ny < .82) { const kk = clamp((.82 - ny) * 3, 0, .7); c.setRGB(colr[v * 3], colr[v * 3 + 1], colr[v * 3 + 2]).lerp(earth, kk); colr[v * 3] = c.r; colr[v * 3 + 1] = c.g; colr[v * 3 + 2] = c.b; } }
+  const mesh = new THREE.Mesh(g, toon('#ffffff', { vertexColors:true, surf:M && M.kind === 'inside' ? 'wood' : 'ground' })); mesh.receiveShadow = true; mesh.castShadow = true;
+  return mesh;
+}
 
 // A painted signboard: town name, the feeling it belongs to, and that feeling's colour.
 const SIGN_TEX = {};
@@ -6351,7 +6379,14 @@ const tpZoom = f => { TP.want = Math.max(TP_MIN, Math.min(TP_MAX, TP.want * f));
 const drag = { pts:new Map(), moved:0, pinch0:0, zoom0:1 };
 // any menu, list, question, panel or picker on screen: the controls belong to it, not to the world behind
 function menuOpen() { try { return !!(UI.cho || UI.list || UI.sheetStatic || selectHandler || QTY_ON || !sheetEl.classList.contains('hidden')); } catch (e) { return false; } }
-canvas.addEventListener('pointerdown', e => { if (scene !== 'world' || menuOpen()) return; drag.pts.set(e.pointerId, [e.clientX, e.clientY]); drag.moved = 0;
+// 18 Dec (Blaine): at the lighthouse top a drag looks round, the same way as first person; a still tap moves the words on
+const LHD = { id:null, x:0, y:0, moved:0 };
+canvas.addEventListener('pointerdown', e => { if (!LH_VIEW) return; LHD.id = e.pointerId; LHD.x = e.clientX; LHD.y = e.clientY; LHD.moved = 0; }, true);
+addEventListener('pointermove', e => { if (e.pointerId !== LHD.id) return; if (!LH_VIEW || (e.pointerType === 'mouse' && e.buttons === 0)) { LHD.id = null; return; }
+  const dx = e.clientX - LHD.x, dy = e.clientY - LHD.y; LHD.x = e.clientX; LHD.y = e.clientY; LHD.moved += Math.abs(dx) + Math.abs(dy); lhLook(-dx * .006, -dy * .005); }, true);
+addEventListener('pointerup', e => { if (e.pointerId !== LHD.id) return; const tap = LHD.moved < 8; LHD.id = null; if (LH_VIEW && tap && UI.dlg && !UI.cho && !UI.list && !selectHandler) press('a'); }, true);
+addEventListener('pointercancel', e => { if (e.pointerId === LHD.id) LHD.id = null; }, true);
+canvas.addEventListener('pointerdown', e => { if (scene !== 'world' || menuOpen() || LH_VIEW) return; drag.pts.set(e.pointerId, [e.clientX, e.clientY]); drag.moved = 0;
   if (drag.pts.size === 2) { const [a, b] = [...drag.pts.values()]; drag.pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); drag.zoom0 = TP.live ? TP.want : camZoomV != null ? camZoomV : CAM_ZOOMS[camZoom]; } });
 addEventListener('pointermove', e => { const p = drag.pts.get(e.pointerId); if (!p || scene !== 'world') return;
   if ((e.pointerType === 'mouse' && e.buttons === 0) || menuOpen()) { drag.pts.delete(e.pointerId); if (drag.pts.size < 2) drag.pinch0 = 0; return; }   // a release that a menu swallowed, or any menu open: the world behind doesn't turn (29 Nov)
@@ -6364,6 +6399,7 @@ addEventListener('pointerup', dragEnd); addEventListener('pointercancel', dragEn
 addEventListener('wheel', e => { if (scene !== 'world') return; if (TP.live) { tpZoom(e.deltaY < 0 ? 1 / 1.15 : 1.15); return; } const n = Math.max(0, Math.min(CAM_ZOOMS.length - 1, camZoom + (e.deltaY < 0 ? 1 : -1))); if (n !== camZoom) { camZoom = n; camZoomV = null; } }, { passive:true });
 const camFocus = new THREE.Vector3();
 let LH_VIEW = null;   // 16 Dec: the lighthouse top shows the view from the gallery, not the hero
+const lhLook = (dyaw, dpitch) => { const L = LH_VIEW; if (!L) return; L.yaw += dyaw; L.pitch = Math.max(-1.25, Math.min(.4, L.pitch + dpitch)); };
 let CAM_TILT = null;        // [dist, height] to override the usual angle (the lighthouse gallery looks out level, to the horizon)
 function updateCamera(dt, snap) {
   const tgtYaw = camFree != null ? camFree : camQ * Math.PI / 2; let d = tgtYaw - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const freeing = camFree != null; camYaw += d * (snap ? 1 : 1 - Math.exp(-dt * (freeing ? 30 : 9)));
@@ -6386,10 +6422,13 @@ function updateCamera(dt, snap) {
     if (W.fogBase) { worldScene.fog.near = W.fogBase[0] * (fp ? .85 : .55); worldScene.fog.far = W.fogBase[1] * (fp ? 1.45 : 1.15); }
     worldSky.position.copy(camera.position); return;
   }
-  if (LH_VIEW) {   // 16 Dec: standing at the gallery rail, looking out and a little down over the city and the sea
-    const L = LH_VIEW, sx = Math.sin(camYaw), sz = Math.cos(camYaw), r = L.r * 1.08, ey = L.y + .8;
-    camera.position.set(L.x + sx * r, ey, L.z + sz * r); camera.lookAt(L.x + sx * (r + 10), ey - 2.6, L.z + sz * (r + 10));
-    if (W.fogBase) { worldScene.fog.near = W.fogBase[0] * 1.6; worldScene.fog.far = W.fogBase[1] * 1.6; }
+  if (LH_VIEW) {   // 16 Dec: standing at the gallery rail. 18 Dec (Blaine): you look round yourself (drag, arrows or d-pad, Q E, R F); it never turns by itself
+    const L = LH_VIEW; if (W.player) W.player.visible = false; for (const m of W.minis || []) m.visible = false;   // your Manifs stay out of the view
+    if (!(UI.cho || UI.list || selectHandler || QTY_ON || UI.sheetStatic)) { const t = Math.min(dt, .1); lhLook((held.left - held.right) * t * 1.1, (held.up - held.down) * t * .8); }   // with no question up, the arrows and the d-pad look round
+    const k = snap ? 1 : 1 - Math.exp(-dt * 16); L.cy += (L.yaw - L.cy) * k; L.cp += (L.pitch - L.cp) * k;
+    const sx = Math.sin(L.cy), sz = Math.cos(L.cy), r = L.r * 1.08, ey = L.eye != null ? L.eye : L.y + .8, cp = Math.cos(L.cp);
+    camera.position.set(L.x + sx * r, ey, L.z + sz * r); camera.lookAt(L.x + sx * (r + 10 * cp), ey + 10 * Math.sin(L.cp), L.z + sz * (r + 10 * cp));
+    if (W.fogBase) { const fk = L.fog || 1.6; worldScene.fog.near = W.fogBase[0] * fk; worldScene.fog.far = W.fogBase[1] * fk; } if (L.fogF) { worldScene.fog.near = L.fogN; worldScene.fog.far = L.fogF; worldScene.fog.color.copy(worldSky.material.uniforms.horizon.value); }   // far off, the land fades into the sky
     worldSky.position.copy(camera.position); return;
   }
   const desired = V3(camFocus.x + Math.sin(camYaw) * dist, camFocus.y + ht, camFocus.z + Math.cos(camYaw) * dist);
@@ -6659,6 +6698,7 @@ function press(b) {
   if (b === 'esc') b = scene === 'world' && !busy && !UI.dlg && !UI.cho && !UI.list && !selectHandler ? 'menu' : 'b';   // Esc: menu while walking, back inside menus
   if (QTY_ON && selectHandler) return selectHandler(b);   // the amount picker takes every button, LB/RB and Y included
   if (b === 'mute') { toggleMute(); return; }
+  if (LH_VIEW && scene === 'world' && ['rotl', 'rotr', 'lookup', 'lookdn', 'zoom', 'tpdist'].includes(b)) { if (b === 'rotl' || b === 'rotr') lhLook(b === 'rotl' ? Math.PI / 8 : -Math.PI / 8, 0); else if (b === 'lookup' || b === 'lookdn') lhLook(0, b === 'lookup' ? .15 : -.15); return; }   // 18 Dec: the lighthouse top
   if (menuOpen() && ['zoom', 'rotl', 'rotr', 'tpdist', 'lookup', 'lookdn'].includes(b)) return;   // with a menu up, the camera buttons do nothing to the world behind it (29 Nov)
   if (b === 'zoom') { if (scene === 'world') cycleZoom(1); else if (scene === 'tour' && TOUR.on) tourKey('zoom'); return; }
   if ((b === 'rotl' || b === 'rotr') && scene === 'tour' && TOUR.on) { tourTurn(b === 'rotl' ? -Math.PI / 4 : Math.PI / 4); return; }
@@ -7041,6 +7081,7 @@ async function changeMap(ex) {
   catch (err) { console.error('changeMap failed for ' + ex.map, err); window.__iaLastError = String(err && err.stack || err);
     try { Object.assign(S, from); buildWorld(S.map); } catch (e2) { S.map = 'vellum'; S.x = 16; S.y = 16; S.dir = 'down'; buildWorld('vellum'); } }
   try { playMusic(themeFor(S.map)); } catch (e) {}
+  if (ex.dark) return;   // 18 Dec: the caller sets the scene up first, then fades in
   await fadeTo(0, 300);
   const M = MAPS[S.map]; toast(M.name, M.vibe && M.kind !== 'inside' && TYPES[M.vibe] ? (M.kind === 'city' ? M.sub : TYPES[M.vibe].name + ' · ' + M.sub) : M.sub);   /* signs and arrival notes lead with the place's feeling (T5) */
   if (M.vibe && M.kind !== 'inside' && !S.visited[S.map]) { S.visited[S.map] = 1; await wait(600); await say(M.kind === 'way' ? WAYTOWNS[M.vibe].arrive : M.kind === 'route' ? M.arrive : townArrival(M.vibe)); }
@@ -7054,6 +7095,7 @@ function townArrival(t) {
 }
 function onStep() { S.steps++; eggTick(); const w = wildAt(S.x, S.y); if (w) startWild(w); }
 async function interact() {
+  if (LH_VIEW || S.x % 1 || S.y % 1) return;   // 19 Dec: up on the lighthouse top there is nothing to walk up to (a tap between its lines used to read past the edge of the map)
   const [dx, dy] = DIRS[S.dir], fx = S.x + dx, fy = S.y + dy;
   const w = wildAt(fx, fy); if (w) return startWild(w);
   let e = entAt(fx, fy);
@@ -7753,7 +7795,7 @@ const DARK_FAMS = ['SADNESS', 'FEAR', 'ANGER', 'SHAME', 'DISGUST'];
 const STAY_IDS = new Set(['wren', 'maribel', 'keeper', 'res_clerk', 'res_bar', 'res_lodge', 'res_ilse', 'res_pip']);
 const FOLK_RE = /^(cit\d|local|tobin|lark|hollis|ferry|carver|busker|hob|widow|res_|v_)/;
 const isFolk = e => !e.animal && !e.item && !e.note && !e.invisible && !e.numb && !e.body && (e.folk || FOLK_RE.test(e.id) || STAY_IDS.has(e.id));
-const canRun = e => isFolk(e) && !STAY_IDS.has(e.id) && !isChild(e);   // children freeze rather than run
+const canRun = e => isFolk(e) && !STAY_IDS.has(e.id) && !isChild(e) && !e.keeperOf;   // children freeze rather than run
 function mapMood(map) {
   const M = MAPS[map]; if (!M) return 'calm';
   const P = M.kind === 'inside' ? MAPS[M.route] : M, hearts = Object.keys(S.hearts).length;
@@ -10997,42 +11039,70 @@ function bloomExtras(id, M, g) {
 }
 // ---------------------------------------------------------------- giving feelings back
 const homeMap = name => name === 'Vellum' ? 'vellum' : (Object.values(WAYTOWNS).find(w => w.name === name) || Object.values(TOWNS).find(w => w.name === name) || {}).id;
+// 19 Dec (Blaine): "If you have someone's manif in your party, they should always have something to say about it, whether they want it back or not."
+// The person a Manif belongs to stands where they always did (after the world wakes). They stand still, skip the usual mood, aura and
+// small-talk openers (a dark aura or a fierce Manif used to make them refuse or run), and always talk about it. Anyone can be given it back.
 function ownerEnts(map, base) {
-  if (!S.flags || !S.flags.restored || S.flags.ruin) return [];
+  if (!S.flags || !S.flags.restored || S.flags.ruin) return [];   // 19 Dec (Blaine): only where they were before, after the world wakes, three to a town at most
   const M = MAPS[map]; if (!M || (M.kind !== 'city' && M.kind !== 'way' && M.kind !== 'hub')) return [];
-  const out = [];
+  const out = [], numb = greyMap(map);
   for (const m of S.party.concat(S.satchel)) { if (!m.pn || m.canon || m.giftOf || m.sp === 'HUSH') continue; const P = personaOf(m); if (homeMap(P.home) !== map) continue;
     const [x, y] = spotNear(map, Math.floor(M.w / 2) + (out.length % 2 ? 4 : -4), Math.floor(M.h / 2) + 3 + out.length, base.concat(out));
-    const st = ownerState(m);
-    out.push({ id:'owner_' + m.eid, x, y, dir:'down', name:P.name, look:roomLook(M.vibe || 'HOPE', (m.eid % 7) + 1, { small:false }), folk:true, ...(st === 'replaced' ? { pet:true, petSp:ownerNewManif(m) } : {}), talk:() => st === 'waiting' ? giveBack(m) : movedOn(m, st) }); if (out.length >= 3) break; }
+    const st = numb ? 'numb' : ownerState(m);
+    out.push({ id:'owner_' + m.eid, keeperOf:m.eid, story:true, stay:true, noComp:true, ...(numb ? { numb:true } : {}), x, y, dir:'down', name:P.name, look:roomLook(M.vibe || 'HOPE', (m.eid % 7) + 1, { small:false }), folk:true,
+      ...(st === 'replaced' ? { pet:true, petSp:ownerNewManif(m) } : {}), talk:() => st === 'numb' ? giveBackNumb(m) : st === 'waiting' ? giveBack(m) : movedOn(m, st) }); if (out.length >= 3) break; }
   return out;
 }
 // Not everyone is still looking. Some got over it with time; some have taken in a newer, stronger feeling.
 function ownerState(m) { const h = (m.eid * 2654435761) >>> 0, r = (h % 100) / 100; return r < .05 ? 'waiting' : r < .55 ? 'healed' : 'replaced'; }   // only a few are still looking
 function ownerNewManif(m) { const d = SPECIES[m.sp] || {}, h = (m.eid * 40503) >>> 0, fams = WHEEL.filter(t => t !== d.type);
   const fam = fams[h % fams.length], pool = ROSTER.filter(r => r[1] === fam && r[2] >= 1 && r[3] !== 4).map(r => r[0]); return pool[(h >>> 4) % pool.length] || pool[0]; }
+// The last one walking with you can't be handed over (the same as setting down or selling your last).
+const lastWalker = m => S.party.length === 1 && S.party[0] === m;
+async function ownerTakes(m, P, sins, after, thanks, marks, extra) {
+  removeManif(m, 'gave'); rebuildMinis(); S.sins = Math.max(0, (S.sins || 0) - sins);
+  await say(after);
+  pay(marks); if (extra) { S.items.quill = (S.items.quill || 0) + 2; S.items.hearth = (S.items.hearth || 0) + 1; }
+  await say(`${thanks} (You received ${marks} Marks${extra ? ', 2 Insight Quills and a Mending Light' : ''}.)`);
+  buildWorld(S.map);
+}
 async function movedOn(m, st) {
-  const P = personaOf(m), cap = s => s.charAt(0).toUpperCase() + s.slice(1), k = m.eid % 3;
+  const P = personaOf(m), k = m.eid % 3, N = nm(m);
   if (st === 'healed') {
-    await say(`${P.name}: ${['(They look at ' + nm(m) + ' for a long moment, and then they smile.) I know that one. That was mine, the year my ' + P.who + '...', '(They recognise it straight away. They don\'t reach for it.) Oh. You found it. That\'s the day with my ' + P.who + '.', '(They laugh, softly, surprised at themselves.) I used to carry that. All about my ' + P.who + '. Every day, for years.'][k]}`);
+    await say(`${P.name}: ${['(They look at ' + N + ' for a long moment, and then they smile.) I know that one. That was mine, the year my ' + P.who + '...', '(They recognise it straight away. They don\'t reach for it.) Oh. You found it. That\'s the day with my ' + P.who + '.', '(They laugh, softly, surprised at themselves.) I used to carry that. All about my ' + P.who + '. Every day, for years.'][k]}`);
     await say(`${P.name}: ${['I don\'t need it any more. Time did what time does. Keep it, if it\'s good to you. It was good to me, once.', 'I put it down a long while ago and I\'ve not missed it. That\'s not a sad thing. Look after it.', 'Funny. I thought I\'d want it back. I don\'t. I\'m glad someone kind has it.'][k]}`);
-    S.sins = Math.max(0, (S.sins || 0) - 1); return;
+    S.sins = Math.max(0, (S.sins || 0) - 1);
+    if (lastWalker(m)) return;
+    const c = await ask(`Give ${N} back to ${P.name} anyway?`, ['Give it back', 'Keep it']); if (c !== 0) return;
+    await say(`${P.name}: (They laugh softly and hold out their hands.) Alright. If it wants to come home, it can come home.`);
+    return ownerTakes(m, P, 0, `${N} settles in ${P.name}'s arms as if it never left.`, `${P.name}: Here. For bringing it all this way.`, 150 + m.lvl * 10, false);
   }
   const nw = SPECIES[ownerNewManif(m)] ? SPECIES[ownerNewManif(m)].name : 'another';
-  await say(`${P.name}: ${['(They glance at ' + nm(m) + ', then at the ' + nw + ' beside them.) That was mine once. About my ' + P.who + '. Feels like someone else\'s life now.', '(The ' + nw + ' at their side shifts closer to them.) I know it. I let it go when everything went grey. This one came to me after, and it\'s louder. It\'s what I carry now.', '(Their ' + nw + ' bristles at ' + nm(m) + '.) Ha. Look at those two. No, it\'s yours. I\'ve got my hands full with this one.'][k]}`);
+  await say(`${P.name}: ${['(They glance at ' + N + ', then at the ' + nw + ' beside them.) That was mine once. About my ' + P.who + '. Feels like someone else\'s life now.', '(The ' + nw + ' at their side shifts closer to them.) I know it. I let it go when everything went grey. This one came to me after, and it\'s louder. It\'s what I carry now.', '(Their ' + nw + ' bristles at ' + N + '.) Ha. Look at those two. No, it\'s yours. I\'ve got my hands full with this one.'][k]}`);
   await say(`${P.name}: ${['Keep it. Something worse happened since, and something better, and this ' + nw + ' is what\'s left of both.', 'You hang on to it. I haven\'t got room for two.', 'My ' + P.who + ' would laugh to see it. Go on. It\'s in good hands.'][k]}`);
+  if (lastWalker(m)) return;
+  const c = await ask(`Give ${N} back to ${P.name} anyway?`, ['Give it back', 'Keep it']); if (c !== 0) return;
+  await say(`${P.name}: (They raise an eyebrow, then shrug.) Go on, then. We'll make room. The ${nw} will get used to it.`);
+  return ownerTakes(m, P, 0, `${N} settles beside the ${nw}. The two of them eye each other for a while, and then they stop.`, `${P.name}: Here. For bringing it all this way.`, 150 + m.lvl * 10, false);
 }
 async function giveBack(m) {
-  const P = personaOf(m), e = echoesOf(m);
-  await say(`${P.name}: (They stop dead when they see ${nm(m)}. Their hand goes to their mouth.) That's... that's mine. That's the day my ${P.who}... (They can't finish.)`);
+  const P = personaOf(m), e = echoesOf(m), N = nm(m), quiet = e[3] ? ' You hear it say, very quietly: "' + e[3] + '"' : '';
+  await say(`${P.name}: (They stop dead when they see ${N}. Their hand goes to their mouth.) That's... that's mine. That's the day my ${P.who}... (They can't finish.)`);
   await say(`${P.name}: I couldn't hold it. When everything went grey I just let it go, and it walked off without me. I thought it was gone for good. You carried it all this time?`);
-  const c = await ask(`Give ${nm(m)} back to ${P.name}?`, ['Give it back', 'Not yet']);
+  if (lastWalker(m)) return say(`(${N} is the only one walking with you. Someone else will have to walk with you before you can give it back.)`);
+  const c = await ask(`Give ${N} back to ${P.name}?`, ['Give it back', 'Not yet']);
   if (c !== 0) return say(`${P.name}: ...I understand. It's yours too, now, in a way. Come back if you change your mind.`);
-  removeManif(m, 'gave'); rebuildMinis(); S.sins = Math.max(0, (S.sins || 0) - 2);
-  await say(`${nm(m)} drifts over to ${P.name} and settles against their chest. ${P.name} cries for a long time. ${e[3] ? 'You hear it say, very quietly: "' + e[3] + '"' : ''}`);
-  const marks = 300 + m.lvl * 25; pay(marks); S.items.quill = (S.items.quill || 0) + 2; S.items.hearth = (S.items.hearth || 0) + 1;
-  await say(`${P.name}: Take these. Please. It isn't enough. Nothing would be enough. (You received ${marks} Marks, 2 Insight Quills and a Mending Light.)`);
-  buildWorld(S.map);
+  return ownerTakes(m, P, 2, `${N} drifts over to ${P.name} and settles against their chest. ${P.name} cries for a long time.${quiet}`, `${P.name}: Take these. Please. It isn't enough. Nothing would be enough.`, 300 + m.lvl * 25, true);
+}
+// In the grey (the Indifferent ending, or after the Chord) they are as Numbed as everyone else, but they still know it when they see it.
+async function giveBackNumb(m) {
+  const P = personaOf(m), N = nm(m);
+  await say(`(${P.name} stands very still, like everyone here. Then their eyes find ${N}, and stay there.)`);
+  await say(`${P.name}: ...That was mine. The day my ${P.who}... (The words trail away. They don't seem to know where they went.)`);
+  if (lastWalker(m)) return say(`(${N} is the only one walking with you. Someone else will have to walk with you before you can give it back.)`);
+  const c = await ask(`Give ${N} back to ${P.name}?`, ['Give it back', 'Not yet']);
+  if (c !== 0) return say(`(${P.name} goes back to looking at nothing. Their eyes still follow ${N}.)`);
+  return ownerTakes(m, P, 2, `(${N} drifts to ${P.name} and settles against them. For a moment some colour comes back into their face. Their hand closes over it, and stays.)`, `${P.name}: ...Here. (They press something into your hand without looking at it.)`, 300 + m.lvl * 25, true);
 }
 // =============================================================================
 //  THE FAR PLACES — three regions past the edges of the Welkin, reachable before
@@ -11385,15 +11455,428 @@ async function lhWatchStair() {
   if (c === 0) return climbToGallery();
   if (c === 1) { await say('Sixty steps back down, round and round.'); return changeMap({ map:'saltmere_inlh', x:4, y:4, dir:'down' }); }
 }
+// 18 Dec (Blaine): from the lighthouse top you can see the land around Saltmere. The Coast Road, Moonmoss, Whitecrown and Quillsby are
+// built from their own maps (ground, trees, houses, set pieces, as they look when you're there), laid where they sit: the Coast Road runs on
+// from Saltmere's east gate and Moonmoss from its far end, Whitecrown up on its snowy shelf to the southeast and Quillsby to the northeast
+// (bearings from the world map). Only built while you're up there; static (no lamps, no people, nothing moves or flickers).
+// a tree with forest on every side can't be told apart from up here, so about half of those are left out
+function lhDeep(M, x, y) { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const r = M.tiles[y + j]; const c = r ? r[x + i] : '#'; if (c !== undefined && c !== '#') return false; } return true; }
+function lhRealArea(id) {
+  const M = MAPS[id]; if (!M || !M.tiles) return null;
+  const g = new THREE.Group(); g.name = 'lhReal_' + id;
+  const sv = { map:S.map, hg:W.hg, world, spin:SPIN.length, rays:W.rays, set:SETOBJS };
+  try {
+    S.map = id; W.hg = computeHeights(M); world = g; W.rays = []; SETOBJS = [];
+    const V = worldVibe(id);
+    g.add(LH_LITE === 2 ? lhTerrainLite(M, V, 1) : LH_LITE ? _buildTerrainBlock(M, V) : buildTerrain(M, V));   // far off, the plain ground (its rounded edges and pebbles are too small to see)
+    const trees = [], props = []; let hasWater = false;
+    for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
+      const ch = M.tiles[y][x], r = hsh(x, y), gy = groundY(x, y);
+      if (ch === '#' && !(typeof evWallGap === 'function' && evWallGap(id, x, y)) && !(lhDeep(M, x, y) && hsh(x, y, 11) < .55)) { trees.push([x + (hsh(x, y, 2) - .5) * .35, 0, y + (hsh(x, y, 5) - .5) * .35]); }   // (the odd extra tree squeezed between is left out from up here)
+      if (ch === 'p') props.push([x, gy, y]);
+      if (ch === '~') hasWater = true;
+      if (ch === 'W') stoneWall(x, y, gy, r);
+      if (ch === 'c') g.add(crateOrBarrel(x, y, gy, r));
+    }
+    if (M.kind === 'route' || M.kind === 'city' || M.kind === 'way' || M.kind === 'region') g.add(buildRouteExtras(M, V));
+    for (const t of trees) t[1] = groundY(t[0], t[2]) - .04;
+    if (trees.length) { if (LH_TSPOTS) LH_TSPOTS.push({ kit:V.trees, pal:V.treeC, spots:trees }); else g.add(buildKit(TREE_KITS[V.trees], trees, V.treeC, true, false)); }   // the far view plants them with the country's own trees, all in one go
+    if (V.prop && props.length) { const kit = PROP_KITS[V.prop]; g.add(buildKit(kit.parts, props, ['#888'])); if (kit.glow) for (const [x, y, z] of props) { const gl = glow(kit.glow[0], kit.glow[2], .7); gl.position.set(x, y + kit.glow[1], z); g.add(gl); } }
+    if (hasWater) { const wm = new THREE.Mesh(new THREE.PlaneGeometry(M.w, M.h).rotateX(-Math.PI / 2), new THREE.MeshToonMaterial({ color:V.water || '#7aa6c8', gradientMap:gradTex, transparent:true, opacity:.8, emissive:new THREE.Color(V.waterGlow || '#9cc6e0'), emissiveIntensity:.15 })); wm.position.set((M.w - 1) / 2, BASE - .14, (M.h - 1) / 2); wm.name = 'lhPond'; g.add(wm); }
+    for (const hd of M.houses || []) { const burnt = hd.burnt && hd.burnt(); const rn = ruinHere(id), grey = c => rn ? '#' + new THREE.Color(c).lerp(new THREE.Color('#5a5650'), .62).getHexString() : c; RUIN_BUILD = rn;
+      try { g.add(burnt ? buildBurnt(hd) : hd.hobbit ? buildHobbit(hd) : buildHouseX(hd, grey(hd.roof), grey(hd.wall))); } finally { RUIN_BUILD = false; } }
+    if (M.kind === 'city') { const t = M.vibe, SH = M.shrine || SHRINE; g.add(at(buildShrine(TYPES[t].c), SH.x, 0, SH.z));
+      if (!S.hearts[t] && heartWaits(t)) g.add(at(heartStatue(t), SH.x, 1.25, SH.z));
+      else if (!S.hearts[t]) { const h = buildManif(heartOf(t), { scale:1.6 }); h.position.set(SH.x, 2.3, SH.z); g.add(h); }
+      else g.add(at(typeof boundHeart === 'function' && (S.bound || {})[t] && !(S.freed || {})[t] ? boundHeart(t) : marbleHeart(t), SH.x, .85, SH.z)); }
+  } finally { S.map = sv.map; W.hg = sv.hg; world = sv.world; W.rays = sv.rays; SETOBJS = sv.set; SPIN.length = sv.spin; }
+  const lights = []; g.traverse(o => { if (o.isLight) lights.push(o); else if (o.isMesh) o.castShadow = false; });
+  for (const L of lights) L.parent && L.parent.remove(L);   // no lamp light reaches this far, and no extra lights in the scene
+  return g;
+}
+// 18 Dec: from the lighthouse the far places are 80 to 250 steps away, where a pixel is a tenth to a third of a step. Points that fall in the
+// same small cell (and face the same way) are drawn as one, so curves and trims keep their shape on screen at a fraction of the triangles.
+function lhDecimate(G, cell, nq = 2) {
+  const pa = G.attributes.position, na = G.attributes.normal, ca = G.attributes.color, n = pa.count, P = pa.array, N = na.array, C = ca ? ca.array : null;
+  const idx = G.index ? G.index.array : null, nt = idx ? idx.length : n, key = new Map(), map = new Int32Array(n);
+  const SP = new Float32Array(n * 3), SN = new Float32Array(n * 3), SC = C ? new Float32Array(n * 3) : null, CN = new Float32Array(n); let m = 0;
+  for (let i = 0; i < n; i++) { const i3 = i * 3, kx = Math.round(P[i3] / cell) + 2048, ky = Math.round(P[i3 + 1] / cell) + 2048, kz = Math.round(P[i3 + 2] / cell) + 2048,
+      kn = (Math.round(N[i3] * nq) + 2) * 25 + (Math.round(N[i3 + 1] * nq) + 2) * 5 + (Math.round(N[i3 + 2] * nq) + 2), k = ((kx * 4096 + ky) * 4096 + kz) * 128 + kn;
+    let j = key.get(k); if (j === undefined) { j = m++; key.set(k, j); } map[i] = j; const j3 = j * 3;
+    SP[j3] += P[i3]; SP[j3 + 1] += P[i3 + 1]; SP[j3 + 2] += P[i3 + 2]; SN[j3] += N[i3]; SN[j3 + 1] += N[i3 + 1]; SN[j3 + 2] += N[i3 + 2]; if (C) { SC[j3] += C[i3]; SC[j3 + 1] += C[i3 + 1]; SC[j3 + 2] += C[i3 + 2]; } CN[j]++; }
+  const I = new Uint32Array(nt); let o = 0;
+  for (let t = 0; t < nt; t += 3) { const a = map[idx ? idx[t] : t], b = map[idx ? idx[t + 1] : t + 1], c = map[idx ? idx[t + 2] : t + 2]; if (a === b || b === c || a === c) continue; I[o++] = a; I[o++] = b; I[o++] = c; }
+  const OP = new Float32Array(m * 3), ON = new Float32Array(m * 3), OC = C ? new Float32Array(m * 3) : null;
+  for (let j = 0; j < m; j++) { const j3 = j * 3, w = 1 / CN[j], l = Math.hypot(SN[j3], SN[j3 + 1], SN[j3 + 2]) || 1;
+    OP[j3] = SP[j3] * w; OP[j3 + 1] = SP[j3 + 1] * w; OP[j3 + 2] = SP[j3 + 2] * w; ON[j3] = SN[j3] / l; ON[j3 + 1] = SN[j3 + 1] / l; ON[j3 + 2] = SN[j3 + 2] / l; if (OC) { OC[j3] = SC[j3] * w; OC[j3 + 1] = SC[j3 + 1] * w; OC[j3 + 2] = SC[j3 + 2] * w; } }
+  const R = new THREE.BufferGeometry(); R.setAttribute('position', new THREE.BufferAttribute(OP, 3)); R.setAttribute('normal', new THREE.BufferAttribute(ON, 3)); if (OC) R.setAttribute('color', new THREE.BufferAttribute(OC, 3));
+  R.setIndex(new THREE.BufferAttribute(I.slice(0, o), 1)); R.computeBoundingSphere(); return R;
+}
+// 18 Dec: the far places are thousands of small meshes; drawn one by one that is thousands of draw calls, far too many for a phone.
+// Pack every mesh that draws the same way into one (its colour moved into the vertices): the look is the same, the draws go to a few dozen.
+function lhFlatten(root, cell = 0, tiny = .14, bake = false) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), rel = new THREE.Matrix4(), out = new THREE.Group(); out.name = root.name;
+  const buckets = new Map(), keep = [], col = new THREE.Color(), dec = new Map();
+  const ST = lhFlatten.stat = lhFlatten.stat || { ink:0, tiny:0, packed:0, inst:0, instInk:0 }, triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3, ws = new THREE.Vector3();
+  const isInk = mt => mt === INK || (mt && mt.isMeshBasicMaterial && mt.side === THREE.BackSide);   // the dark outline shells: thinner than a pixel from up here
+  root.traverseVisible(o => { if (o === root) return;
+    if (o.isInstancedMesh) { const t = triOf(o.geometry) * o.count; if (isInk(o.material)) { ST.instInk += t; return; } ST.inst += t; o.castShadow = false;
+      if (cell && o.geometry.attributes.normal) { const sc = new THREE.Vector3(), m4 = new THREE.Matrix4(); o.getMatrixAt(0, m4); sc.setFromMatrixScale(m4); const c0 = cell * 6 / Math.max(.05, sc.x, sc.y, sc.z), k = o.geometry.uuid + ':' + c0.toFixed(3);
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (tiny > .14 && o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) < tiny * 1.6) { ST.instTiny = (ST.instTiny || 0) + t; return; }   // tufts, pebbles, petals: smaller than a pixel from up here
+        let D = dec.get(k); if (!D) { D = lhDecimate(o.geometry, c0); dec.set(k, D); } o.geometry = D; ST.instOut = (ST.instOut || 0) + D.index.count / 3 * o.count;   // each tree shape trimmed once for the whole area
+        const mt = o.material; if (bake && D.index.count / 3 * o.count < 40000 && mt.isMeshToonMaterial && mt.userData && mt.userData.wp && !mt.map && !mt.alphaMap && !mt.emissiveMap) {   // 19 Dec: small sets of pieces join the packed ground and walls (fewer draws)
+          const key = ['T', mt.userData.wp[0], mt.userData.wp[1], mt.transparent, mt.opacity, mt.side, mt.depthWrite, mt.emissive.getHex(), mt.emissiveIntensity, mt.flatShading].join('|'); let B = buckets.get(key); if (!B) buckets.set(key, B = { pack:true, mt, list:[] });
+          const m4b = new THREE.Matrix4(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4b); const ic = o.instanceColor ? new THREE.Color() : null; if (ic) o.getColorAt(i, ic); B.list.push({ geometry:D, matrixWorld:new THREE.Matrix4().multiplyMatrices(o.matrixWorld, m4b), material:mt, ic, renderOrder:o.renderOrder }); }
+          ST.baked = (ST.baked || 0) + 1; return; } }
+      keep.push(o); return; }
+    if (o.isSprite || o.isPoints || o.isLine) { keep.push(o); return; }
+    if (!o.isMesh) return;
+    const mt = o.material, gm = o.geometry;
+    if (isInk(mt)) { if (gm) ST.ink += triOf(gm); return; }
+    if (gm && gm.attributes.position) { if (!gm.boundingSphere) gm.computeBoundingSphere(); o.getWorldScale(ws); if (!o.userData.lhKeep && gm.boundingSphere.radius * Math.max(ws.x, ws.y, ws.z) < tiny) { ST.tiny += triOf(gm); return; } ST.packed += triOf(gm); }   // trims, studs, handles: smaller than a pixel from up here
+    if (o.isSkinnedMesh || Array.isArray(mt) || !gm || !gm.attributes.position || !gm.attributes.normal || o.morphTargetInfluences || gm.morphAttributes && Object.keys(gm.morphAttributes).length) { keep.push(o); return; }
+    const wp = mt.userData && mt.userData.wp, pack = wp && mt.isMeshToonMaterial && !mt.map && !mt.alphaMap && !mt.emissiveMap;
+    const key = pack ? ['T', wp[0], wp[1], mt.transparent, mt.opacity, mt.side, mt.depthWrite, mt.emissive.getHex(), mt.emissiveIntensity, mt.flatShading].join('|') : 'M' + mt.uuid;
+    const kk = key + (o.userData.lhKeep ? '|K' : ''); let B = buckets.get(kk); if (!B) buckets.set(kk, B = { pack, mt, list:[], keep:!!o.userData.lhKeep });   // 19 Dec: the boardwalk's boards are kept whole
+    B.list.push(o); });
+  for (const [, B] of buckets) {
+    const mt = B.mt, wantUV = !B.pack && B.list.every(o => o.geometry.attributes.uv), wantC = B.pack || (mt.vertexColors && B.list.every(o => o.geometry.attributes.color));
+    let nv = 0, ni = 0; for (const o of B.list) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = wantUV ? new Float32Array(nv * 2) : null, C = wantC ? new Float32Array(nv * 3) : null, I = new Uint32Array(ni);
+    const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let ov = 0, oi = 0;
+    for (const o of B.list) { const g = o.geometry, pa = g.attributes.position, na = g.attributes.normal, k = pa.count; rel.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(rel);
+      if (!pa.isInterleavedBufferAttribute && !na.isInterleavedBufferAttribute && !pa.normalized && pa.itemSize === 3 && na.itemSize === 3) {   // 19 Dec: straight on the numbers (the same result, a lot quicker)
+        const A = pa.array, Bn = na.array, e = rel.elements, f = nm.elements;
+        for (let i = 0; i < k; i++) { const i3 = i * 3, o3 = (ov + i) * 3, x = A[i3], y = A[i3 + 1], z = A[i3 + 2], w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+          P[o3] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; P[o3 + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; P[o3 + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+          const nx = Bn[i3], ny = Bn[i3 + 1], nz = Bn[i3 + 2], X = f[0] * nx + f[3] * ny + f[6] * nz, Y = f[1] * nx + f[4] * ny + f[7] * nz, Z = f[2] * nx + f[5] * ny + f[8] * nz, l = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
+          N[o3] = X / l; N[o3 + 1] = Y / l; N[o3 + 2] = Z / l; } }
+      else for (let i = 0; i < k; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(rel); P[(ov + i) * 3] = v.x; P[(ov + i) * 3 + 1] = v.y; P[(ov + i) * 3 + 2] = v.z;
+        v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N[(ov + i) * 3] = v.x; N[(ov + i) * 3 + 1] = v.y; N[(ov + i) * 3 + 2] = v.z; }
+      if (U) { const ua = g.attributes.uv; for (let i = 0; i < k; i++) { U[(ov + i) * 2] = ua.getX(i); U[(ov + i) * 2 + 1] = ua.getY(i); } }
+      if (C) { const ca = g.attributes.color, own = B.pack ? o.material.color : null, useV = ca && (!B.pack || o.material.vertexColors);
+        const mr = own ? own.r : 1, mg = own ? own.g : 1, mb = own ? own.b : 1, kr = mr * (o.ic ? o.ic.r : 1), kg = mg * (o.ic ? o.ic.g : 1), kb = mb * (o.ic ? o.ic.b : 1), CA = useV && !ca.isInterleavedBufferAttribute && !ca.normalized && ca.itemSize >= 3 ? ca.array : null, cs = ca ? ca.itemSize : 3;
+        for (let i = 0; i < k; i++) { let r = 1, gg = 1, bb = 1; if (CA) { r = CA[i * cs]; gg = CA[i * cs + 1]; bb = CA[i * cs + 2]; } else if (useV) { col.fromBufferAttribute(ca, i); r = col.r; gg = col.g; bb = col.b; } C[(ov + i) * 3] = r * kr; C[(ov + i) * 3 + 1] = gg * kg; C[(ov + i) * 3 + 2] = bb * kb; } }
+      const flip = rel.determinant() < 0, ix = g.index, cnt = ix ? ix.count : k;
+      for (let t = 0; t < cnt; t += 3) { const a = ix ? ix.getX(t) : t, b = ix ? ix.getX(t + 1) : t + 1, c = ix ? ix.getX(t + 2) : t + 2;
+        I[oi++] = ov + a; I[oi++] = ov + (flip ? c : b); I[oi++] = ov + (flip ? b : c); }
+      ov += k; }
+    const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    if (U) G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) G.setAttribute('color', new THREE.BufferAttribute(C, 3)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.computeBoundingSphere();
+    let GG = G; if (cell && !U && !B.keep) { GG = lhDecimate(G, cell * 2); G.dispose(); } ST.out = (ST.out || 0) + GG.index.count / 3;
+    const mat = B.pack ? toon('#ffffff', { vertexColors:true, wash:mt.userData.wp[0], surf:mt.userData.wp[1], transparent:mt.transparent, opacity:mt.opacity, side:mt.side, depthWrite:mt.depthWrite, emissive:mt.emissive.clone(), emissiveIntensity:mt.emissiveIntensity, flatShading:mt.flatShading }) : mt;
+    const m = new THREE.Mesh(GG, mat); m.renderOrder = B.list[0].renderOrder; out.add(m); }
+  for (const o of keep) { rel.multiplyMatrices(inv, o.matrixWorld); o.parent && o.parent.remove(o); rel.decompose(o.position, o.quaternion, o.scale); out.add(o); }
+  return out;
+}
+// 18 Dec (Blaine): "make everything look farther away, but span longer ... as far as the eye can see but realistic. I don't want empty space".
+// From the lighthouse top the land now rolls out to the horizon: the sea north and west (as Saltmere's own map has it), farmland, woods,
+// villages, roads and a river inland, mountains behind Whitecrown, boats and islands at sea, and a soft haze with distance. The Coast Road,
+// Moonmoss, Quillsby and Whitecrown are still the real places, built from their own maps. Nothing up here moves.
+// 18 Dec (Blaine): "Can we make it all high detailed like all the notable places": the villages and farms are now laid out like the game's own
+// maps and built with its own houses, walls, carts, hay, lamps, fountains, windmills and boats, and the woods are the game's own trees.
+// Like the real places, what is too small to see from up here is trimmed (outlines, pins, the finest curves), nearer things less so.
+// 18 Dec (Blaine): "South of Moonmoss would be the reedwater boardwalk, and so on. If we can see this far, we could see other cities and
+// towns. Lets make everything we see be what it is on the map. High quality, no low resolution things. Just build the world as it would be
+// seen from the lighthouse." So the view is now the Welkin itself, laid out as the world map draws it: Vellum in the middle, each country's
+// waytown, road and city running out from it (turned so their gates face each other), the far roads joined at their real gates, and
+// Saltmere, the Coast Road and Moonmoss where they have always been. Every place is the real place, built from its own map. The land
+// between takes each country's own ground and trees, roads join the gates, and the sea runs round the coast. Nothing is made up.
+// It is built while the screen is dark on the way up, a little at a time, and kept until you leave Saltmere, so a second look is instant.
+function lhNoise(seed) {
+  const h = (i, j) => { let n = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(seed, 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+  const s = t => t * t * (3 - 2 * t);
+  const v = (x, z) => { const i = Math.floor(x), j = Math.floor(z), fx = s(x - i), fz = s(z - j), a = h(i, j), b = h(i + 1, j), c = h(i, j + 1), d = h(i + 1, j + 1); return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz; };
+  return (x, z, oct = 4) => { let t = 0, amp = 1, f = 1, tot = 0; for (let k = 0; k < oct; k++) { t += v(x * f + k * 17.3, z * f - k * 9.1) * amp; tot += amp; amp *= .5; f *= 2.03; } return t / tot; };
+}
+const LH_WS = 1.2;   // the world map as it is drawn (far places out on the rim), this many tiles to one of its steps: room between the places for the roads and the country
+function lhWelkinLayout() {
+  const { N } = mapNodes(), ang = t => WHEEL.indexOf(t) / WHEEL.length * Math.PI * 2 - Math.PI / 2, rot = -Math.PI / 2 - ang('CALM');   // Calm's road runs north, as it does from Moonmoss
+  const isFar = n => n.kind === 'far' || n.kind === 'farroad', D = {};
+  for (const n of N) { const a = Math.atan2(n.y - MAP_C, n.x - MAP_C), r0 = Math.hypot(n.x - MAP_C, n.y - MAP_C); D[n.id] = { n, a, r:!isFar(n) ? r0 * MAP_K : n.id === 'holdfast_deep' ? 440 : n.kind === 'farroad' ? 350 : 402 }; }
+  for (let pass = 0; pass < 30; pass++) { let moved = false; const F = Object.values(D).filter(v => isFar(v.n));   // far places eased apart round the rim, just as the map draws them
+    for (const A of F) for (const B of F) { if (A === B || Math.abs(A.r - B.r) > 20) continue; let d = B.a - A.a; d = Math.atan2(Math.sin(d), Math.cos(d)); const need = 110 / A.r;
+      if (Math.abs(d) < need) { const push = (need - Math.abs(d)) / 2 * (d >= 0 ? 1 : -1); A.a -= push; B.a += push; moved = true; } }
+    if (!moved) break; }
+  if (!D.saltmere) return null;
+  const wpos = id => { const v = D[id], a = v.a + rot; return [Math.cos(a) * v.r * LH_WS, Math.sin(a) * v.r * LH_WS]; };
+  const P = {}, put = (id, cx, cz, psi) => { const M = MAPS[id]; if (!M || !M.tiles) return null; return (P[id] = { id, cx, cz, psi, w:M.w, h:M.h, y:0 }); };
+  const l2w = (m, lx, lz) => { const dx = lx - (m.w - 1) / 2, dz = lz - (m.h - 1) / 2, c = Math.cos(m.psi), s = Math.sin(m.psi); return [m.cx + dx * c + dz * s, m.cz - dx * s + dz * c]; };
+  const C = MAPS.r_coast, s0 = wpos('saltmere'), VC = [25.5 - s0[0], 21.5 - s0[1]];   // Saltmere where the map has it, the lighthouse at its corner
+  put('saltmere', 25.5, 21.5, 0);
+  if (C) put('r_coast', 53 + (C.w - 1) / 2, 20.5 + (C.h - 1) / 2, 0);                         // the Coast Road leaving Saltmere's east gate, right under you
+  for (const n of N) { if (P[n.id] || !/^(hub|way|route|city)$/.test(n.kind)) continue; const w = wpos(n.id), phi = (n.t ? ang(n.t) : -Math.PI / 2) + rot;
+    put(n.id, VC[0] + w[0], VC[1] + w[1], -phi - Math.PI / 2); }                                // each one turned so its road runs out from Vellum
+  // the far roads point from the town they leave to the place they lead to, and each far place turns its gate to its road
+  const FR = [['r_scholars', 'highcrest', 'quillsby', 1], ['r_switchback', 'r_siding', 'whitecrown', 0], ['r_ashroad', 'r_cindercut', 'cinder_reach', 0], ['r_bayou', 'r_ditch', 'galloway', 1], ['r_drywash', 'r_tumbledown', 'dry_fork', 1], ['r_pinewind', 'r_gutterlight', 'holdfast', 0], ['r_dustline', 'veilham', 'cobb_hollow', 0]];
+  for (const [rd, par, ch, toPar] of FR) { if (!D[rd] || !D[ch] || !P[par]) continue; const w = wpos(rd), cx = VC[0] + w[0], cz = VC[1] + w[1], c = wpos(ch), t = toPar ? [P[par].cx, P[par].cz] : [VC[0] + c[0], VC[1] + c[1]];
+    put(rd, cx, cz, -Math.atan2(t[1] - cz, t[0] - cx)); }
+  const SA = { E:0, W:Math.PI }; for (const [ch, sd] of [['quillsby', 'E'], ['whitecrown', 'W'], ['cinder_reach', 'W'], ['galloway', 'E'], ['dry_fork', 'E'], ['holdfast', 'W'], ['cobb_hollow', 'W']]) {
+    const f = FR.find(r => r[2] === ch), R_ = f && P[f[0]]; if (!R_ || !D[ch]) continue; const w = wpos(ch), cx = VC[0] + w[0], cz = VC[1] + w[1]; put(ch, cx, cz, SA[sd] - Math.atan2(R_.cz - cz, R_.cx - cx)); }
+  const SIDE = { N:[0, -1], S:[0, 1], E:[1, 0], W:[-1, 0] };
+  // the roads between gates: wherever one place's edge leads to another that isn't right up against it
+  const links = [], done = new Set();
+  for (const A of Object.values(P)) { const M = MAPS[A.id]; if (!M.exit) continue; const found = {};
+    const tryE = (nx, ny, sd) => { let r = null; try { r = M.exit(nx, ny); } catch (e) { return; } if (!r || !r.map || !P[r.map] || r.map === A.id) return; const k = r.map + sd; (found[k] = found[k] || { to:r.map, sd, a:[], r }).a.push(sd === 'N' || sd === 'S' ? nx : ny); };
+    for (let x = 0; x < M.w; x++) { tryE(x, -1, 'N'); tryE(x, M.h, 'S'); } for (let y = 0; y < M.h; y++) { tryE(-1, y, 'W'); tryE(M.w, y, 'E'); }
+    for (const f of Object.values(found)) { const key = [A.id, f.to].sort().join('|'); if (done.has(key)) continue; done.add(key);
+      const B = P[f.to], mid = f.a.reduce((s, v) => s + v, 0) / f.a.length, [ox, oz] = SIDE[f.sd], pa = f.sd === 'N' || f.sd === 'S' ? [mid, f.sd === 'N' ? -.5 : A.h - .5] : [f.sd === 'W' ? -.5 : A.w - .5, mid];
+      const tx = clamp(f.r.x, 0, B.w - 1), ty = clamp(f.r.y, 0, B.h - 1), e = [tx, ty, B.w - 1 - tx, B.h - 1 - ty], bs = e.indexOf(Math.min(...e)), BS = ['W', 'N', 'E', 'S'][bs], [bx, bz] = SIDE[BS];
+      const pb = BS === 'N' || BS === 'S' ? [tx, BS === 'N' ? -.5 : B.h - .5] : [BS === 'W' ? -.5 : B.w - .5, ty];
+      const a = l2w(A, ...pa), b = l2w(B, ...pb); if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) continue;   // right up against each other: no road between
+      const da = l2w(A, pa[0] + ox * 9, pa[1] + oz * 9), db = l2w(B, pb[0] + bx * 9, pb[1] + bz * 9); links.push([a, da, db, b]); } }
+  return { P, VC, l2w, links };
+}
+async function lhFarScene(yieldFn = null) {
+  const R = mapRng(4182), LX = 4, LZ = 2.3, SEA = BASE - .14;
+  const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const nA = lhNoise(11), nB = lhNoise(23), nC = lhNoise(37), nD = lhNoise(41), nE = lhNoise(53);
+  const L0 = lhWelkinLayout(); if (!L0) return null;
+  const { P, VC, l2w, links } = L0, all = Object.values(P), areas = all.filter(a => a.id !== 'saltmere');
+  const VIBE = {}; for (const a of all) { try { VIBE[a.id] = worldVibe(a.id); } catch (e) { VIBE[a.id] = worldVibe('saltmere'); } }
+  // ---- where each place lies: a point's distance outside a placed map's edge (negative inside) ----
+  for (const a of all) { a.c = Math.cos(a.psi); a.s = Math.sin(a.psi); a.r = Math.hypot(a.w, a.h) / 2; }
+  const padE = (a, x, z) => { const dx = x - a.cx, dz = z - a.cz, lx = dx * a.c - dz * a.s, lz = dx * a.s + dz * a.c; return Math.max(Math.abs(lx) - a.w / 2, Math.abs(lz) - a.h / 2); };
+  const nearPad = (x, z, m) => all.some(a => Math.abs(x - a.cx) < a.r + m && Math.abs(z - a.cz) < a.r + m && padE(a, x, z) < m);
+  // ---- the coast: the Welkin is round land with the sea all about it; it runs out a little past its outermost places, and right
+  //      along Saltmere's own shore (sea north and west of it, as its map has it) ----
+  const NB = 360, RM = new Float32Array(NB), bOf = (x, z) => ((Math.round(Math.atan2(z - VC[1], x - VC[0]) / (Math.PI * 2) * NB) % NB) + NB) % NB;
+  for (const a of all) for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) { const [x, z] = l2w(a, -.5 + a.w * i / 8, -.5 + a.h * j / 8), b = bOf(x, z); RM[b] = Math.max(RM[b], Math.hypot(x - VC[0], z - VC[1])); }
+  const RC = new Float32Array(NB); for (let b = 0; b < NB; b++) { let m = 0; for (let k = -14; k <= 14; k++) m = Math.max(m, RM[(b + k + NB) % NB] * Math.cos(k / 14 * .5)); RC[b] = m; }
+  const RS = new Float32Array(NB); for (let b = 0; b < NB; b++) { let t = 0, w = 0; for (let k = -10; k <= 10; k++) { const q = Math.exp(-k * k / 40); t += RC[(b + k + NB) % NB] * q; w += q; } RS[b] = t / w + 95; }
+  const SX = 25.5, SZ = 21.5;
+  const seaD = (x, z) => {   // > 0 on land (roughly how far in from the shore), < 0 at sea
+    const dv = Math.hypot(x - VC[0], z - VC[1]), a = Math.atan2(z - VC[1], x - VC[0]) / (Math.PI * 2) * NB, b0 = Math.floor(a), f = a - b0, R0 = RS[((b0 % NB) + NB) % NB], R1 = RS[(((b0 + 1) % NB) + NB) % NB];
+    let d = R0 + (R1 - R0) * f + (nA(x * .012, z * .012, 3) - .5) * 70 - dv;
+    const ds = Math.hypot(x - SX, z - SZ); if (ds < 330) { const w = (nA(x * .009, z * .009, 3) - .5) * 40 * clamp((ds - 60) / 120, 0, 1);
+      const dN = Math.max(z - 4.5 - w * .35, x - (96 + z * .12 + w)), dW = Math.max(x + w * .3, (z - 10 + 1.2 * x) / 1.56 + w * .5);   // Saltmere's own bay to the north and the sea to its west
+      d = Math.min(d, Math.min(dN, dW) + ss(150, 330, ds) * 1e3); }
+    return d; };
+  // ---- the land's shape: gentle country, hills past the Edge of the Welkin, and the snowy heights behind Whitecrown and Highcrest ----
+  const PEAKS = []; for (const [id, from, n, h0, sp] of [['whitecrown', 'r_switchback', 6, 90, 60], ['highcrest', null, 5, 52, 75], ['quillsby', 'r_scholars', 2, 28, 70], ['holdfast', 'r_pinewind', 3, 55, 60]]) { const a = P[id]; if (!a) continue;
+    const o = from && P[from] ? [P[from].cx, P[from].cz] : VC, ul = Math.hypot(a.cx - o[0], a.cz - o[1]) || 1, ux = (a.cx - o[0]) / ul, uz = (a.cz - o[1]) / ul;   // behind the place, past the end of its road
+    for (let i = 0; i < n; i++) { const al = a.r + 50 + i * sp * .6 + R() * 30, sd = (i - (n - 1) / 2) * sp + (R() - .5) * 30; PEAKS.push([a.cx + ux * al - uz * sd, a.cz + uz * al + ux * sd, 45 + R() * 30, h0 * (.7 + R() * .5)]); } }
+  const EDGE = 243 * LH_WS, WCp = P.whitecrown;
+  const natH = (x, z, d) => {
+    if (d < 0) return SEA - .25 + Math.max(d, -40) * .12;                      // shallows, then the sea floor drops away
+    let h = SEA + Math.min(d, 10) * .09;                                        // beach
+    const inl = ss(10, 120, d), dv = Math.hypot(x - VC[0], z - VC[1]);
+    h += inl * Math.max(0, nB(x * .0065, z * .0065, 4) - .38) * (22 + ss(EDGE - 40, EDGE + 120, dv) * 38);   // rolling country, hillier past the Edge
+    for (const [px, pz, pr, ph] of PEAKS) { const q = Math.hypot(x - px, z - pz) / pr; if (q < 2.2) { const rg = 1 - Math.abs(2 * nC(x * .012 + px * .01, z * .012, 4) - 1); h += inl * ph * Math.exp(-q * q * 1.6) * (.55 + .6 * rg * rg + .2 * nA(x * .02, z * .02, 2)); } }   // ridged, not smooth cones
+    return h;
+  };
+  const hAt = (x, z, out) => {
+    const d = seaD(x, z); let h = natH(x, z, d);
+    for (const a of all) { if (Math.abs(x - a.cx) > a.r + 75 || Math.abs(z - a.cz) > a.r + 75) continue; const e = padE(a, x, z);
+      if (e <= 0) { if (!(a.id === 'saltmere' && d < 0)) h = a.y; continue; }   // under a real place: just below its own ground
+      if (d < 0 && a.id === 'saltmere') continue;
+      const berm = a.y + .9; if (e < 70) h = e < 6 ? berm : berm + (h - berm) * ss(6, 70, e); }
+    if (out) out.d = d; return h; };
+  // ---- whose country: each point takes the look of the places nearest it ----
+  const K = s => new THREE.Color(s), GRD = {}; for (const a of all) GRD[a.id] = (VIBE[a.id].ground || ['#8fa968']).map(K);
+  for (const a of all) a.reach = MAPS[a.id].kind === 'region' && a.id !== 'saltmere' ? 45 : 0;   // a far place's own ground reaches only a little way past it; the countries fill the rest
+  const near2 = (x, z) => { let a1 = null, d1 = 1e9, a2 = null, d2 = 1e9; for (const a of all) { const e = Math.max(0, padE(a, x, z)) + (padE(a, x, z) > 0 ? a.reach : 0); if (e < d1) { a2 = a1; d2 = d1; a1 = a; d1 = e; } else if (e < d2) { a2 = a; d2 = e; } } return [a1, d1, a2, d2]; };
+  // ---- the land: one sheet out past the coast, finer close by, its colours painted in ----
+  const SEG = 288, rings = []; for (let r = 9; r < 1900; r *= 1.04) rings.push(r); rings.push(2100);
+  const nV = 1 + rings.length * SEG, PP = new Float32Array(nV * 3), D = new Float32Array(nV), o = {};
+  PP[0] = LX; PP[1] = hAt(LX, LZ, o); PP[2] = LZ; D[0] = o.d;
+  for (let i = 0; i < rings.length; i++) for (let j = 0; j < SEG; j++) { const a = (j + (i & 1) * .5) / SEG * Math.PI * 2, x = LX + Math.cos(a) * rings[i], z = LZ + Math.sin(a) * rings[i], k = 1 + i * SEG + j;
+    PP[k * 3] = x; PP[k * 3 + 1] = hAt(x, z, o); PP[k * 3 + 2] = z; D[k] = o.d; }
+  if (yieldFn) await yieldFn();
+  const idx = []; for (let j = 0; j < SEG; j++) idx.push(0, 1 + (j + 1) % SEG, 1 + j);
+  for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < SEG; j++) { const a = 1 + i * SEG + j, b = 1 + i * SEG + (j + 1) % SEG, c = 1 + (i + 1) * SEG + j, d = 1 + (i + 1) * SEG + (j + 1) % SEG; if (i & 1) idx.push(a, d, c, a, b, d); else idx.push(a, b, c, b, d, c); }
+  const land = new THREE.BufferGeometry(); land.setAttribute('position', new THREE.BufferAttribute(PP, 3)); land.setIndex(idx); land.computeVertexNormals();
+  const NN = land.attributes.normal, CC = new Float32Array(nV * 3), c = new THREE.Color(), c2 = new THREE.Color();
+  const SAND = K('#d9c99b'), WET = K('#9fae92'), ROCK = K('#8b877c'), SNOW = K('#eef1f4');
+  const forestAt = (x, z) => nE(x * .0085 + 5, z * .0085 - 3, 4);
+  for (let k = 0; k < nV; k++) { const x = PP[k * 3], y = PP[k * 3 + 1], z = PP[k * 3 + 2], d = D[k], up = NN.getY(k);
+    if (d < 0) c.copy(WET).lerp(SAND, clamp(1 + d * .2, 0, 1));
+    else if (d < 3 && y < SEA + 1) c.copy(SAND);
+    else { const [a1, d1, a2, d2] = near2(x, z), g = nA(x * .03, z * .03, 2), G1 = GRD[a1.id], G2 = GRD[a2 ? a2.id : a1.id];
+      c.copy(G1[(g * G1.length) | 0]); c2.copy(G2[(g * G2.length) | 0]); c.lerp(c2, .5 * ss(-40, 40, d1 - d2 + (nC(x * .02, z * .02, 2) - .5) * 50));   // one country fades into the next
+      const f = forestAt(x, z); if (f > .5) c.multiplyScalar(f > .58 ? .74 : .84);   // woodland floor
+      else if (d > 15 && up > .93 && y < 40 && d1 > 8) { const cu = x * .94 + z * .34, cv = -x * .34 + z * .94, ci = Math.floor(cu / 38), cj = Math.floor(cv / 28), hh = (Math.imul(ci, 73856093) ^ Math.imul(cj, 19349663)) >>> 0;   // the open country is a patchwork of meadows and fields in its own colours
+        c.offsetHSL(((hh & 15) / 15 - .5) * .04, ((hh >> 4 & 15) / 15 - .5) * .12, ((hh >> 8 & 15) / 15 - .5) * .1); }
+      if (y > 40) c.lerp(ROCK, ss(40, 90, y) * (up < .8 ? 1 : .7));
+      const sl = 70 - (WCp ? ss(260, 60, Math.hypot(x - WCp.cx, z - WCp.cz)) * 45 : 0) + nA(x * .01, z * .01, 2) * 25;   // the snow lies lower round Whitecrown
+      if (y > sl && up > .5) c.lerp(SNOW, ss(sl, sl + 25, y)); }
+    CC[k * 3] = c.r; CC[k * 3 + 1] = c.g; CC[k * 3 + 2] = c.b; }
+  land.setAttribute('color', new THREE.BufferAttribute(CC, 3)); land.computeBoundingSphere();
+  const grp = new THREE.Group(); grp.name = 'lhFar';
+  grp.add(new THREE.Mesh(land, new THREE.MeshToonMaterial({ vertexColors:true, gradientMap:gradTex })));
+  if (yieldFn) await yieldFn();
+  // ---- the roads between the places' gates ----
+  const rp = [], ROAD = K('#b9a57e');
+  const ribbon = (pts, wid, lift, list) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, ay, az] = pts[i], [bx, by, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, nx = -dz / L * wid / 2, nz = dx / L * wid / 2, la = lift(ax, az), lb = lift(bx, bz);
+      list.push(ax + nx, ay + la, az + nz, bx + nx, by + lb, bz + nz, ax - nx, ay + la, az - nz, bx + nx, by + lb, bz + nz, bx - nx, by + lb, bz - nz, ax - nx, ay + la, az - nz); } };
+  const lift = (x, z) => .45 + Math.hypot(x - LX, z - LZ) * .0016;
+  for (const [a, da, db, b] of links) { const pts = [];   // out of each gate a short way, then across the country between, gently curving
+    const bz3 = t => { const u = 1 - t; return [u * u * u * a[0] + 3 * u * u * t * da[0] + 3 * u * t * t * db[0] + t * t * t * b[0], u * u * u * a[1] + 3 * u * u * t * da[1] + 3 * u * t * t * db[1] + t * t * t * b[1]]; };
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(4, Math.ceil(L / 4)); let run = [];
+    for (let k = 0; k <= n; k++) { const [x, z] = bz3(k / n); if (seaD(x, z) < 2 || all.some(q => Math.abs(x - q.cx) < q.r + 2 && Math.abs(z - q.cz) < q.r + 2 && padE(q, x, z) < -.3)) { if (run.length > 1) ribbon(run, 2.6, lift, rp); run = []; continue; } run.push([x, hAt(x, z), z]); }
+    if (run.length > 1) ribbon(run, 2.6, lift, rp); }
+  if (rp.length) { const g = new THREE.BufferGeometry(), cc = new Float32Array(rp.length), nn = new Float32Array(rp.length); for (let i = 0; i < rp.length; i += 3) { cc[i] = ROAD.r; cc[i + 1] = ROAD.g; cc[i + 2] = ROAD.b; nn[i + 1] = 1; }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.computeBoundingSphere();
+    grp.add(new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors:true, gradientMap:gradTex, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-4 }))); }
+  // ---- the railway: each station town's own track, and the line that joins them all, round the waytowns, round the cities, and up through the Long Siding ----
+  { const tb = [], tl = [], tt = [], TIE = K('#4a3a2c'), RAIL = K('#8d8a84'), BAL = K('#6a6052'), dist0 = (x, z) => Math.hypot(x - LX, z - LZ);
+    const inPad = (x, z) => all.find(q => Math.abs(x - q.cx) < q.r + 1 && Math.abs(z - q.cz) < q.r + 1 && padE(q, x, z) < .5);
+    const yAt = (x, z) => { const q = inPad(x, z); const d0 = dist0(x, z); return q ? q.y + BASE + .07 + d0 * .0009 : hAt(x, z) + .5 + d0 * .0016; };
+    const lay = (pts, own) => {   // pts: [x, z] along the line; own: the station town the line runs through (its own track is drawn up close)
+      const P3 = []; for (const [x, z] of pts) { const q = inPad(x, z); if (q && q !== own && !(own === true)) { P3.push(null); continue; } P3.push([x, yAt(x, z), z]); }
+      for (let i = 0; i < P3.length - 1; i++) { const A = P3[i], B = P3[i + 1]; if (!A || !B) continue; const dx = B[0] - A[0], dz = B[2] - A[2], Ls = Math.hypot(dx, dz) || 1, nx = -dz / Ls, nz = dx / Ls, far = dist0(A[0], A[2]);
+        const quad = (list, o0, o1, ya, yb) => list.push(A[0] + nx * o0, ya, A[2] + nz * o0, B[0] + nx * o0, yb, B[2] + nz * o0, A[0] + nx * o1, ya, A[2] + nz * o1, B[0] + nx * o0, yb, B[2] + nz * o0, B[0] + nx * o1, yb, B[2] + nz * o1, A[0] + nx * o1, ya, A[2] + nz * o1);
+        quad(tb, .8, -.8, A[1], B[1]);                                                      // the ballast bed
+        if (far < 420) { const k = Math.max(1, Math.round(Ls / .55)); for (let j = 0; j < k; j++) { const t = (j + .5) / k, cx = A[0] + dx * t, cz = A[2] + dz * t, cy = A[1] + (B[1] - A[1]) * t + .03, ux = dx / Ls * .09, uz = dz / Ls * .09;   // sleepers
+            tt.push(cx - nx * .62 - ux, cy, cz - nz * .62 - uz, cx + nx * .62 - ux, cy, cz + nz * .62 - uz, cx - nx * .62 + ux, cy, cz - nz * .62 + uz, cx + nx * .62 - ux, cy, cz + nz * .62 - uz, cx + nx * .62 + ux, cy, cz + nz * .62 + uz, cx - nx * .62 + ux, cy, cz - nz * .62 + uz); } }
+        for (const o of [-.36, .36]) quad(tl, o + .07, o - .07, A[1] + .07, B[1] + .07); } };   // the two rails
+    const st = {}; for (const a of all) { const M = MAPS[a.id], rl = (M.rails || []).find(r => r && r.y != null); if (!rl) continue; st[a.id] = { a, w:l2w(a, rl.x0 - .5, rl.y), e:l2w(a, rl.x1 + .5, rl.y) };
+      if (Math.hypot(a.cx - LX, a.cz - LZ) > 230) { const n = Math.ceil(Math.hypot(st[a.id].e[0] - st[a.id].w[0], st[a.id].e[1] - st[a.id].w[1])); const pts = []; for (let k = 0; k <= n; k++) pts.push([st[a.id].w[0] + (st[a.id].e[0] - st[a.id].w[0]) * k / n, st[a.id].w[1] + (st[a.id].e[1] - st[a.id].w[1]) * k / n]); lay(pts, a); } }   // up close the town's own track shows; further off it's drawn here
+    const curve = (p0, d0, p1, d1, ownA, ownB) => { const Lc = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), k1 = Lc * .38, c0 = [p0[0] + d0[0] * k1, p0[1] + d0[1] * k1], c1 = [p1[0] + d1[0] * k1, p1[1] + d1[1] * k1], n = Math.max(6, Math.ceil(Lc / 1.6)), pts = [];
+      for (let k = 0; k <= n; k++) { const t = k / n, u = 1 - t; pts.push([u * u * u * p0[0] + 3 * u * u * t * c0[0] + 3 * u * t * t * c1[0] + t * t * t * p1[0], u * u * u * p0[1] + 3 * u * u * t * c0[1] + 3 * u * t * t * c1[1] + t * t * t * p1[1]]); }
+      const P3 = pts.map(([x, z]) => { const q = inPad(x, z); return q && q !== ownA && q !== ownB ? null : [x, z]; }); let run = []; for (const p of P3) { if (!p) { if (run.length > 1) lay(run, true); run = []; continue; } run.push(p); } if (run.length > 1) lay(run, true); return pts; };
+    const dirOut = (from, to) => { const l = Math.hypot(from[0] - to[0], from[1] - to[1]) || 1; return [(from[0] - to[0]) / l, (from[1] - to[1]) / l]; };
+    const ring = ids => { const S2 = ids.map(id => st[id]).filter(Boolean).sort((p, q) => Math.atan2(p.a.cz - VC[1], p.a.cx - VC[0]) - Math.atan2(q.a.cz - VC[1], q.a.cx - VC[0])), out = [];
+      for (let i = 0; i < S2.length; i++) { const A = S2[i], B = S2[(i + 1) % S2.length]; let best = null;
+        for (const [ea, oa] of [[A.w, A.e], [A.e, A.w]]) for (const [eb, ob] of [[B.w, B.e], [B.e, B.w]]) { const d = Math.hypot(ea[0] - eb[0], ea[1] - eb[1]); if (!best || d < best[0]) best = [d, ea, oa, eb, ob]; }
+        out.push(...curve(best[1], dirOut(best[1], best[2]), best[3], dirOut(best[3], best[4]), A.a, B.a)); }
+      return out; };
+    const kindIds = k => all.filter(a => MAPS[a.id].kind === k).map(a => a.id), inner = ring(kindIds('way')), outer = ring(kindIds('city'));
+    const sd = st.r_siding; if (sd && inner.length && outer.length) { const nearest = (L2, p) => L2.reduce((b, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? q : b, L2[0]);
+      for (const [end, other, L2] of [[sd.w, sd.e, inner], [sd.e, sd.w, outer]]) { const [x0, z0] = end, rr = Math.hypot(x0 - VC[0], z0 - VC[1]), ins = L2 === inner, L3 = L2.filter(q => Math.abs(Math.hypot(q[0] - VC[0], q[1] - VC[1]) - rr) > 20); const j = nearest(L3.length ? L3 : L2, end);
+        curve(end, dirOut(end, other), j, [(end[0] - j[0]) / (Math.hypot(end[0] - j[0], end[1] - j[1]) || 1), (end[1] - j[1]) / (Math.hypot(end[0] - j[0], end[1] - j[1]) || 1)], sd.a, null); } }   // the Long Siding joins the inner line to the outer one
+    const mk = (arr, col, lift) => { if (!arr.length) return; const g = new THREE.BufferGeometry(), cc = new Float32Array(arr.length), nn = new Float32Array(arr.length); for (let i = 0; i < arr.length; i += 3) { cc[i] = col.r; cc[i + 1] = col.g; cc[i + 2] = col.b; nn[i + 1] = 1; }
+      g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.computeBoundingSphere();
+      grp.add(new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors:true, gradientMap:gradTex, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-lift, polygonOffsetUnits:-lift * 2 }))); };
+    mk(tb, BAL, 3); mk(tt, TIE, 4); mk(tl, RAIL, 5); }
+  // ---- the real places, each built from its own map, nearest first; packed together by distance so they draw in a few dozen goes ----
+  const BANDS = [[0, 230], [230, 420], [420, 640], [640, 1e9]], broots = BANDS.map(() => new THREE.Group()), TS = [];
+  const dist = a => Math.hypot(a.cx - LX, a.cz - LZ);
+  areas.sort((p, q) => dist(p) - dist(q));
+  const _ib = inkBox, plainBox = (w, h, d, mat) => { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); g.add(m); g.userData.mesh = m; return g; };   // far off, a box's rounded edges and outline are thinner than a pixel
+  const _bd = buildDeck; buildDeck = function (M) { const d = _bd.apply(this, arguments); if (d) d.traverse(o => { o.userData.lhKeep = 1; }); return d; };   // the boardwalks keep every board
+  try {
+  for (const a of areas) { let ag = null; LH_TSPOTS = []; LH_LITE = dist(a) > 420 ? 2 : dist(a) > 100 ? 1 : 0; inkBox = LH_LITE ? plainBox : _ib; try { ag = lhRealArea(a.id); } catch (e) { console.error('lighthouse far view: ' + a.id, e); } const tsp = LH_TSPOTS; LH_TSPOTS = null; LH_LITE = false; inkBox = _ib;
+    if (!ag) continue;
+    { const ps = []; ag.traverse(m => { if (m.name === 'lhPond' || m.isSprite && dist(a) > 200) ps.push(m); }); ps.forEach(m => { m.parent.remove(m); if (m.geometry && !m.isSprite) m.geometry.dispose(); }); }   // the sea's own water fills their ponds (two waters in one place would shimmer); lamp glows too small to see this far off are left out
+    const outer = new THREE.Group(); outer.position.set(a.cx, a.y, a.cz); outer.rotation.y = a.psi; ag.position.set(-(a.w - 1) / 2, 0, -(a.h - 1) / 2); outer.add(ag);
+    const bi = BANDS.findIndex(b => dist(a) < b[1]); broots[bi].add(outer);
+    { const dd = dist(a), keep = clamp(1 - (dd - 260) / 700, .3, 1), sc = 1 / Math.sqrt(keep);   // far off, fewer of a place's trees, each a little fuller, so its woods look the same
+      for (const t of tsp) for (const [x, y, z] of t.spots) { if (keep < 1 && hsh(Math.round(x * 3), Math.round(z * 3), 17) > keep) continue; const [wx, wz] = l2w(a, x, z); TS.push([wx, a.y + y, wz, sc, t.kit, t.pal]); } }
+    if (yieldFn) await yieldFn(); }
+  } finally { buildDeck = _bd; inkBox = _ib; LH_LITE = false; LH_TSPOTS = null; }
+  broots.forEach((B, i) => { if (!B.children.length) return; B.name = 'lhBand' + i; let F = B;
+    const mid = (Math.max(90, BANDS[i][0]) + Math.min(BANDS[i][1], BANDS[i][0] * 1.4 + 200)) / 2, cl = Math.max(.07, mid * .0012);
+    try { F = lhFlatten(B, cl, Math.max(.14, mid * .0016), true); } catch (e) { console.error('lighthouse far view pack', e); } grp.add(F); });
+  if (yieldFn) await yieldFn();
+  // ---- the country's trees: each country's own kind and colours, woods where the ground says woods ----
+  { const roadNear = []; for (const [a, , , b] of links) roadNear.push([a, b]);
+    let n = 0; for (let r = 14; r < 1500 && n < 20000; ) { const sp = 2.6 * (1 + r / 200), da = sp / r, a0 = R() * da;   // a ring at a time, the trees further apart (and a little bigger) the further off they stand
+      for (let ag = a0; ag < Math.PI * 2; ag += da) {   // woods, copses and lone trees
+        const rr = r + (R() - .5) * sp * .9, aa = ag + (R() - .5) * da * .9, x = LX + Math.cos(aa) * rr, z = LZ + Math.sin(aa) * rr, f = forestAt(x, z);
+        if (f < .5 && nD(x * .03 + 3, z * .03, 2) < .66 && R() > .1) continue; const d = seaD(x, z); if (d < 6 || nearPad(x, z, 3)) continue; const y = hAt(x, z); if (y > 85) continue;
+        const [a1] = near2(x, z), V = VIBE[a1.id]; if (!V.trees || !TREE_KITS[V.trees]) continue;
+        TS.push([x, y - .3 - rr * .0015, z, (1 + rr / 520) * (.85 + R() * .3), V.trees, V.treeC]); n++; }
+      r += sp; }
+    const TB = [[0, 160], [160, 320], [320, 550], [550, 850], [850, 1e9]], dec = new Map(), cv = new THREE.Color(), base = new THREE.Matrix4(), T1 = new THREE.Matrix4(), T2 = new THREE.Matrix4(), S1 = new THREE.Matrix4();
+    const byKit = {}; for (const t of TS) { const kit = TREE_KITS[t[4]]; if (!kit) continue; const parts = Array.isArray(kit) ? kit : kit.parts || kit, em = parts.some(p => p.em), key = t[4] + (em ? '|' + t[5].join() : '');
+      (byKit[key] = byKit[key] || { kit:t[4], parts, list:[] }).list.push(t); }
+    for (const key in byKit) { const { kit, parts, list } = byKit[key]; for (let b = 0; b < TB.length; b++) {
+      const L = list.filter(t => { const r = Math.hypot(t[0] - LX, t[2] - LZ); return r >= TB[b][0] && r < TB[b][1]; }); if (!L.length) continue;
+      const kg = buildKit(TREE_KITS[kit], L.map(t => [t[0], t[1], t[2]]), L[0][5], true, false), sAvg = L.reduce((s, t) => s + t[3], 0) / L.length;
+      const mid = (Math.max(90, TB[b][0]) + Math.min(TB[b][1], TB[b][0] * 1.4 + 200)) / 2, cell = mid * (b ? .0034 : .0026) / sAvg;
+      let ci = 0; for (const pt of parts) { const im = kg.children[ci++], io = pt.ink ? kg.children[ci++] : null; if (io) io.dispose && io.dispose(); if (!im || !im.isInstancedMesh) continue;
+        for (let i = 0; i < L.length; i++) { const [x, y, z, s, , pal] = L[i]; im.getMatrixAt(i, base); T1.makeTranslation(x, y, z); T2.makeTranslation(-x, -y, -z); S1.makeScale(s, s, s); base.premultiply(T2).premultiply(S1).premultiply(T1); im.setMatrixAt(i, base);
+          if (im.instanceColor) { if (!pt.c && pal) { const r = hsh(Math.round(x * 7), Math.round(z * 7), 3); cv.set(pal[(pt.pal != null ? pt.pal : Math.floor(r * pal.length)) % pal.length] || pal[0]); } else im.getColorAt(i, cv);   // each tree in its own country's colours
+            cv.offsetHSL((hsh(i, b, 7) - .5) * .03, (hsh(i, b, 8) - .5) * .1, (hsh(i, b, 9) - .5) * .09); im.setColorAt(i, cv); } }
+        const nq = b >= 1 ? 1 : 2, dk = im.geometry.uuid + ':' + cell.toFixed(3) + ':' + nq; let Dg = dec.get(dk);
+        if (!Dg && im.geometry.attributes.normal) { let cc = cell; Dg = lhDecimate(im.geometry, cc, nq); while (Dg.index.count < 60 && cc > .02) { Dg.dispose(); cc *= .7; Dg = lhDecimate(im.geometry, cc, nq); } dec.set(dk, Dg); }   // trimmed, but never away to nothing
+        const g2 = new THREE.InstancedMesh(Dg || im.geometry, im.material, L.length); g2.instanceMatrix.copy(im.instanceMatrix); if (im.instanceColor) g2.instanceColor = im.instanceColor; g2.castShadow = g2.receiveShadow = false; g2.name = 'lhTree_' + kit + b;
+        g2.instanceMatrix.needsUpdate = true; if (g2.instanceColor) g2.instanceColor.needsUpdate = true; g2.computeBoundingSphere(); grp.add(g2); } }
+      if (yieldFn) await yieldFn(); } }
+  // ---- boats on the water off Saltmere and along the coast ----
+  { const bz = new THREE.Group(); for (let t = 0, n = 0; t < 900 && n < 26; t++) { const a = R() * Math.PI * 2, r = 50 + Math.pow(R(), 1.4) * 700, x = LX + Math.cos(a) * r, z = LZ + Math.sin(a) * r;
+      if (seaD(x, z) > -12) continue; n++; const ob = buildSet({ k:'boat', x:n, y:7 }); ob.position.set(x, SEA - .2, z); ob.rotation.y = R() * Math.PI * 2; bz.add(ob); }
+    for (let t = 0, n = 0; t < 600 && n < 4; t++) { const a = R() * Math.PI * 2, r = 300 + R() * 900, x = LX + Math.cos(a) * r, z = LZ + Math.sin(a) * r;
+      if (seaD(x, z) > -60) continue; n++; let ob = null; try { ob = buildSet({ k:'steamer', x:n, y:3 }); } catch (e) {} if (!ob) continue; ob.position.set(x, SEA - .3, z); ob.rotation.y = R() * Math.PI * 2; bz.add(ob); }
+    try { grp.add(lhFlatten(bz, .25, .2)); } catch (e) { grp.add(bz); } }
+  grp.traverse(m => { m.updateMatrix(); m.matrixAutoUpdate = false; }); grp.updateMatrixWorld(true);   // nothing up here moves
+  return grp;
+}
+let LH_TSPOTS = null, LH_FAR = null, LH_LITE = false;
+// 19 Dec (Blaine: "sluggish, especially when going to new places"): the graphics card's drawing programs (one for each way things are drawn)
+// were thrown away whenever you left a place and made again in the next one, which is most of the wait on arrival. Now each one is kept
+// once made (there are only a few hundred kinds), so a place, or anything drawn the same way as somewhere you've been, is ready at once.
+// 19 Dec (Blaine: "still very sluggish when going to new areas. i waited for about a minute trying to go to reedwater boardwalk"): every drawing
+// program is made for an exact number of lamp lights, and that number differed from place to place (the boardwalk's firefly lights, candles
+// indoors), so arriving anywhere rebuilt nearly all of them. Now every place has the same number: unlit spares, far below the ground, fill
+// the gap. They give no light at all, so nothing looks different, and the programs are made once and reused everywhere.
+const LH_LPAD = { target:3, pool:new Map(), max:9 };   // as many as the brightest place seen so far (at least the usual three), so ordinary places keep their usual cost
+function lhLightPad(scene) { if (!scene || !scene.isScene) return; let pool = LH_LPAD.pool.get(scene);
+  if (!pool) { pool = []; for (let i = 0; i < LH_LPAD.max; i++) { const l = new THREE.PointLight(0x000000, 0, .01, 2); l.position.set(0, -2000, 0); l.userData.lhPad = 1; l.castShadow = false; l.visible = false; scene.add(l); pool.push(l); } LH_LPAD.pool.set(scene, pool); }
+  let r = 0; scene.traverseVisible(o => { if (o.isPointLight && !o.userData.lhPad) r++; });
+  if (r > LH_LPAD.target && r <= LH_LPAD.max) { for (let i = LH_LPAD.target; i < r; i++) for (const [sc, pl] of LH_LPAD.pool) { const l = new THREE.PointLight(0x000000, 0, .01, 2); l.position.set(0, -2000, 0); l.userData.lhPad = 1; l.castShadow = false; l.visible = false; sc.add(l); pl.push(l); } LH_LPAD.target = r; }
+  const need = Math.max(0, LH_LPAD.target - r); for (let i = 0; i < pool.length; i++) { const v = i < need && i < LH_LPAD.target; if (pool[i].visible !== v) pool[i].visible = v; } }
+{ const _wd = warmDraw; warmDraw = function () { try { lhLightPad(typeof activeScene !== 'undefined' ? activeScene : null); } catch (e) {} return _wd.apply(this, arguments); }; }   // before each place is first drawn (while the screen is dark)
+setInterval(() => { try { if (typeof activeScene !== 'undefined') lhLightPad(activeScene); } catch (e) {} }, 700);   // and if a light comes or goes while you play
+const LH_PIN = { n:0, max:480 }; setInterval(() => { try { if (typeof renderer === 'undefined' || !renderer.info || !renderer.info.programs) return; for (const p of renderer.info.programs) if (!p.__pin && LH_PIN.n < LH_PIN.max) { p.__pin = 1; p.usedTimes++; LH_PIN.n++; } } catch (e) {} }, 400);
+// the sea runs on to the horizon while you're up there (Saltmere's own water, carried further for this view)
+function lhFarOn(grp) { const undo = grp.userData.undo = [];
+  if (W.water) { const wm = W.water, s0 = wm.scale.clone(); wm.scale.set(11, 1, 11); undo.push(() => wm.scale.copy(s0));
+    const bed = world.children.find(m => m !== wm && m.isMesh && m.material && m.material.isMeshBasicMaterial && m.geometry && m.geometry.parameters && m.geometry.parameters.width === 600 && Math.abs(m.position.y - (BASE - .5)) < .01);
+    if (bed) { const b0 = bed.scale.clone(); bed.scale.set(11, 1, 11); undo.push(() => bed.scale.copy(b0)); } } }
+function lhFarOff(grp) { if (!grp) return; for (const f of grp.userData.undo || []) try { f(); } catch (e) {} grp.userData.undo = []; if (grp.parent) grp.parent.remove(grp); }   // kept for another look while you're still in Saltmere
+function lhFarDrop(grp) { if (!grp) return; lhFarOff(grp); disposeTree(grp); grp.traverse(m => { if (m.isInstancedMesh && m.dispose) m.dispose(); }); if (LH_FAR && LH_FAR.grp === grp) LH_FAR = null; }   // shared pieces (tree shapes, outlines) are kept
+async function lhFarGet() { if (LH_FAR && LH_FAR.grp) return LH_FAR.grp;
+  let t = performance.now(); const yieldFn = async () => { if (performance.now() - t > 40) { await new Promise(r => requestAnimationFrame(() => r())); t = performance.now(); } };   // a little at a time, so the screen (dark) never hangs
+  const grp = await lhFarScene(yieldFn); if (grp) LH_FAR = { grp }; return grp; }
+{ const _cm = changeMap; changeMap = async function (ex) { if (LH_FAR && ex && ex.map && !/^saltmere/.test(ex.map)) lhFarDrop(LH_FAR.grp); return _cm.apply(this, arguments); }; }   // off out of Saltmere: let it go
+
+// 19 Dec (Blaine: "its still lagging"): while the screen is dark on the way into a place, the graphics card now prepares everything that
+// place needs all at once (several side by side, where the browser allows) and the game waits for it then, instead of each one stopping
+// the game in turn as it first comes on screen.
+async function lhCompileDark() {
+  try { if (typeof activeScene === 'undefined' || !activeScene || !activeCam) return; lhLightPad(activeScene); if (!renderer.compileAsync || !renderer.extensions.get('KHR_parallel_shader_compile')) return;   // only where the browser can really prepare them side by side; elsewhere the usual warm-up below does it
+    const prev = renderer.getRenderTarget(); let pr = null; try { renderer.setRenderTarget(post.warmTarget()); pr = renderer.compileAsync(activeScene, activeCam); } finally { renderer.setRenderTarget(prev); }
+    if (pr) await Promise.race([pr.catch(() => {}), new Promise(r => setTimeout(r, 4000))]); } catch (e) {} }
+// 19 Dec (Blaine: "when on top of the lighthouse you can see the lighthouse under you, this needs to be fixed. if its at night, it needs to
+// have the view it would if you had that rotating light behind you"): up there the tower itself is left out of the view (seen from anywhere
+// else it is just as it was), and after dark its lamp turns behind you: two long soft beams sweep slowly round (one turn in about fifteen
+// seconds, as the lamp always has), lighting the land and the sea they cross. They glide; nothing blinks or flashes.
+let LH_NIGHT = null;
+function lhSaltLight() { return LIGHTHOUSES.find(g => { let o = g; while (o) { if (o === world) return true; o = o.parent; } return false; }) || null; }
+function lhShaftMat() { return new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, fog:false,
+  uniforms:{ op:{ value:0 }, col:{ value:new THREE.Color('#fff0c8') } },
+  vertexShader:'varying float vT; varying vec3 vN; varying vec3 vV; void main(){ vT = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader:'uniform float op; uniform vec3 col; varying float vT; varying vec3 vN; varying vec3 vV; void main(){ float t = vT; float a = op * smoothstep(0.0, 0.03, t) * pow(1.0 - t, 2.6) * pow(abs(dot(vN, vV)), 1.4); gl_FragColor = vec4(col * a, a); }' }); }
+function lhNightOn(lh) { const u = lh && lh.userData; if (!u || !u.beam) return null; const N = { lh, spots:[], shafts:[], g:new THREE.Group() }; N.g.name = 'lhNight';
+  for (let i = 0; i < 2; i++) { const sp = new THREE.SpotLight('#ffefc4', 0, 700, .085, .75, 0); sp.castShadow = false; N.g.add(sp, sp.target); N.spots.push(sp);
+    const geo = new THREE.CylinderGeometry(55, 1.2, 1400, 24, 1, true); geo.rotateZ(-Math.PI / 2); geo.translate(700 + 14, 0, 0);   // starts a little way out from the lamp, so it opens up ahead of you, not across your eyes
+    const sh = new THREE.Mesh(geo, lhShaftMat()); sh.renderOrder = 6; sh.frustumCulled = false; N.g.add(sh); N.shafts.push(sh); }
+  world.add(N.g); return N; }
+function lhNightTick() { const N = LH_NIGHT; if (!N || !LH_VIEW) return; const u = N.lh.userData, b = u.beam; if (!b) return;
+  const k = b.visible && b.children[0] && b.children[0].material.uniforms ? clamp(b.children[0].material.uniforms.op.value / .55, 0, 1) : 0;
+  const P0 = new THREE.Vector3(), q = new THREE.Quaternion(); b.updateMatrixWorld(true); b.getWorldPosition(P0); b.getWorldQuaternion(q);
+  for (let i = 0; i < 2; i++) { const d = new THREE.Vector3(i ? -1 : 1, 0, 0).applyQuaternion(q); d.y = 0; d.normalize(); const sp = N.spots[i], sh = N.shafts[i];
+    sp.position.copy(P0); sp.target.position.set(P0.x + d.x * 300, P0.y - 300 * .045, P0.z + d.z * 300); sp.intensity = 3.2 * k; sp.target.updateMatrixWorld();
+    sh.position.copy(P0); sh.rotation.set(0, Math.atan2(-d.z, d.x), -.008); sh.material.uniforms.op.value = .3 * k; sh.visible = k > 0; } }
+function lhNightOff() { const N = LH_NIGHT; LH_NIGHT = null; if (!N) return; if (N.g.parent) N.g.parent.remove(N.g); for (const sh of N.shafts) { sh.geometry.dispose(); sh.material.dispose(); } }
+{ const _tdN = tickDay; tickDay = function (dt) { _tdN(dt); try { lhNightTick(); } catch (e) {} }; }
 async function climbToGallery() {
+  const farP = lhFarGet().catch(e => { console.error('lighthouse far view', e); return null; });   // 19 Dec: the view starts building while you read, a little at a time
   await say('Thirty-two more steps, tighter and tighter, up toward the lamp.');
   await fadeTo(1, 500);
-  await changeMap({ map:'saltmere', x:4, y:4, dir:'down' });
   const R = .78 * LH_SCALE, top = 5.32 * LH_SCALE, cx = 4, cz = 2.3;             // the tower's centre (3x2 piece at 3,2, nudged back) and the gallery floor
+  LH_VIEW = { x:cx, z:cz, r:R, y:top, yaw:.95, pitch:-.3, cy:.95, cp:-.3, eye:top * 4.1 + .8, fog:7, fogN:220, fogF:2500 };   /* 18 Dec (Blaine): "look farther away, but span longer": higher again, a wider view, a soft haze out to the horizon */   /* 18 Dec: start looking over the town and down the Coast Road */   /* 18 Dec (Blaine): it's a very tall lighthouse, so you look down from much higher */ CAM_TILT = [9.5, 2.6];   // 18 Dec: set before the world is built, so the screen never shows you at the tower door
+  await changeMap({ map:'saltmere', x:4, y:4, dir:'down', dark:true });
   const P = W.player, sc0 = P.scale.x, z0 = camZoom, q0 = camQ; P.scale.setScalar(sc0 * .62);
-  const hid = [P, ...(W.minis || [])].filter(m => m.visible); hid.forEach(m => m.visible = false); LH_VIEW = { x:cx, z:cz, r:R, y:top };   // 16 Dec: the view, not the hero
-  S.x = cx; S.y = cz + R * .9; RIDE_Y = top; S.dir = 'down'; mv.yaw = 0; camZoom = 1; CAM_TILT = [9.5, 2.6];
-  let orbit = true, yaw = camYaw; const spin = () => { if (!orbit) return; yaw -= RM.on ? .0012 : .003; camFree = yaw; requestAnimationFrame(spin); }; spin();   // 14 Dec: slower (was .0045); with Reduce motion it still turns, at about a third of that
+  const hid = [P, ...(W.minis || [])]; const lhS = lhSaltLight(); if (lhS) hid.push(lhS); hid.forEach(m => m.visible = false);   /* 19 Dec (Blaine): and never the lighthouse itself, under you */   // 16 Dec: the view, not the hero; 18 Dec: and never your Manifs
+  let farG = null; try { farG = await farP; if (farG) { world.add(farG); lhFarOn(farG); } } catch (e) { console.error('lighthouse far view', e); farG = null; }
+  try { LH_NIGHT = lhNightOn(lhS); } catch (e) { LH_NIGHT = null; }   // the lamp turning behind you (it only shines after dark)
+  const fogC0 = worldScene.fog.color.clone(); camera.near = 1.5; camera.far = 3600; camera.fov = Math.min(74, camera.fov * 1.2); camera.updateProjectionMatrix();   // see right across the Welkin; a nearer far plane comes back on the way down
+  S.x = cx; S.y = cz + R * .9; RIDE_Y = top; S.dir = 'down'; mv.yaw = 0; camZoom = 1;
+  updateCamera(1, true);
   let keeper = null;
   try {
     await fadeTo(0, 700);
@@ -11401,8 +11884,8 @@ async function climbToGallery() {
     await galleryEvents(k => { keeper = k; });
     await ask('The wind up here smells of salt and lamp oil.', ['Climb back down']);
   } finally {
-    orbit = false; await fadeTo(1, 500);
-    LH_VIEW = null; hid.forEach(m => m.visible = true);
+    await fadeTo(1, 500);
+    lhNightOff(); LH_VIEW = null; hid.forEach(m => m.visible = true); lhFarOff(farG); worldScene.fog.color.copy(fogC0); camera.near = .3; camera.far = 140; resize();
     if (keeper) world.remove(keeper); P.scale.setScalar(sc0); RIDE_Y = null; mv.yaw = null; camFree = null; CAM_TILT = null; camQ = q0; camZoom = z0;
     await changeMap({ map:'saltmere_inlhw', x:4, y:4, dir:'down' }); await fadeTo(0, 500);
   }
@@ -20415,7 +20898,7 @@ function namerHelp(o = {}) {
 // and a stray click never answers a question. A click on the world still moves an ordinary line of dialogue on.
 function outsideClick() {
   if (QTY_ON || UI.cho || UI.list || UI.sheetStatic || selectHandler || !sheetEl.classList.contains('hidden')) return;
-  if (UI.dlg) press('a');
+  if (UI.dlg && !LH_VIEW) press('a');   // at the lighthouse top a tap is read on release, so a drag to look never skips a line
 }
 
 // ---- the round buttons at the top right say what they are (U8)
@@ -21943,7 +22426,7 @@ function warmObjects(list) {   // for people and things that appear mid-play: bu
 }
 { const _ft = fadeTo; fadeTo = async function (v, ms) {
     PERF.fadeV = v; PERF.fadeEnd = performance.now() + Math.max(600, ms || 300) + 40;   // remembered here so the frame loop needn't ask the page each frame
-    if (v === 0 && PERF.warm) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99) PERF.warmDid = warmDraw(); } catch (e) { console.warn('warm-up skipped', e); } }
+    if (v === 0 && PERF.warm) { try { const f = $('#fade'); if (f && +getComputedStyle(f).opacity >= .99) { await lhCompileDark(); PERF.warmDid = warmDraw(); } } catch (e) { console.warn('warm-up skipped', e); } }
     try { return await _ft.call(this, v, ms); } finally { PERF.warmDid = false; } }; }
 { const _se = syncEnts; syncEnts = function (map, list) {
     const had = W && W.npcs ? new Set(Object.keys(W.npcs)) : null; const r = _se.apply(this, arguments);
