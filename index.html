@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="ia-build" content="2026-12-21T0035Z">
+<meta name="ia-build" content="2026-12-21T0102Z">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ink &amp; Aura</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2a170a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10515,6 +10515,7 @@ function decoBlock(M, x, y) { const k = x + ',' + y; if (!M.tiles[y] || M._blk.h
 function worldExtras(id, M, V) {
   if (!M._blk) M._blk = new Map();
   try { const fam = M.vibe || (MAPS[M.route] && MAPS[M.route].vibe); if (fam && AC.ctx) { preloadMusic(battleTheme(fam)); if (M.kind === 'city') preloadMusic(battleTheme(fam, true)); } } catch (e) {}
+  { const v = MAP_VISIT; setTimeout(() => { if (v === MAP_VISIT) try { prefetchNear(id); } catch (e) {} }, 1200); }   // 21 Dec: the next places' music, downloaded ahead
   const g = new THREE.Group(), fl = S.flags || {};
   // (30 Nov, H10) the Indifferent ending's world is still, not broken: no rubble, stains, smoke or wrecked carts. Only the grey (worldVibe).
   // (30 Nov, H11) after the Grand Chord, out on the roads: smoke on the horizon, from somewhere you can't see
@@ -20695,8 +20696,30 @@ const TRACK_CACHE = new Map();
 // Quailmoor's piece (29 Nov): 89.5 bpm, a bar is 2.6815 s, and the last bar fades out, so it loops after 20 bars.
 const TRACK_LOOP = { 'music/fear.mp3':[0, 53.633] };
 // Fetch and decode as early as possible, so a piece is ready the moment it's needed.
-function loadTrack(url) { let p = TRACK_CACHE.get(url); if (!p && AC.ctx) { p = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((res, rej) => AC.ctx.decodeAudioData(b, res, rej))); p.catch(() => TRACK_CACHE.delete(url)); TRACK_CACHE.set(url, p); } return p || Promise.reject(new Error('no ctx')); }
+// 21 Dec (Blaine: "music isn't loading immediately"): a piece used to be downloaded only after the first tap, or as you were
+// already walking through the door, and then decoded, so it came in late. Now each file is downloaded ahead of time (the
+// title's as the page opens, a saved journey's place on the title screen, and every place the current one leads to once
+// you arrive), so only the short decode is left when the piece is needed. At most two downloads run at once, at low
+// priority, and nothing is decoded early, so this adds no work while you play.
+const TRACK_BYTES = new Map(), TRACK_Q = []; let TRACK_INFLIGHT = 0;
+const trackFetch = url => fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+function trackPump() { while (TRACK_INFLIGHT < 2 && TRACK_Q.length) { const [url, res] = TRACK_Q.shift(); TRACK_INFLIGHT++;
+    let f; try { f = fetch(url, { priority:'low' }).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }); } catch (e) { f = trackFetch(url); }
+    f.then(res, () => { TRACK_BYTES.delete(url); res(null); }).finally(() => { TRACK_INFLIGHT--; trackPump(); }); } }
+function prefetchTrack(url) { if (!url || TRACK_CACHE.has(url) || TRACK_BYTES.has(url)) return;
+  if (TRACK_BYTES.size >= 12) TRACK_BYTES.delete(TRACK_BYTES.keys().next().value);   // keep only the newest dozen waiting
+  TRACK_BYTES.set(url, new Promise(res => TRACK_Q.push([url, res]))); trackPump(); }
+function loadTrack(url) { let p = TRACK_CACHE.get(url); if (!p && AC.ctx) { const ahead = TRACK_BYTES.get(url); TRACK_BYTES.delete(url);
+    p = (ahead ? ahead.then(b => b || trackFetch(url)) : trackFetch(url)).then(b => new Promise((res, rej) => AC.ctx.decodeAudioData(b, res, rej))); p.catch(() => TRACK_CACHE.delete(url)); TRACK_CACHE.set(url, p); } return p || Promise.reject(new Error('no ctx')); }
 function preloadMusic(th) { if (th && th.track && AC.ctx) loadTrack(th.track).catch(() => {}); }
+// The music of every place this one leads to (its edges and its doors), downloaded ahead.
+function prefetchNear(id) { const M = MAPS[id]; if (!M) return; const to = new Set([id]);
+  if (M.exit) { const tryE = (x, y) => { let r = null; try { r = M.exit(x, y); } catch (e) { return; } if (r && r.map && r.map !== id && MAPS[r.map]) to.add(r.map); };
+    for (let x = 0; x < M.w; x++) { tryE(x, -1); tryE(x, M.h); } for (let y = 0; y < M.h; y++) { tryE(-1, y); tryE(M.w, y); } }
+  if (M.doors) for (const d of Object.values(M.doors)) if (typeof d === 'string' && MAPS[d]) to.add(d);
+  if (M.kind === 'inside' && M.route && MAPS[M.route]) to.add(M.route);
+  for (const t of to) { try { const th = themeFor(t); if (th && th.track) prefetchTrack(th.track); } catch (e) {} } }
+try { prefetchTrack('music/title.mp3'); } catch (e) {}
 class TrackPlayer {
   constructor(th) { this.th = th; this.dead = false; this.bus = AC.ctx.createGain(); this.bus.gain.value = 0; this.bus.connect(AC.music);
     const p = loadTrack(th.track);
@@ -23969,6 +23992,7 @@ function titleGate() {
 }
 async function titleFlow() {
   const saved = loadGame();
+  { const S0 = S; try { if (saved && saved.map && MAPS[saved.map]) { S = saved; const th = themeFor(saved.map); if (th && th.track) prefetchTrack(th.track); } } catch (e) {} S = S0; }   // 21 Dec: Continue's music is ready when you pick it
   let c = 0;
   if (TEST_BUILD) { if (await testTitle() !== 'new') return; }
   else { S = fresh(); buildWorld('vellum'); scene = 'title'; playMusic(THEMES.title);
