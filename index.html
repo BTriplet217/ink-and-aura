@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="ia-build" content="2026-12-19T1835Z">
+<meta name="ia-build" content="2026-12-21T0035Z">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ink &amp; Aura</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#2a170a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11651,7 +11651,8 @@ async function lhFarScene(yieldFn = null) {
     let d = R0 + (R1 - R0) * f + (nA(x * .012, z * .012, 3) - .5) * 70 - dv;
     const ds = Math.hypot(x - SX, z - SZ); if (ds < 330) { const w = (nA(x * .009, z * .009, 3) - .5) * 40 * clamp((ds - 60) / 120, 0, 1);
       const dN = Math.max(z - 4.5 - w * .35, x - (96 + z * .12 + w)), dW = Math.max(x + w * .3, (z - 10 + 1.2 * x) / 1.56 + w * .5);   // Saltmere's own bay to the north and the sea to its west
-      d = Math.min(d, Math.min(dN, dW) + ss(150, 330, ds) * 1e3); }
+      const dB = Math.max(x + 1.5 + w * .3, z - 54 + Math.min(0, x) * .25 + w * .5);   // 20 Dec: the bay down Saltmere's west side, as its own shore shows it
+      d = Math.min(d, Math.min(dN, dW, dB) + ss(150, 330, ds) * 1e3); }
     return d; };
   // ---- the land's shape: gentle country, hills past the Edge of the Welkin, and the snowy heights behind Whitecrown and Highcrest ----
   const PEAKS = []; for (const [id, from, n, h0, sp] of [['whitecrown', 'r_switchback', 6, 90, 60], ['highcrest', null, 5, 52, 75], ['quillsby', 'r_scholars', 2, 28, 70], ['holdfast', 'r_pinewind', 3, 55, 60]]) { const a = P[id]; if (!a) continue;
@@ -11669,9 +11670,9 @@ async function lhFarScene(yieldFn = null) {
   const hAt = (x, z, out) => {
     const d = seaD(x, z); let h = natH(x, z, d);
     for (const a of all) { if (Math.abs(x - a.cx) > a.r + 75 || Math.abs(z - a.cz) > a.r + 75) continue; const e = padE(a, x, z);
-      if (e <= 0) { if (!(a.id === 'saltmere' && d < 0)) h = a.y; continue; }   // under a real place: just below its own ground
+      if (e <= 0) { if (out) out.d = d; return a.id === 'saltmere' && d < 0 ? h : a.y; }   // under a real place: just below its own ground (20 Dec: and no neighbour's raised edge lifts it over that ground)
       if (d < 0 && a.id === 'saltmere') continue;
-      const berm = a.y + .9; if (e < 70) h = e < 6 ? berm : berm + (h - berm) * ss(6, 70, e); }
+      const berm = a.y + (a.id === 'saltmere' ? BASE - .03 : .9); if (a.id === 'saltmere' && e < 6) { if (out) out.d = d; return berm; } if (e < 70) h = e < 6 ? berm : berm + (h - berm) * ss(6, 70, e); }
     if (out) out.d = d; return h; };
   // ---- whose country: each point takes the look of the places nearest it ----
   const K = s => new THREE.Color(s), GRD = {}; for (const a of all) GRD[a.id] = (VIBE[a.id].ground || ['#8fa968']).map(K);
@@ -11681,8 +11682,8 @@ async function lhFarScene(yieldFn = null) {
   const SEG = 288, rings = []; for (let r = 9; r < 1900; r *= 1.04) rings.push(r); rings.push(2100);
   const nV = 1 + rings.length * SEG, PP = new Float32Array(nV * 3), D = new Float32Array(nV), o = {};
   PP[0] = LX; PP[1] = hAt(LX, LZ, o); PP[2] = LZ; D[0] = o.d;
-  for (let i = 0; i < rings.length; i++) for (let j = 0; j < SEG; j++) { const a = (j + (i & 1) * .5) / SEG * Math.PI * 2, x = LX + Math.cos(a) * rings[i], z = LZ + Math.sin(a) * rings[i], k = 1 + i * SEG + j;
-    PP[k * 3] = x; PP[k * 3 + 1] = hAt(x, z, o); PP[k * 3 + 2] = z; D[k] = o.d; }
+  for (let i = 0; i < rings.length; i++) { for (let j = 0; j < SEG; j++) { const a = (j + (i & 1) * .5) / SEG * Math.PI * 2, x = LX + Math.cos(a) * rings[i], z = LZ + Math.sin(a) * rings[i], k = 1 + i * SEG + j;
+    PP[k * 3] = x; PP[k * 3 + 1] = hAt(x, z, o); PP[k * 3 + 2] = z; D[k] = o.d; } if (yieldFn && i % 12 === 11) await yieldFn(); }
   if (yieldFn) await yieldFn();
   const idx = []; for (let j = 0; j < SEG; j++) idx.push(0, 1 + (j + 1) % SEG, 1 + j);
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < SEG; j++) { const a = 1 + i * SEG + j, b = 1 + i * SEG + (j + 1) % SEG, c = 1 + (i + 1) * SEG + j, d = 1 + (i + 1) * SEG + (j + 1) % SEG; if (i & 1) idx.push(a, d, c, a, b, d); else idx.push(a, b, c, b, d, c); }
@@ -11723,8 +11724,20 @@ async function lhFarScene(yieldFn = null) {
   { const tb = [], tl = [], tt = [], TIE = K('#4a3a2c'), RAIL = K('#8d8a84'), BAL = K('#6a6052'), dist0 = (x, z) => Math.hypot(x - LX, z - LZ);
     const inPad = (x, z) => all.find(q => Math.abs(x - q.cx) < q.r + 1 && Math.abs(z - q.cz) < q.r + 1 && padE(q, x, z) < .5);
     const yAt = (x, z) => { const q = inPad(x, z); const d0 = dist0(x, z); return q ? q.y + BASE + .07 + d0 * .0009 : hAt(x, z) + .5 + d0 * .0016; };
-    const lay = (pts, own) => {   // pts: [x, z] along the line; own: the station town the line runs through (its own track is drawn up close)
-      const P3 = []; for (const [x, z] of pts) { const q = inPad(x, z); if (q && q !== own && !(own === true)) { P3.push(null); continue; } P3.push([x, yAt(x, z), z]); }
+    const tp = [], tf = [], TIM = K('#5a4634'), GIRD = K('#3a2c22');
+    const blk = (list, cx, cy, cz, ux, uz, a, b, h) => {   // an upright block: a along (ux, uz), b across it, h tall, centred on (cx, cz), standing from cy down
+      const vx = -uz, vz = ux, C = [[-a, -b], [a, -b], [a, b], [-a, b]].map(([p, q]) => [cx + ux * p + vx * q, cz + uz * p + vz * q]), y0 = cy - h, y1 = cy;
+      for (let i = 0; i < 4; i++) { const [px, pz] = C[i], [qx, qz] = C[(i + 1) % 4]; list.push(px, y0, pz, qx, y0, qz, qx, y1, qz, px, y0, pz, qx, y1, qz, px, y1, pz); }
+      list.push(C[0][0], y1, C[0][1], C[1][0], y1, C[1][1], C[2][0], y1, C[2][1], C[0][0], y1, C[0][1], C[2][0], y1, C[2][1], C[3][0], y1, C[3][1]); };
+    const lay = (pts, own, seed) => {   // pts: [x, z] along the line; own: the station town the line runs through (its own track is drawn up close); seed: it carries on from a trestle
+      const P3 = []; for (const [x, z] of pts) { const q = inPad(x, z); if (q && q !== own && !(own === true)) { P3.push(null); continue; } P3.push([x, yAt(x, z), z, !q && seaD(x, z) < 1]); }
+      // 20 Dec: over water the line rides a trestle at deck height; it climbs to it before the shore and comes down after
+      { const dp = P3.map((p, i) => p && (p[3] || (seed && i === 0)) ? RAIL_DECK : -1e9);
+        for (const dir of [1, -1]) for (let i0 = 1; i0 < P3.length; i0++) { const i = dir > 0 ? i0 : P3.length - 1 - i0, j = i - dir, A = P3[i], B = P3[j]; if (!A || !B) continue; dp[i] = Math.max(dp[i], dp[j] - Math.hypot(A[0] - B[0], A[2] - B[2]) * .07); }
+        let acc = 0; for (let i = 0; i < P3.length; i++) { const A = P3[i]; if (!A) continue; A[1] = Math.max(A[1], dp[i]); const B = P3[i + 1];
+          if (A[3] && dist0(A[0], A[2]) < 640 && B) { const dx = B[0] - A[0], dz = B[2] - A[2], L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L; acc += L;
+            if (acc > 4.5) { acc = 0; for (const sd of [-1, 1]) blk(tp, A[0] - uz * sd * .62, A[1] - .25, A[2] + ux * sd * .62, ux, uz, .14, .14, A[1] - BASE + 2); blk(tp, A[0], A[1] - .12, A[2], ux, uz, .16, .9, .2); }   // a timber bent
+            blk(tf, (A[0] + B[0]) / 2, A[1] - .02, (A[2] + B[2]) / 2, ux, uz, L / 2 + .05, .62, .38); } } }   // the deck's girder
       for (let i = 0; i < P3.length - 1; i++) { const A = P3[i], B = P3[i + 1]; if (!A || !B) continue; const dx = B[0] - A[0], dz = B[2] - A[2], Ls = Math.hypot(dx, dz) || 1, nx = -dz / Ls, nz = dx / Ls, far = dist0(A[0], A[2]);
         const quad = (list, o0, o1, ya, yb) => list.push(A[0] + nx * o0, ya, A[2] + nz * o0, B[0] + nx * o0, yb, B[2] + nz * o0, A[0] + nx * o1, ya, A[2] + nz * o1, B[0] + nx * o0, yb, B[2] + nz * o0, B[0] + nx * o1, yb, B[2] + nz * o1, A[0] + nx * o1, ya, A[2] + nz * o1);
         quad(tb, .8, -.8, A[1], B[1]);                                                      // the ballast bed
@@ -11746,10 +11759,23 @@ async function lhFarScene(yieldFn = null) {
     const sd = st.r_siding; if (sd && inner.length && outer.length) { const nearest = (L2, p) => L2.reduce((b, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? q : b, L2[0]);
       for (const [end, other, L2] of [[sd.w, sd.e, inner], [sd.e, sd.w, outer]]) { const [x0, z0] = end, rr = Math.hypot(x0 - VC[0], z0 - VC[1]), ins = L2 === inner, L3 = L2.filter(q => Math.abs(Math.hypot(q[0] - VC[0], q[1] - VC[1]) - rr) > 20); const j = nearest(L3.length ? L3 : L2, end);
         curve(end, dirOut(end, other), j, [(end[0] - j[0]) / (Math.hypot(end[0] - j[0], end[1] - j[1]) || 1), (end[1] - j[1]) / (Math.hypot(end[0] - j[0], end[1] - j[1]) || 1)], sd.a, null); } }   // the Long Siding joins the inner line to the outer one
+    // 20 Dec (Blaine: "The tracks in every area should be connected somehow, and this should be seen when viewing the world from the lighthouse"):
+    // the far line's towns, joined in a ring round the rim (Saltmere's two lines start where its own trestles, built in full down there, leave off)
+    { const runs = (pts, ownA, ownB, seed) => { let run = [], first = seed; for (const p of pts) { const q = inPad(p[0], p[1]); if (q && q !== ownA && q !== ownB) { if (run.length > 1) lay(run, true, first); run = []; first = false; continue; } run.push(p); } if (run.length > 1) lay(run, true, first); };
+      const rimP = [], PA = id => all.find(q => q.id === id);
+      for (const j of rimLinePlan(L0)) { let pts = j.b === 'saltmere' ? j.pts.slice().reverse() : j.pts, seed = false;
+        if (j.a === 'saltmere' || j.b === 'saltmere') { let s = 0, i = 1; for (; i < pts.length && s <= SALT_TRESTLE; i++) s += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); pts = pts.slice(i - 1); seed = true; }
+        runs(pts, PA(j.a), PA(j.b), seed); for (let i = 1; i < pts.length - 1; i += 2) rimP.push([pts[i][0], pts[i][1], pts[i + 1][0] - pts[i - 1][0], pts[i + 1][1] - pts[i - 1][1]]); }
+      // one branch joins the rim to the cities' line, across open country, where you can see it from the lighthouse
+      if (rimP.length && outer.length > 2) { const ok = (x, z) => !inPad(x, z) && seaD(x, z) > 3, R2 = rimP.filter(p => ok(p[0], p[1])), O2 = [];
+        for (let i = 1; i < outer.length - 1; i += 2) if (ok(outer[i][0], outer[i][1])) O2.push([outer[i][0], outer[i][1], outer[i + 1][0] - outer[i - 1][0], outer[i + 1][1] - outer[i - 1][1]]);
+        let bj = null; for (const a of R2) for (const b of O2) { const d = Math.hypot(a[0] - b[0], a[1] - b[1]), sc = d + .35 * dist0((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); if (d > 30 && (!bj || sc < bj[3])) bj = [d, a, b, sc]; }   // short, and where it can be seen from up there
+        if (bj) { const [d, a, b] = bj, ux = (b[0] - a[0]) / d, uz = (b[1] - a[1]) / d, nt = (t, sx, sz) => { const l = Math.hypot(t[2], t[3]) || 1, sg = Math.sign(t[2] * sx + t[3] * sz) || 1, x = t[2] / l * sg + sx * 1.2, z = t[3] / l * sg + sz * 1.2, m = Math.hypot(x, z) || 1; return [x / m, z / m]; };
+          runs(railBez([a[0], a[1]], nt(a, ux, uz), [b[0], b[1]], nt(b, -ux, -uz), 60), null, null, false); } } }
     const mk = (arr, col, lift) => { if (!arr.length) return; const g = new THREE.BufferGeometry(), cc = new Float32Array(arr.length), nn = new Float32Array(arr.length); for (let i = 0; i < arr.length; i += 3) { cc[i] = col.r; cc[i + 1] = col.g; cc[i + 2] = col.b; nn[i + 1] = 1; }
       g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('color', new THREE.BufferAttribute(cc, 3)); g.computeBoundingSphere();
       grp.add(new THREE.Mesh(g, new THREE.MeshToonMaterial({ vertexColors:true, gradientMap:gradTex, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-lift, polygonOffsetUnits:-lift * 2 }))); };
-    mk(tb, BAL, 3); mk(tt, TIE, 4); mk(tl, RAIL, 5); }
+    mk(tb, BAL, 3); mk(tt, TIE, 4); mk(tl, RAIL, 5); mk(tp, TIM, 1); mk(tf, GIRD, 2); }
   // ---- the real places, each built from its own map, nearest first; packed together by distance so they draw in a few dozen goes ----
   const BANDS = [[0, 230], [230, 420], [420, 640], [640, 1e9]], broots = BANDS.map(() => new THREE.Group()), TS = [];
   const dist = a => Math.hypot(a.cx - LX, a.cz - LZ);
@@ -11766,9 +11792,9 @@ async function lhFarScene(yieldFn = null) {
       for (const t of tsp) for (const [x, y, z] of t.spots) { if (keep < 1 && hsh(Math.round(x * 3), Math.round(z * 3), 17) > keep) continue; const [wx, wz] = l2w(a, x, z); TS.push([wx, a.y + y, wz, sc, t.kit, t.pal]); } }
     if (yieldFn) await yieldFn(); }
   } finally { buildDeck = _bd; inkBox = _ib; LH_LITE = false; LH_TSPOTS = null; }
-  broots.forEach((B, i) => { if (!B.children.length) return; B.name = 'lhBand' + i; let F = B;
+  for (let i = 0; i < broots.length; i++) { const B = broots[i]; if (!B.children.length) continue; B.name = 'lhBand' + i; let F = B;   // 20 Dec: one band at a time, with a breath between (it was one long freeze)
     const mid = (Math.max(90, BANDS[i][0]) + Math.min(BANDS[i][1], BANDS[i][0] * 1.4 + 200)) / 2, cl = Math.max(.07, mid * .0012);
-    try { F = lhFlatten(B, cl, Math.max(.14, mid * .0016), true); } catch (e) { console.error('lighthouse far view pack', e); } grp.add(F); });
+    try { F = lhFlatten(B, cl, Math.max(.14, mid * .0016), true); } catch (e) { console.error('lighthouse far view pack', e); } grp.add(F); if (yieldFn) await yieldFn(); }
   if (yieldFn) await yieldFn();
   // ---- the country's trees: each country's own kind and colours, woods where the ground says woods ----
   { const roadNear = []; for (const [a, , , b] of links) roadNear.push([a, b]);
@@ -11828,9 +11854,34 @@ function lhFarOn(grp) { const undo = grp.userData.undo = [];
     if (bed) { const b0 = bed.scale.clone(); bed.scale.set(11, 1, 11); undo.push(() => bed.scale.copy(b0)); } } }
 function lhFarOff(grp) { if (!grp) return; for (const f of grp.userData.undo || []) try { f(); } catch (e) {} grp.userData.undo = []; if (grp.parent) grp.parent.remove(grp); }   // kept for another look while you're still in Saltmere
 function lhFarDrop(grp) { if (!grp) return; lhFarOff(grp); disposeTree(grp); grp.traverse(m => { if (m.isInstancedMesh && m.dispose) m.dispose(); }); if (LH_FAR && LH_FAR.grp === grp) LH_FAR = null; }   // shared pieces (tree shapes, outlines) are kept
+// 20 Dec (Blaine: "on desktop it takes about 25 seconds to load lighthouse view"): while the far view was being built behind the black screen, the town
+// was still drawn in full every frame where nobody could see it, taking a good share of the time. Now nothing is drawn while the screen is fully black
+// and the view is building, so it builds faster. The screen is black throughout, so nothing on it changes.
+let LH_DARKBUILD = false;
+{ const _pr = post.render; post.render = function (...a) { if (LH_DARKBUILD && PERF.fadeV > .95 && performance.now() > PERF.fadeEnd) return; return _pr.apply(this, a); }; }
 async function lhFarGet() { if (LH_FAR && LH_FAR.grp) return LH_FAR.grp;
-  let t = performance.now(); const yieldFn = async () => { if (performance.now() - t > 40) { await new Promise(r => requestAnimationFrame(() => r())); t = performance.now(); } };   // a little at a time, so the screen (dark) never hangs
-  const grp = await lhFarScene(yieldFn); if (grp) LH_FAR = { grp }; return grp; }
+  // 20 Dec (Blaine: "sluggish, especially when going to the top of the lighthouse"): this used to build while the stair line was on screen, and some of
+  // its pieces (a whole far town, a band of the land) take a few tenths of a second each, so the words typed out in jerks. Now it waits for the screen
+  // to go dark on the way up and builds then, a little at a time; nothing on screen stutters. (Once built it is kept while you're in Saltmere.)
+  let t = performance.now(); const isDark = () => PERF.fadeV !== undefined ? PERF.fadeV > .95 && performance.now() > PERF.fadeEnd : +getComputedStyle($('#fade')).opacity > .95;
+  const yieldFn = async () => { while (!isDark()) { await new Promise(r => requestAnimationFrame(() => r())); t = performance.now(); } if (performance.now() - t > 40) { await new Promise(r => requestAnimationFrame(() => r())); t = performance.now(); } };
+  await yieldFn(); LH_DARKBUILD = true; let grp = null; try { grp = await lhFarScene(yieldFn); } finally { LH_DARKBUILD = false; } if (grp) { try { lhSector(grp); } catch (e) { console.warn('far view quarters skipped', e); } LH_FAR = { grp }; } return grp; }
+// 20 Dec (Blaine: "Still a bit sluggish, especially when going to the top of the lighthouse"): each kind of far tree was one big batch that ringed the
+// lighthouse, so all of it was drawn whichever way you looked, including everything behind you (about half the view's work). Now each big batch is
+// cut into four quarters round the lighthouse, and the graphics card skips the quarters that are out of sight. Every tree is where it was.
+function lhSector(grp) { const L = lhSaltLight(), lp = new THREE.Vector3(); if (L) L.getWorldPosition(lp); grp.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4(), M = new THREE.Matrix4(), P = new THREE.Vector3(), out = { split:0, into:0 }; const list = [];
+  grp.traverse(m => { if (m.isInstancedMesh && m.count >= 48 && m.parent) list.push(m); });
+  for (const im of list) { inv.copy(im.matrixWorld).invert(); const buckets = [[], [], [], []];
+    for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, M); P.setFromMatrixPosition(M).applyMatrix4(im.matrixWorld); const a = Math.atan2(P.z - lp.z, P.x - lp.x); buckets[((Math.floor((a + Math.PI) / (Math.PI / 2)) % 4) + 4) % 4].push(i); }
+    if (buckets.filter(b => b.length).length < 2) continue;
+    const par = im.parent, at = par.children.indexOf(im);
+    for (const b of buckets) { if (!b.length) continue; const q = new THREE.InstancedMesh(im.geometry, im.material, b.length); q.name = im.name; q.castShadow = im.castShadow; q.receiveShadow = im.receiveShadow; q.renderOrder = im.renderOrder; q.frustumCulled = im.frustumCulled;
+      q.position.copy(im.position); q.quaternion.copy(im.quaternion); q.scale.copy(im.scale); q.userData = { ...im.userData };
+      for (let j = 0; j < b.length; j++) { im.getMatrixAt(b[j], M); q.setMatrixAt(j, M); if (im.instanceColor) { const c = new THREE.Color(); im.getColorAt(b[j], c); q.setColorAt(j, c); } }
+      q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; q.computeBoundingSphere(); q.updateMatrix(); q.matrixAutoUpdate = false; par.add(q); out.into++; }
+    par.remove(im); out.split++; }   // the old batch was never drawn, so it has nothing on the graphics card to free
+  grp.updateMatrixWorld(true); PERF.lhSector = out; return out; }
 { const _cm = changeMap; changeMap = async function (ex) { if (LH_FAR && ex && ex.map && !/^saltmere/.test(ex.map)) lhFarDrop(LH_FAR.grp); return _cm.apply(this, arguments); }; }   // off out of Saltmere: let it go
 
 // 19 Dec (Blaine: "its still lagging"): while the screen is dark on the way into a place, the graphics card now prepares everything that
@@ -11850,16 +11901,22 @@ function lhShaftMat() { return new THREE.ShaderMaterial({ transparent:true, dept
   uniforms:{ op:{ value:0 }, col:{ value:new THREE.Color('#fff0c8') } },
   vertexShader:'varying float vT; varying vec3 vN; varying vec3 vV; void main(){ vT = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
   fragmentShader:'uniform float op; uniform vec3 col; varying float vT; varying vec3 vN; varying vec3 vV; void main(){ float t = vT; float a = op * smoothstep(0.0, 0.03, t) * pow(1.0 - t, 2.6) * pow(abs(dot(vN, vV)), 1.4); gl_FragColor = vec4(col * a, a); }' }); }
+// 20 Dec (Blaine: "on desktop it takes about 25 seconds to load lighthouse view"): the beams' two lights were put up there day and night. Adding a light
+// makes the graphics card remake the drawing program of nearly everything in Saltmere (about 45 of them), which is most of the wait on a computer.
+// By day the beams are dark and those lights gave nothing, so now they're only put up when the lamp is actually lit. Nothing looks different.
+function lhNightLamp(lh) { const b = lh && lh.userData && lh.userData.beam; return b && b.visible && b.children[0] && b.children[0].material.uniforms ? clamp(b.children[0].material.uniforms.op.value / .55, 0, 1) : 0; }
+function lhNightSpots(N) { if (N.spots.length) return; for (let i = 0; i < 2; i++) { const sp = new THREE.SpotLight('#ffefc4', 0, 700, .085, .75, 0); sp.castShadow = false; N.g.add(sp, sp.target); N.spots.push(sp); } }
 function lhNightOn(lh) { const u = lh && lh.userData; if (!u || !u.beam) return null; const N = { lh, spots:[], shafts:[], g:new THREE.Group() }; N.g.name = 'lhNight';
-  for (let i = 0; i < 2; i++) { const sp = new THREE.SpotLight('#ffefc4', 0, 700, .085, .75, 0); sp.castShadow = false; N.g.add(sp, sp.target); N.spots.push(sp);
+  if (lhNightLamp(lh) > 0) lhNightSpots(N);   // after dark: up now, so they're ready before the view shows
+  for (let i = 0; i < 2; i++) {
     const geo = new THREE.CylinderGeometry(55, 1.2, 1400, 24, 1, true); geo.rotateZ(-Math.PI / 2); geo.translate(700 + 14, 0, 0);   // starts a little way out from the lamp, so it opens up ahead of you, not across your eyes
     const sh = new THREE.Mesh(geo, lhShaftMat()); sh.renderOrder = 6; sh.frustumCulled = false; N.g.add(sh); N.shafts.push(sh); }
   world.add(N.g); return N; }
 function lhNightTick() { const N = LH_NIGHT; if (!N || !LH_VIEW) return; const u = N.lh.userData, b = u.beam; if (!b) return;
-  const k = b.visible && b.children[0] && b.children[0].material.uniforms ? clamp(b.children[0].material.uniforms.op.value / .55, 0, 1) : 0;
+  const k = lhNightLamp(N.lh); if (k > 0) lhNightSpots(N);   // dusk while you're up there: the lights go up then
   const P0 = new THREE.Vector3(), q = new THREE.Quaternion(); b.updateMatrixWorld(true); b.getWorldPosition(P0); b.getWorldQuaternion(q);
   for (let i = 0; i < 2; i++) { const d = new THREE.Vector3(i ? -1 : 1, 0, 0).applyQuaternion(q); d.y = 0; d.normalize(); const sp = N.spots[i], sh = N.shafts[i];
-    sp.position.copy(P0); sp.target.position.set(P0.x + d.x * 300, P0.y - 300 * .045, P0.z + d.z * 300); sp.intensity = 3.2 * k; sp.target.updateMatrixWorld();
+    if (sp) { sp.position.copy(P0); sp.target.position.set(P0.x + d.x * 300, P0.y - 300 * .045, P0.z + d.z * 300); sp.intensity = 3.2 * k; sp.target.updateMatrixWorld(); }
     sh.position.copy(P0); sh.rotation.set(0, Math.atan2(-d.z, d.x), -.008); sh.material.uniforms.op.value = .3 * k; sh.visible = k > 0; } }
 function lhNightOff() { const N = LH_NIGHT; LH_NIGHT = null; if (!N) return; if (N.g.parent) N.g.parent.remove(N.g); for (const sh of N.shafts) { sh.geometry.dispose(); sh.material.dispose(); } }
 { const _tdN = tickDay; tickDay = function (dt) { _tdN(dt); try { lhNightTick(); } catch (e) {} }; }
@@ -17007,6 +17064,97 @@ ITEMS.medal09 = { name:"Théo's Medal", key:true, desc:'Found where the light we
 // The far line runs to the edge of a town, but you can't walk off the map along it; and the Switchback road's
 // branch line ends at a buffer, not a doorway.
 for (const [id, , y] of FAR_LINE) { const M = MAPS[id]; if (!M) continue; const prev = M.exit; M.exit = (nx, ny) => ny === y ? null : prev(nx, ny); }
+// =============================================================================
+//  THE RIM LINE (20 Dec, Blaine: "When riding the train in saltmere, it looks like the tracks would just go straight into the ocean.
+//  Can we make a bridge where the tracks make a turn on the ocean and reconnect with the train tracks in a different area? The tracks
+//  in every area should be connected somehow, and this should be seen when viewing the world from the lighthouse.")
+//  Once the far line is laid, its eight towns past the Welkin's edge are joined in a ring of their own: out of Saltmere's west end the
+//  line runs onto a timber trestle, turns out over the bay and comes ashore at Whitecrown; out of its east end a second trestle carries
+//  it along the shore toward Quillsby; and so on round the rim. One branch joins that ring to the cities' line, so every track in the
+//  world is one railway. Wherever a line crosses water, from the lighthouse too, it rides on a trestle.
+// =============================================================================
+const RAIL_DECK = BASE + 1.5;      // a trestle's deck: a little over a metre and a half above the water
+const SALT_TRESTLE = 70;           // how much of each of Saltmere's two lines is built in full there (past that the sea mist has it)
+function railBez(p0, d0, p1, d1, kmax = 1e9, step = 1.2) {    // a gentle curve leaving p0 along d0 and arriving at p1 along -d1
+  const L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), k = Math.min(L * .38, kmax), c0 = [p0[0] + d0[0] * k, p0[1] + d0[1] * k], c1 = [p1[0] + d1[0] * k, p1[1] + d1[1] * k];
+  const n = Math.max(6, Math.ceil(L * 1.4 / step)), pts = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; pts.push([u * u * u * p0[0] + 3 * u * u * t * c0[0] + 3 * u * t * t * c1[0] + t * t * t * p1[0], u * u * u * p0[1] + 3 * u * u * t * c0[1] + 3 * u * t * t * c1[1] + t * t * t * p1[1]]); }
+  return pts;
+}
+// the far line's towns that have track, in order round the Welkin, each end turned toward the neighbour it joins
+let RIM_PLAN = null;   // worked out once: the places don't move
+function rimLinePlan(L0) {
+  if (!L0 || !S || !S.flags || !S.flags.restored) return [];
+  if (RIM_PLAN) return RIM_PLAN;
+  const { P, VC, l2w } = L0, ids = FAR_LINE.map(f => f[0]).filter(id => P[id] && MAPS[id] && (MAPS[id].rails || []).some(r => r && r.y != null));
+  if (ids.length < 2) return [];
+  const pl = ids.map(id => { const a = P[id], rl = MAPS[id].rails.find(r => r && r.y != null), w = l2w(a, rl.x0 - .5, rl.y), e = l2w(a, rl.x1 + .5, rl.y), uw = Math.hypot(w[0] - e[0], w[1] - e[1]) || 1;
+    return { id, a, ends:[w, e], outs:[[(w[0] - e[0]) / uw, (w[1] - e[1]) / uw], [(e[0] - w[0]) / uw, (e[1] - w[1]) / uw]] }; })
+    .sort((p, q) => Math.atan2(p.a.cz - VC[1], p.a.cx - VC[0]) - Math.atan2(q.a.cz - VC[1], q.a.cx - VC[0]));
+  const all = Object.values(P).map(a => ({ a, c:Math.cos(a.psi), s:Math.sin(a.psi), r:Math.hypot(a.w, a.h) / 2 }));
+  const inPad = (x, z, skip) => all.some(q => q.a !== skip[0] && q.a !== skip[1] && Math.abs(x - q.a.cx) < q.r + 2 && Math.abs(z - q.a.cz) < q.r + 2 && (() => { const dx = x - q.a.cx, dz = z - q.a.cz; return Math.max(Math.abs(dx * q.c - dz * q.s) - q.a.w / 2, Math.abs(dx * q.s + dz * q.c) - q.a.h / 2) < 1.5; })());
+  const n = pl.length, pairs = n === 2 ? [[0, 1]] : pl.map((_, i) => [i, (i + 1) % n]), KMAX = 55;
+  const cost = (A, ea, B, eb) => {   // how long, how bent back on itself, and how much of it would run under another place
+    const p0 = A.ends[ea], p1 = B.ends[eb], d0 = A.outs[ea], d1 = B.outs[eb], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) || 1, ux = (p1[0] - p0[0]) / L, uz = (p1[1] - p0[1]) / L;
+    const pts = railBez(p0, d0, p1, d1, KMAX, 3); let hid = 0; for (const [x, z] of pts) if (inPad(x, z, [A.a, B.a])) hid++;
+    return L * (1 + .6 * (1 - (d0[0] * ux + d0[1] * uz)) + .6 * (1 + (d1[0] * ux + d1[1] * uz))) + hid / pts.length * L * 25; };
+  // which end of each town faces the next one round (2^n tries; there are only eight towns)
+  const CT = pairs.map(([i, j]) => [0, 1].map(ea => [0, 1].map(eb => cost(pl[i], ea, pl[j], eb))));
+  let best = null;
+  for (let m = 0; m < 1 << n; m++) { let c = 0; pairs.forEach(([i, j], k) => { c += CT[k][(m >> i & 1) ^ 1][m >> j & 1]; }); if (!best || c < best[0]) best = [c, m]; }
+  return (RIM_PLAN = pairs.map(([i, j]) => { const A = pl[i], B = pl[j], ea = (best[1] >> i & 1) ^ 1, eb = best[1] >> j & 1;
+    return { a:A.id, b:B.id, pts:railBez(A.ends[ea], A.outs[ea], B.ends[eb], B.outs[eb], KMAX) }; }));
+}
+// Saltmere's two lines, from its own track's ends outward (its map and the lighthouse's world share the same ground plan)
+let SALT_LINES = null;
+function saltLines() {
+  if (SALT_LINES) return SALT_LINES; let plan = [];
+  try { plan = rimLinePlan(lhWelkinLayout()); } catch (e) { console.error('rim line', e); }
+  return (SALT_LINES = plan.filter(j => j.a === 'saltmere' || j.b === 'saltmere').map(j => j.a === 'saltmere' ? j.pts : j.pts.slice().reverse()));
+}
+// a deck's height s along from Saltmere's track end: it climbs off the shore over the first stretch, then runs level
+const saltDeckY = (s, gy) => { const t = clamp(s / 14, 0, 1); return gy + (RAIL_DECK - gy) * t * t * (3 - 2 * t); };
+// the trestles themselves, built in full off both ends of Saltmere's track, out over the water
+function saltTrestles() {
+  const M = MAPS.saltmere, rl = (M.rails || []).find(r => r && r.y != null); if (!rl || ruinHere('saltmere')) return null;
+  const lines = saltLines(); if (!lines.length) return null;
+  const B = [], WOOD = '#4a3a2c', BEAM = '#3a2c22', POST = '#5a4634', GUARD = '#6a5240', STEEL = '#5a5550', STONE = '#8a8070';
+  const box = (x, y, z, ry, sx, sy, sz, c, rx = 0, rz = 0, ink = 0) => B.push([x, y, z, ry, sx, sy, rx, rz, sz, c, ink]);   // ink: drawn with the game's dark outline
+  for (const pts of lines) {
+    const p0 = pts[0], gy = S.map === 'saltmere' && W.hg ? groundY(clamp(Math.round(p0[0]), 0, M.w - 1), rl.y) : BASE, q = [[p0[0], p0[1], 0]];
+    for (let i = 1; i < pts.length; i++) { const s = q[q.length - 1][2] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); q.push([pts[i][0], pts[i][1], s]); if (s > SALT_TRESTLE) break; }
+    // the stone abutment where the track leaves the land, its face down into the water
+    { const dx = q[1][0] - q[0][0], dz = q[1][1] - q[0][1], ry = Math.atan2(-dz, dx), L = Math.hypot(dx, dz) || 1; box(p0[0] + dx / L * .4, (gy + BASE - .9) / 2, p0[1] + dz / L * .4, ry, 1.3, gy - BASE + .9, 2.3, STONE, 0, 0, 1); }
+    let nextBent = 3, nextGuard = 1.5;
+    for (let i = 0; i < q.length - 1; i++) {
+      const [ax, az, sa] = q[i], [bx, bz, sb] = q[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, nx = -uz, nz = ux, ry = Math.atan2(-dz, dx);
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2, ya = saltDeckY(sa, gy), yb = saltDeckY(sb, gy), my = (ya + yb) / 2, rz = Math.atan2(yb - ya, L);
+      for (const o of [-.45, .45]) box(mx + nx * o, my - .15, mz + nz * o, ry, L * 1.04, .26, .2, BEAM, 0, rz, 1);                       // the two stringers
+      for (const o of [-.36, .36]) box(mx + nx * o, my + .08, mz + nz * o, ry, L * 1.04, .08, .07, STEEL, 0, rz);                    // the rails
+      for (let s = Math.ceil(sa / .5) * .5; s < sb; s += .5) { const t = (s - sa) / L; box(ax + dx * t, ya + (yb - ya) * t + .02, az + dz * t, ry + Math.PI / 2 + (hsh(Math.round(s * 2), 41) - .5) * .06, 1.3, .07, .2, WOOD); }   // sleepers
+      if (sb > 6) for (const o of [-.78, .78]) box(mx + nx * o, my + .52, mz + nz * o, ry, L * 1.02, .06, .06, GUARD, 0, rz);        // the guard rail along each side
+      while (nextGuard < sb) { const t = (nextGuard - sa) / L, gx = ax + dx * t, gz = az + dz * t, y = ya + (yb - ya) * t; if (nextGuard > 6) for (const o of [-.78, .78]) box(gx + nx * o, y + .27, gz + nz * o, ry, .07, .5, .07, GUARD); nextGuard += 1.5; }
+      while (nextBent < sb) {   // a timber bent every three steps: two raked posts down to the sea bed, a cap under the deck, a cross brace
+        const t = (nextBent - sa) / L, bx2 = ax + dx * t, bz2 = az + dz * t, top = ya + (yb - ya) * t - .33, bot = BASE - 1.6, h = top - bot, my2 = (top + bot) / 2;
+        if (nextBent > 2.5) { for (const sd of [-1, 1]) box(bx2 + nx * sd * .62, my2, bz2 + nz * sd * .62, ry, .2, h, .2, POST, 0, 0, 1);
+          box(bx2, top - .05, bz2, ry + Math.PI / 2, 1.7, .18, .26, BEAM, 0, 0, 1);
+          const ch = Math.min(top - BASE - .45, 1.4), br = Math.atan2(ch, 1.24);
+          if (ch > .3) for (const sd of [-1, 1]) box(bx2, top - .2 - ch / 2, bz2, ry + Math.PI / 2, Math.hypot(1.24, ch), .09, .08, BEAM, 0, sd * br);   // the cross brace
+          if (top > BASE + .7) box(bx2, BASE + .18, bz2, ry + Math.PI / 2, 1.5, .12, .14, BEAM); }   // a waling beam just above the water
+        nextBent += 3; }
+    }
+  }
+  if (!B.length) return null;
+  const g = new THREE.Group(); g.name = 'saltTrestle';
+  const geo = new THREE.BoxGeometry(1, 1, 1), BI = B.filter(b => b[10]), im = new THREE.InstancedMesh(geo, toon('#ffffff', { surf:'wood' }), B.length), io = new THREE.InstancedMesh(geo, INK, BI.length);
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), eu = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3(), col = new THREE.Color();
+  B.forEach((b, k) => { eu.set(b[6], b[3], b[7]); qq.setFromEuler(eu); m4.compose(v.set(b[0], b[1], b[2]), qq, sc.set(b[4], b[5], b[8])); im.setMatrixAt(k, m4); im.setColorAt(k, col.set(b[9])); });
+  BI.forEach((b, k) => { eu.set(b[6], b[3], b[7]); qq.setFromEuler(eu); m4.compose(v.set(b[0], b[1], b[2]), qq, sc.set(b[4] + .05, b[5] + .05, b[8] + .05)); io.setMatrixAt(k, m4); });
+  im.castShadow = true; im.receiveShadow = true; io.castShadow = false; im.computeBoundingSphere(); io.computeBoundingSphere();
+  g.add(im, io); return g;
+}
+{ const base = buildWorld; buildWorld = function (id) { base(id); if (id === 'saltmere') { try { const t = saltTrestles(); if (t) world.add(t); } catch (e) { console.error('Saltmere trestle', e); } } }; }
+
 { const M = MAPS.r_switchback, prev = M.exit; M.exit = (nx, ny) => (ny === 9 || ny === 10) ? prev(nx, ny) : null; }
 
 // people in far-place rooms come and go (Varnham after he's reported, Isolde up and down the stairs)
@@ -23548,7 +23696,10 @@ function calmPath(M, from, to, occ) { const k = (x, y) => x + ',' + y, prev = ne
 //    pixel. It steps back up when there's room again, and never goes back to a step that was too slow, so it settles
 //    instead of going back and forth (each new area gets one fresh try). A screen with fewer pixels than that to start with (most desktops) never changes.
 //    SMOOTH.cap = false or SMOOTH.adapt = false turn either off.
-const SMOOTH = { cap:true, adapt:true, ratio:null, base:null, floor:1, failed:new Set(), steps:0, hz:0 };
+// 20 Dec (Blaine: "its still very sluggish on desktop", then "Yes, draw softer"): a computer may now step down below one game pixel per screen
+// pixel too, to three quarters at the most, but only while it keeps falling behind; it sharpens again in the same small steps once it has room.
+// A computer that keeps up is never touched. Phones are unchanged.
+const SMOOTH = { cap:true, adapt:true, ratio:null, base:null, floor:LOWPOWER ? 1 : .75, failed:new Set(), steps:0, hz:0 };
 { const raw = [], ivs = []; let lastRaf = 0, lastRun = 0, quietUntil = 0, sum = 0, lastMap = null, fadeEl = null;
   const med = a => { const s = a.slice().sort((x, y) => x - y); return s[s.length >> 1]; };
   const setRatio = r => { r = Math.round(r * 100) / 100; if (r === renderer.getPixelRatio()) return;
